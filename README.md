@@ -113,7 +113,7 @@ A suffix whose second form would be confused with another suffix does not altern
 
 ## Grammatical gender
 `src/morphology/gender.js`. A language with genders has one of two systems, drawn from the seed (formal: about 80% of fusional and 40% of agglutinative languages); there is no control to force one.
-- **Semantic**: women and female animals are feminine, men and male animals masculine, persons of unstated sex masculine; two or more semantic fields (plants, ships, abstract ideas…) belong to a gender by custom; every other noun is in the residual gender (neuter if there is one).
+- **Semantic**: women and female animals are feminine, men and male animals masculine, persons of unstated sex masculine; two or more semantic fields (plants, ships, abstract ideas…) belong to a gender by custom (a field needs at least five nouns; each small gender starts with a field that has 3% of them); every other noun is in the residual gender (neuter if there is one).
 - **Formal**: the same core of meaning; the other nouns follow the last sound of the stem *in the mother language*, a compound follows its head, a loanword follows the native words that end like it today, and about 7% of the simple words are exceptions. Sound changes can hide the ending, so the gender is only partly predictable today; the Grammar tab shows how far.
 - Two sister languages agree on the gender of every word both inherited. The gender appears in the lexicon, the dictionary and the exports; the *Gender assignment* card of the Grammar tab gives the rule, the endings and some exceptions.
 - Predicate adjectives agree with *he*, *she*, *it* and with each of the alternatives of a `[a|b]` subject.
@@ -126,6 +126,8 @@ After generating a language, the result panel offers: **Language sheet (HTML)** 
 - Consonant clusters: separate sets for onsets and codas, plus a maximum cluster length (2 or 3). Nothing selected keeps the default of the consonant model.
 - Agglutinative and fusional languages have verbal morphology: tense (present / past / future), person and number agreement with the subject, imperative. Agglutinative verbs chain suffixes in the order stem – ability – negation – tense – agreement; negation and ability ("can") are suffixes there. Fusional verbs have one portmanteau ending per tense × person × number; negation and ability stay separate words and the imperative is the bare stem.
 - Possessors are suffixes on the noun (agglutinative languages only): stem – number – possessor – case.
+- Isolating languages do not mark tense: past, present and future are the same sentence, and words such as *yesterday* or the context tell them apart. Aspect and negation are separate words.
+- In fusional languages with genders *he, she, it* and their reflexives take the case endings of their gender, the other pronouns those of the first gender.
 - A personal-pronoun subject is dropped when the verb carries person and number (pro-drop). Isolating languages keep it.
 - Junction: if joining stem and affix creates a forbidden consonant cluster, the last vowel of the stem is inserted as a linking vowel.
 
@@ -163,12 +165,12 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 
     @universal            or    @genre war
     ## Topic name
-    English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | seq=init,V,S | req=plural
+    English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | req=plural
 
 - Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE THEY HE SHE IT ME YOU_O THIS THAT WHO WHAT WHERE HOW WHY`.
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can` (`enter:v/neg,can`).
-- `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts placed after the verb arguments. `seq` overrides the order of the parts. `req=plural|dual` skips the sentence in languages without that number.
+- `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts placed after the verb arguments. The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
 - Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first).
 
 ## Versioning

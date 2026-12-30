@@ -1,7 +1,7 @@
 @genre merchant
 
 ## Price and payment
-What is the price? | seq=init,V,S | init=WHAT | V=be:v | S=the price:n
+What is the price? | init=WHAT | V=be:v | S=the price:n
 The price is [high|low]. | S=the price:n | V=be:v | O=high:a|low:a
 This is [cheap|expensive]. | S=THIS | V=be:v | O=cheap:a|expensive:a
 I buy the [goods|cloth]. | S=I | V=buy:v | O=the goods:n|cloth:n
@@ -23,7 +23,7 @@ The ledger is open. | S=the ledger:n | V=be:v | O=open:a
 
 ## Weights and measures
 The weight is [large|small]. | S=the weight:n | V=be:v | O=large:a|small:a
-Measure the [salt|cloth]. | mood=imperative | seq=V,O | V=measure:v | O=the salt:n|cloth:n
+Measure the [salt|cloth]. | mood=imperative | V=measure:v | O=the salt:n|cloth:n
 I count the coin. | S=I | V=count:v | O=the coin:n
 The scale is [true|false]. | S=the scale:n | V=be:v | O=true:a|false:a
 The market is [open|closed]. | S=the market:n | V=be:v | O=open:a|closed:a

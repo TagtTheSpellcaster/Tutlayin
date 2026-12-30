@@ -2,7 +2,7 @@
 // language's word order, adposition vs case marking, articles, adjective position and agreement.
 import { norm } from '../core/text.js';
 import { label } from '../lexicon/schema.js';
-import { inflect, genderOf } from '../morphology/inflect.js';
+import { inflect, genderOf, pronounGender } from '../morphology/inflect.js';
 import { cellOf } from '../morphology/affixes.js';
 import { chooseValency } from './valency.js';
 import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
@@ -220,7 +220,7 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         parts.S = prodrop ? [] : r.tokens; subjectHead = r.head; subjectHeads = r.heads;
     }
     // gender of the subject: the noun's own; for he, she and it the natural one; null (I, you, they, A and B) = the first gender
-    const subjectGender = h => !spec.genders.length ? null : h.pos === 'noun' ? genderOf(h, spec) : h.tags?.includes('female') ? 'feminine' : h.tags?.includes('male') ? 'masculine' : h.tags?.includes('neutral') && spec.genders.includes('neuter') ? 'neuter' : null;
+    const subjectGender = h => !spec.genders.length ? null : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
     const genders = subjectHeads.map(subjectGender), mixed = new Set(genders).size > 1;
     const agree = subjectHead || subjectHeads.length || template.S?.and ? { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: template.S.and ? 'plural' : (template.S.number ?? 'singular') } : undefined;
     let objectNp = template.O;
@@ -314,7 +314,8 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         parts[slot] = [...(parts[slot] ?? []), ...parts.initial]; delete parts.initial;
     }
     const base = [...(parts.initial ? ['initial'] : []), ...spec.order.split(''), 'A', 'B'];
-    const sequence = whInSitu ? base : template.seq ?? (parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base);
+    // always the order of the language: a template cannot impose one (until 1.45.0 commands, questions and some statements had the English order)
+    const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     // information structure: the topic is fronted (and marked, if the language has a topic marker); focus is marked or fronted
     let order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
     if (template.info) {

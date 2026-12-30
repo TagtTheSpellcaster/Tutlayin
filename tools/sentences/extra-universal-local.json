@@ -46,11 +46,6 @@
     "head": "interrogative.what"
    }
   ],
-  "seq": [
-   "initial",
-   "S",
-   "V"
-  ],
   "S": {
    "head": "pronoun.second_person_singular"
   },
@@ -70,11 +65,6 @@
     "head": "interrogative.who"
    }
   ],
-  "seq": [
-   "initial",
-   "V",
-   "O"
-  ],
   "V": {
    "head": [
     "see:verb",
@@ -89,9 +79,6 @@
   "topic": "Questions, prohibition, evidence and politeness",
   "en": "Do not [go|come|wait].",
   "mood": "imperative",
-  "seq": [
-   "V"
-  ],
   "V": {
    "head": [
     "go:verb",

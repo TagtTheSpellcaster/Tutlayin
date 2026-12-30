@@ -6,6 +6,7 @@
 //   check   six hex digits over the other parts: a mistyped or truncated code is detected, not silently turned into another language
 // Pure functions, no DOM.
 import { VERSION } from './version.js';
+import { currentValue } from './spec.js';
 
 export const CODE_KEYS = ['seed', 'culture', 'biome', 'era', 'vowels', 'consonants', 'mean', 'order', 'morphology', 'articles', 'plural', 'number', 'gender', 'relations', 'caseSystem', 'adjPosition', 'genre', 'numerals', 'numeralVariant', 'classifiers', 'numeralPosition', 'onsetClusters', 'codaClusters', 'maxCluster', 'script', 'tags'];
 const LIST_KEYS = new Set(['culture', 'biome', 'era', 'onsetClusters', 'codaClusters', 'script', 'tags']);
@@ -34,7 +35,7 @@ export function normalizeInput(input = {}) {
         let v = input[key];
         if (v === undefined || v === null) continue;
         if (LIST_KEYS.has(key)) { v = (Array.isArray(v) ? v : [v]).map(String).filter(Boolean); if (!v.length) continue; }
-        else { v = String(v).trim(); if (v === '') continue; }
+        else { v = currentValue(key, String(v).trim()); if (v === '') continue; }
         out[key] = v;
     }
     return out;

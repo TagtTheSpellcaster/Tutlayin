@@ -63,8 +63,8 @@ function articleAllowed(entry, mode) {
     const l = norm(entry.lemma);
     if (l !== 'the' && l !== 'a' && l !== 'an') return true;
     if (mode === 'none') return false;
-    if (l === 'the') return ['both', 'definite', 'partitive'].includes(mode);
-    return ['both', 'indefinite', 'partitive'].includes(mode);
+    if (l === 'the') return ['both', 'definite'].includes(mode);
+    return ['both', 'indefinite'].includes(mode);
 }
 
 // Insults, vulgar and taboo words (domain "taboo") exist in every language. They are added after the ordinary vocabulary and do not count

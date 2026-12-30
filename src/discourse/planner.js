@@ -95,14 +95,14 @@ export function planStory(spec, index, schema, number = 1) {
         const article = c => c.mass ? '' : /^[aeiou]/.test(c.lemma) ? 'an ' : 'a ';
         const say = (speaker, frame, en) => lines.push({ speaker, frame, en });
         say('A', { initial: [{ head: 'hello:particle' }, { head: 'friend:noun' }], roles: {} }, 'Hello, friend.');
-        say('B', { initial: [{ head: 'interrogative.who' }], pred: V('be'), roles: { theme: you }, seq: ['initial', 'V', 'S'] }, 'Who are you?');
+        say('B', { initial: [{ head: 'interrogative.who' }], pred: V('be'), roles: { theme: you } }, 'Who are you?');
         say('A', { pred: V('be'), roles: { theme: me, attribute: np(job) } }, `I am ${article(job)}${job.lemma}.`);
         const wh = r() < 0.5;
         if (wh) {
-            say('B', { initial: [{ head: 'interrogative.what' }], pred: V('want'), roles: { agent: you }, seq: ['initial', 'S', 'V'] }, 'What do you want?');
+            say('B', { initial: [{ head: 'interrogative.what' }], pred: V('want'), roles: { agent: you } }, 'What do you want?');
             say('A', { pred: V('want'), roles: { agent: me, patient: np(thing) } }, `I want ${article(thing)}${thing.lemma}.`);
         } else {
-            say('B', { initial: [{ head: 'interrogative.where' }], pred: V('go'), roles: { agent: you }, seq: ['initial', 'S', 'V'] }, 'Where do you go?');
+            say('B', { initial: [{ head: 'interrogative.where' }], pred: V('go'), roles: { agent: you } }, 'Where do you go?');
             say('A', { pred: V('go'), roles: { agent: me, oblique: { adp: 'to:adposition', np: { head: `${town.lemma}:noun`, det: 'definite' } } } }, `I go to the ${town.lemma}.`);
         }
         say('B', { pred: V('have'), roles: { agent: me, patient: np(thing, 'indefinite') } }, `I have ${article(thing)}${thing.lemma}.`);

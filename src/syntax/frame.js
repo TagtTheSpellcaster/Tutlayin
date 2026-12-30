@@ -8,7 +8,7 @@
 //   subject = agent ?? experiencer ?? theme
 //   object  = patient ?? attribute ?? (theme, when there is an agent or experiencer)
 //   recipient -> a "to" phrase; oblique (place, instrument…) and adjunct (time, manner) -> the adjunct slots
-// Everything that is not a role (tense, mood, aspect on the predicate, q, seq, initial, requires, id, en, topic) is kept.
+// Everything that is not a role (tense, mood, aspect on the predicate, q, initial, requires, id, en, topic) is kept.
 export const ROLES = Object.freeze(['agent', 'experiencer', 'theme', 'patient', 'attribute', 'recipient', 'oblique', 'adjunct', 'causer']);
 export const SUBJECT_ROLES = Object.freeze(['agent', 'experiencer', 'theme']);
 const TO = np => ({ adp: 'to:adposition', case: 'dative', np });

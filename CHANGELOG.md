@@ -4,6 +4,16 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.45.1
+Five errors found while comparing the generator with GramBank (`docs/grambank.md`); no new feature.
+- Fix: **word order**. 66 sentence templates and three lines of the dialogues imposed the English order, so that commands had the verb before the object in OV languages and *Tomorrow we travel* and the questions had a fixed order everywhere. Every sentence now follows the basic order of the language, and `seq` no longer exists in the format of the templates. In SVO languages that front the question word, questions have no inversion (*where the water is?*).
+- Fix: **pronouns in fusional languages with genders** had no case ending. *He, she, it* and their reflexives take the ending of their gender, the other pronouns that of the first gender. The object forms *me* and *you* are unchanged: they already contain the case.
+- Fix: **semantic gender**. A field needed 3% of the nouns to belong to a gender, which left out plants and most of the others almost always. It now needs five nouns; each small gender still starts with a large field.
+- Fix: **tense in isolating languages** is not marked, but the Description and the guide spoke of tense particles. The texts now say that it is left to context, also for reported speech.
+- Fix: the **partitive article** never had a form of its own and gave the same language as *Definite + indefinite*: the option is removed. Codes that contain it are read as *Definite + indefinite*.
+- Consequence for existing seeds: words and endings are unchanged. Commands and questions change in many languages, object pronouns in fusional languages with genders, and the gender of part of the nouns (hence agreement and the endings that depend on it) in languages with a semantic gender system.
+- Tests: `fixes-1-45-1.test.mjs`; `schema.test.mjs` runs on Windows too (script paths made with `fileURLToPath()`).
+
 ## 1.45.0
 - **Root-and-pattern morphology** for the Semitic consonant model and the genres that use it (draconic, undead): until now the model was only a syllable structure. Verbs, adjectives and most nouns are built on a root of three consonants; agent, action, result, place and diminutive are patterns of the same root; part of the nouns have a broken plural. New topic in the Grammar guide, tables in the Word formation tab, roots and plurals in the lexicon and in the exports (two new columns at the end of the CSV).
 - The Semitic model allows two consonants inside a word, one closing a syllable and one opening the next (*maktab*), also without clusters chosen; before, it excluded them.

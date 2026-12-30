@@ -17,7 +17,7 @@ We are many. | S=WE | V=be:v | O=many:d
 ## Scent and defence
 The pheromone is [strong|sweet]. | S=the pheromone:n | V=be:v | O=strong:a|sweet:a
 I smell the pheromone. | S=I | V=smell:v | O=the pheromone:n
-Defend the hive! | mood=imperative | seq=V,O | V=defend:v | O=the hive:n
+Defend the hive! | mood=imperative | V=defend:v | O=the hive:n
 The enemy enters the hive. | S=the enemy:n | V=enter:v | O=the hive:n
 The mandible is sharp. | S=the mandible:n | V=be:v | O=sharp:a
 I am not alone. | S=I | V=be:v/neg | O=alone:a

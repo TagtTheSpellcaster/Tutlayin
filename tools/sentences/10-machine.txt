@@ -2,17 +2,17 @@
 
 ## System status
 The system is ready. | S=the system:n | V=be:v | O=ready:a
-Initialize the system! | mood=imperative | seq=V,O | V=initialize:v | O=the system:n
+Initialize the system! | mood=imperative | V=initialize:v | O=the system:n
 The signal is [weak|strong]. | S=the signal:n | V=be:v | O=weak:a|strong:a
 Error! | init=error:n
 The data is lost. | S=the data:n | V=be:v | O=lost:a
 The battery is empty. | S=the battery:n | V=be:v | O=empty:a
 
 ## Commands
-Stop the engine! | mood=imperative | seq=V,O | V=stop:v | O=the engine:n
-Send the data! | mood=imperative | seq=V,O | V=send:v | O=the data:n
-Connect to the network! | mood=imperative | seq=V,A | V=connect:v | A=to>the network:n
-Open the door! | mood=imperative | seq=V,O | V=open:v | O=the door:n
+Stop the engine! | mood=imperative | V=stop:v | O=the engine:n
+Send the data! | mood=imperative | V=send:v | O=the data:n
+Connect to the network! | mood=imperative | V=connect:v | A=to>the network:n
+Open the door! | mood=imperative | V=open:v | O=the door:n
 
 ## Identity and protocol
 I am a machine. | S=I | V=be:v | O=a machine:n

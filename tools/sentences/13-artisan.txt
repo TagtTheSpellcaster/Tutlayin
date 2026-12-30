@@ -9,7 +9,7 @@ The guild is old. | S=the guild:n | V=be:v | O=old:a
 
 ## Tools and materials
 The chisel is [sharp|small]. | S=the chisel:n | V=be:v | O=sharp:a|small:a
-Quench the iron! | mood=imperative | seq=V,O | V=quench:v | O=the iron:n
+Quench the iron! | mood=imperative | V=quench:v | O=the iron:n
 The dovetail is strong. | S=the dovetail:n | V=be:v | O=strong:a
 I weave the weft. | S=I | V=weave:v | O=the weft:n
 The kiln is hot. | S=the kiln:n | V=be:v | O=hot:a
@@ -17,7 +17,7 @@ The wood is dry. | S=the wood:n | V=be:v | O=dry:a
 
 ## Making and quality
 I cut the [wood|leather|cloth]. | S=I | V=cut:v | O=the wood:n|leather:n|cloth:n
-Measure the wood! | mood=imperative | seq=V,O | V=measure:v | O=the wood:n
+Measure the wood! | mood=imperative | V=measure:v | O=the wood:n
 The work is good. | S=the work:n | V=be:v | O=good:a
 The master looks at my work. | S=the master:n | V=look:v | A=at>my work:n
 

@@ -4,7 +4,7 @@
 // Source format
 //   @universal | @genre war      which list the following sentences belong to
 //   ## Topic name                 groups sentences in the interface
-//   English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | seq=init,V,S | req=plural
+//   English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | req=plural
 //
 // Noun phrase (S, O, A, B, init): space-separated tokens
 //   the | a                  article            my your his her our their      possessor
@@ -94,11 +94,10 @@ function parseVerb(text) {
     return v;
 }
 
-const SLOT_ORDER = ['en', 'requires', 'mood', 'tense', 'q', 'seq', 'initial', 'S', 'V', 'O', 'A', 'B', 'comp', 'adv'];
+const SLOT_ORDER = ['en', 'requires', 'mood', 'tense', 'q', 'initial', 'S', 'V', 'O', 'A', 'B', 'comp', 'adv'];
 
 // Fills template t from "key=value" slots. Subordinate clauses (comp, adv) are written "conj ~ slot ~ slot" and parsed recursively.
 function parseSlots(slots, t, inClause) {
-    const SEQ = { init: 'initial' };
     for (const s of slots) {
         const i = s.indexOf('=');
         if (i < 0) { fail(`bad slot "${s}"`); continue; }
@@ -109,7 +108,6 @@ function parseSlots(slots, t, inClause) {
         else if (key === 'mood') t.mood = val;
         else if (key === 'tense') t.tense = val;
         else if (key === 'q') { if (val !== 'yn') fail(`unknown question type "${val}"`); t.q = 'yesno'; }
-        else if (key === 'seq') t.seq = val.split(',').map(x => SEQ[x.trim()] ?? x.trim());
         else if (key === 'req') t.requires = { number: val };
         else if ((key === 'comp' || key === 'adv') && !inClause) {
             const [conj, ...rest] = val.split(' ~ ').map(x => x.trim());

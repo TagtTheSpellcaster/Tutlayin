@@ -24,7 +24,7 @@ The sky is [dark|cold]. | S=the sky:n | V=be:v | O=dark:a|cold:a
 ## The small folk
 The small people fear me. | S=the +small people:n | V=fear:v | O=ME
 I do not fear the small people. | S=I | V=fear:v/neg | O=the +small people:n
-Do not wake me. | mood=imperative | seq=V,O | V=wake:v/neg | O=ME
+Do not wake me. | mood=imperative | V=wake:v/neg | O=ME
 The small people run. | S=the +small people:n | V=run:v
 
 ## Deep time

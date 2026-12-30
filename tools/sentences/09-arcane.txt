@@ -3,7 +3,7 @@
 ## Casting
 I cast a spell. | S=I | V=cast:v | O=a spell:n
 The spell is [strong|weak]. | S=the spell:n | V=be:v | O=strong:a|weak:a
-Say the incantation! | mood=imperative | seq=V,O | V=say:v | O=the incantation:n
+Say the incantation! | mood=imperative | V=say:v | O=the incantation:n
 I scry the future. | S=I | V=scry:v | O=the future:n
 The rune burns. | S=the rune:n | V=burn:v
 
@@ -16,7 +16,7 @@ The staff is in my hand. | S=the staff:n | V=be:v | O=in>my hand:n
 
 ## Power and danger
 Magic is dangerous. | S=magic:n | V=be:v | O=dangerous:a
-Do not break the circle. | mood=imperative | seq=V,O | V=break:v/neg | O=the circle:n
+Do not break the circle. | mood=imperative | V=break:v/neg | O=the circle:n
 I know your name. | S=I | V=know:v | O=your name:n
 The light is [bright|dark]. | S=the light:n | V=be:v | O=bright:a|dark:a
 

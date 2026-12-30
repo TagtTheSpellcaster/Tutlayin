@@ -3,7 +3,7 @@
 ## Sworn sisters
 You are my sworn sister. | S=YOU | V=be:v | O=my sworn_sister:n
 I write you a letter. | S=I | V=write:v | O=a letter:n | A=to>YOU_O
-Keep this secret. | mood=imperative | seq=V,O | V=keep:v | O=the secret:n
+Keep this secret. | mood=imperative | V=keep:v | O=the secret:n
 The letter is sweet. | S=the letter:n | V=be:v | O=sweet:a
 I miss my sister. | S=I | V=miss:v | O=my sister:n
 
@@ -28,4 +28,4 @@ I sing a lullaby. | S=I | V=sing:v | O=a lullaby:n
 My heart is heavy. | S=my heart:n | V=be:v | O=heavy:a
 The song is [sad|sweet]. | S=the song:n | V=be:v | O=sad:a|sweet:a
 We cry together. | S=WE | V=cry:v | A=together:adv
-Do not tell the [husband|father]. | mood=imperative | seq=V,O | V=tell:v/neg | O=the husband:n|father:n
+Do not tell the [husband|father]. | mood=imperative | V=tell:v/neg | O=the husband:n|father:n

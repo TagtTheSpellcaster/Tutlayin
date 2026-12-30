@@ -1,13 +1,13 @@
 @genre war
 
 ## Commands
-Charge! | mood=imperative | seq=V | V=charge:v
-Advance! | mood=imperative | seq=V | V=advance:v
-Retreat! | mood=imperative | seq=V | V=retreat:v
-Do not retreat! | mood=imperative | seq=V | V=retreat:v/neg
-Hold the line! | mood=imperative | seq=V,O | V=hold:v | O=the line:n
-Follow the banner! | mood=imperative | seq=V,O | V=follow:v | O=the banner:n
-Surrender! | mood=imperative | seq=V | V=surrender:v
+Charge! | mood=imperative | V=charge:v
+Advance! | mood=imperative | V=advance:v
+Retreat! | mood=imperative | V=retreat:v
+Do not retreat! | mood=imperative | V=retreat:v/neg
+Hold the line! | mood=imperative | V=hold:v | O=the line:n
+Follow the banner! | mood=imperative | V=follow:v | O=the banner:n
+Surrender! | mood=imperative | V=surrender:v
 
 ## Reports from the front
 The enemy advances. | S=the enemy:n | V=advance:v
@@ -47,8 +47,8 @@ The line of retreat is open. | S=the line_of_retreat:n | V=be:v | O=open:a
 The ceasefire holds. | S=the ceasefire:n | V=hold:v
 
 ## Orders and discipline
-Muster the army! | mood=imperative | seq=V,O | V=muster:v | O=the army:n
-Fortify the ridge line! | mood=imperative | seq=V,O | V=fortify:v | O=the ridge_line:n
-Guard the pass! | mood=imperative | seq=V,O | V=guard:v | O=the narrow_pass:n
+Muster the army! | mood=imperative | V=muster:v | O=the army:n
+Fortify the ridge line! | mood=imperative | V=fortify:v | O=the ridge_line:n
+Guard the pass! | mood=imperative | V=guard:v | O=the narrow_pass:n
 The general commands the army. | S=the general:n | V=command:v | O=the army:n
 The deserter flees. | S=the deserter:n | V=flee:v

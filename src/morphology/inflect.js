@@ -17,6 +17,15 @@ export function genderOf(entry, spec) {
     return spec.genders[hashIndex(`${spec.seed}|gender|${entry.id}`, spec.genders.length)];
 }
 
+// Gender of a pronoun: the natural one of he, she, it and their reflexives; null for the others (I, you, they, who...), which take the first
+// gender wherever a form has to be chosen.
+const REFLEXIVE_GENDER = { himself: 'masculine', herself: 'feminine', itself: 'neuter' };
+export function pronounGender(entry, spec) {
+    const has = tag => entry.tags?.includes(tag);
+    const g = has('female') ? 'feminine' : has('male') ? 'masculine' : has('neutral') ? 'neuter' : REFLEXIVE_GENDER[entry.lemma];
+    return spec.genders.includes(g) ? g : null;
+}
+
 const INFLECTS = new Set(['noun', 'adjective', 'pronoun', 'verb']);
 
 const phonCache = new WeakMap();
@@ -162,10 +171,11 @@ function inflectCore(entry, features = {}, morph) {
     if (spec.genders.length) {
         if (entry.pos === 'adjective') gender = features.gender ?? spec.genders[0];
         else if (entry.pos === 'noun') gender = features.gender ?? genderOf(entry, spec);
+        else gender = pronounGender(entry, spec);
     }
 
     if (affixes.fused) {
-        const ending = affixes.fused[gender ?? FUSED_NO_GENDER]?.[number]?.[grammaticalCase ?? '-'] ?? '';
+        const ending = affixes.fused[gender ?? spec.genders[0] ?? FUSED_NO_GENDER]?.[number]?.[grammaticalCase ?? '-'] ?? '';
         add(ending, 'fused', [gender, number, grammaticalCase].filter(Boolean).join('.'));
         if (features.additive) add(affixes.additive, 'additive', 'also');
         return finish();

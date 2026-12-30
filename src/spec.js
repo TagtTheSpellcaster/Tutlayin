@@ -12,7 +12,7 @@ export const OPTIONS = Object.freeze({
     consonants: Object.keys(MODEL),
     order: ['SVO', 'SOV', 'VSO', 'VOS', 'OSV', 'OVS'],
     morphology: ['isolating', 'agglutinative', 'fusional'],
-    articles: ['none', 'both', 'definite', 'indefinite', 'partitive'],
+    articles: ['none', 'both', 'definite', 'indefinite'],
     plural: ['suffix', 'prefix', 'none'],
     number: ['singular', 'singular-plural', 'singular-plural-dual'],
     gender: ['none', 'masculine-feminine', 'masculine-feminine-neuter'],
@@ -26,6 +26,11 @@ export const DEFAULTS = Object.freeze({
     plural: 'suffix', number: 'singular-plural', gender: 'masculine-feminine', relations: 'cases',
     caseSystem: 'moderate', adjPosition: 'after'
 });
+
+// Values that no longer exist, still found in older codes and settings: the partitive article (until 1.45.0) never had a form of its own
+// and gave the same language as "both".
+const RETIRED = { articles: { partitive: 'both' } };
+export const currentValue = (key, value) => RETIRED[key]?.[value] ?? value;
 
 const list = v => Array.isArray(v) ? v.map(String).filter(Boolean) : (v === undefined || v === null || v === '' ? [] : [String(v)]);
 
@@ -43,7 +48,7 @@ export function resolveSpec(rawInput = {}) {
     spec.soundBias = genreId ? GENRES[genreId].sound.bias : null;
     spec.semantics = genreId ? GENRES[genreId].semantics : null;
     for (const [key, allowed] of Object.entries(OPTIONS)) {
-        const requested = key === 'order' ? String(input[key] ?? '').toUpperCase() : input[key];
+        const requested = key === 'order' ? String(input[key] ?? '').toUpperCase() : currentValue(key, input[key]);
         if (requested === undefined || requested === '') spec[key] = DEFAULTS[key];
         else if (allowed.includes(requested)) spec[key] = requested;
         else { spec[key] = DEFAULTS[key]; notes.push(`${key}: "${requested}" is not valid, using "${DEFAULTS[key]}".`); }

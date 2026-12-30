@@ -19,9 +19,9 @@ const P1 = 'pronoun.first_person_singular', P2O = 'pronoun.second_person_singula
 // fixed sentence frames (the shipped sentences use alternatives, which these checks do not want)
 const FRAMES = {
     'You cannot enter.': { S: { head: 'pronoun.second_person_singular' }, V: { head: 'enter:verb', neg: true, aux: 'can:particle' } },
-    'Come here.': { mood: 'imperative', seq: ['V', 'O'], V: { head: 'come:verb' }, O: { head: 'here:adverb' } },
-    'Yesterday I came.': { tense: 'past', seq: ['initial', 'S', 'V'], initial: [{ head: 'yesterday:noun' }], S: { head: P1 }, V: { head: 'come:verb' } },
-    'Tomorrow we travel.': { tense: 'future', seq: ['initial', 'S', 'V'], initial: [{ head: 'tomorrow:noun' }], S: { head: 'pronoun.first_person_plural' }, V: { head: 'travel:verb' } },
+    'Come here.': { mood: 'imperative', V: { head: 'come:verb' }, O: { head: 'here:adverb' } },
+    'Yesterday I came.': { tense: 'past', initial: [{ head: 'yesterday:noun' }], S: { head: P1 }, V: { head: 'come:verb' } },
+    'Tomorrow we travel.': { tense: 'future', initial: [{ head: 'tomorrow:noun' }], S: { head: 'pronoun.first_person_plural' }, V: { head: 'travel:verb' } },
     'I hear you.': { S: { head: P1 }, V: { head: 'hear:verb' }, O: { head: P2O } },
     'The good dog sees the small bird.': { S: { head: 'dog:noun', det: 'definite', adj: 'good:adjective' }, V: { head: 'see:verb' }, O: { head: 'bird:noun', det: 'definite', adj: 'small:adjective' } }
 };

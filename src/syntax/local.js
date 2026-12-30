@@ -31,13 +31,13 @@ export function chooseLocal(spec) {
 
 export const evidentialsOf = local => local.evidentiality.system === 'three' ? EVIDENTIALS : local.evidentiality.system === 'two' ? ['direct', 'reported'] : [];
 
-export function describeLocal(l) {
+export function describeLocal(l, spec) {
     const ev = l.evidentiality;
     return {
         prohibitive: { negation: 'the ordinary negation', particle: 'a separate prohibitive word', suffix: 'a verb suffix (replaces the negation)' }[l.prohibitive],
         wh: `${l.wh.position === 'front' ? 'question words at the start of the sentence' : 'question words stay in place'}${l.wh.particle ? ', with the question particle' : ''}`,
         evidentiality: ev.system === 'none' ? 'not marked' : `${ev.system === 'two' ? 'witnessed / reported' : 'witnessed / reported / inferred'}, ${ev.mode === 'suffix' ? 'verb suffix' : 'particle after the verb'}`,
-        tenseSequence: l.tenseSequence === 'backshift' ? 'a past main verb puts the reported clause in the past' : 'the reported clause keeps the speaker\'s tense',
+        tenseSequence: spec?.morphology === 'isolating' ? 'tense is not marked, in reported clauses either' : l.tenseSequence === 'backshift' ? 'a past main verb puts the reported clause in the past' : 'the reported clause keeps the speaker\'s tense',
         register: l.register.pronoun || l.register.particle !== 'none' ? [l.register.pronoun ? 'plural pronoun for polite address' : null, l.register.particle !== 'none' ? `politeness particle ${l.register.particle === 'after' ? 'after' : 'before'} the clause` : null].filter(Boolean).join(' + ') : 'no marked politeness'
     };
 }

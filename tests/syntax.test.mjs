@@ -206,13 +206,13 @@ test('inflect leaves uninflected parts of speech and isolating languages alone',
     assert.equal(inflect(noun, { number: 'plural' }, { spec: I2.spec, model: I2.morphology.model, affixes: I2.morphology.affixes }).form, noun.form);
 });
 
-test('isolating languages: negation and auxiliary are words before the verb; imperatives and questions use fixed orders', () => {
+test('isolating languages: negation and auxiliary are words before the verb; imperatives and questions follow the basic order', () => {
     const L = gen({ order: 'SOV', articles: 'none', morphology: 'isolating' });
     const f = id => word(L, id).form;
     const neg = tokenText(realize(T('x', { S: { head: 'pronoun.second_person_singular' }, V: { head: 'enter:verb', neg: true, aux: 'can:particle' } }), lang(L)).tokens);
     assert.equal(neg, [f('pronoun.second_person_singular'), f('logic.not'), f('function.can'), f('verb.enter')].join(' '));
     const q = templates.universal.find(t => t.en === 'Who are you?');
-    assert.equal(tokenText(realize(q, { ...lang(L), local: { ...L.syntax.local, wh: { position: 'front', particle: false } } }).tokens), [f('interrogative.who'), f('verb.be'), f('pronoun.second_person_singular')].join(' '));
-    const imp = { id: 'x', en: 'Come here.', mood: 'imperative', seq: ['V', 'O'], V: { head: 'come:verb' }, O: { head: 'here:adverb' } };
-    assert.equal(tokenText(realize(imp, lang(L)).tokens), [f('verb.come'), f('space.here')].join(' '));
+    assert.equal(tokenText(realize(q, { ...lang(L), local: { ...L.syntax.local, wh: { position: 'front', particle: false } } }).tokens), [f('interrogative.who'), f('pronoun.second_person_singular'), f('verb.be')].join(' '));
+    const imp = { id: 'x', en: 'Come here.', mood: 'imperative', V: { head: 'come:verb' }, O: { head: 'here:adverb' } };
+    assert.equal(tokenText(realize(imp, lang(L)).tokens), [f('space.here'), f('verb.come')].join(' '));
 });

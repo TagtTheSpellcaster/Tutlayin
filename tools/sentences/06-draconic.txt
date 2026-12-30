@@ -4,7 +4,7 @@
 The gold is mine. | S=the gold:n | V=be:v | O=mine:pr
 I covet the [gold|jewel]. | S=I | V=covet:v | O=the gold:n|jewel:n
 The hoard is [large|ancient]. | S=the hoard:n | V=be:v | O=large:a|ancient:a
-Do not touch my hoard! | mood=imperative | seq=V,O | V=touch:v/neg | O=my hoard:n
+Do not touch my hoard! | mood=imperative | V=touch:v/neg | O=my hoard:n
 Who takes my gold? | S=WHO | V=take:v | O=my gold:n
 I sleep on the hoard. | S=I | V=sleep:v | A=on>the hoard:n
 

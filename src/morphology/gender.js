@@ -49,6 +49,8 @@ export const FIELDS = Object.freeze([
 ].map(([id, label, test]) => Object.freeze({ id, label, test })));
 
 export const EXCEPTIONS = 0.07;      // share of the simple words of a formal system whose gender the ending does not predict
+export const FIELD_MIN = 5;          // nouns a field needs to be a rule
+const FIELD_LARGE = 0.03;            // share of the nouns that makes a field large enough to carry a small gender
 const FORMAL_SHARE = { fusional: 0.8, agglutinative: 0.4 };
 
 // The system of a language; null without genders. Own random stream. `nouns`: the nouns of its lexicon (a field needs some words to be a rule).
@@ -61,10 +63,12 @@ export function chooseGender(spec, nouns = []) {
     const rest = three ? 'neuter' : a < 0.8 || formal ? 'masculine' : 'feminine';
     if (formal) return { system: 'formal', rest, fields: [] };
     const size = f => nouns.filter(e => f.test(e) && !sexOf(e) && !isPerson(e)).length;
-    const pool = FIELDS.filter(f => size(f) >= nouns.length * 0.03).map(f => [r(), f]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const pool = FIELDS.map(f => [r(), f, size(f)]).filter(x => x[2] >= FIELD_MIN).sort((x, y) => x[0] - y[0]);
     const other = spec.genders.filter(g => g !== rest);
-    // the small genders get two fields each (three when there is only one small gender)
-    const fields = pool.slice(0, other.length === 1 ? 3 : 4).map((f, i) => ({ id: f.id, label: f.label, gender: other[i % other.length] }));
+    // Each small gender starts with a large field, so that it has a fair number of nouns; the other places are open to every field
+    // (most fields, plants among them, have only a handful of words in a lexicon). Two fields each, three when there is only one small gender.
+    const lead = pool.filter(x => x[2] >= nouns.length * FIELD_LARGE).slice(0, other.length);
+    const fields = [...lead, ...pool.filter(x => !lead.includes(x))].map(x => x[1]).slice(0, other.length === 1 ? 3 : 4).map((f, i) => ({ id: f.id, label: f.label, gender: other[i % other.length] }));
     return { system: 'semantic', rest, fields };
 }
 

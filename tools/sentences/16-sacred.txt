@@ -14,7 +14,7 @@ The pilgrim is tired. | S=the pilgrim:n | V=be:v | O=tired:a
 
 ## Sin and mercy
 The priest absolves my sin. | S=the priest:n | V=absolve:v | O=my sin:n
-Forgive me. | mood=imperative | seq=V,O | V=forgive:v | O=ME
+Forgive me. | mood=imperative | V=forgive:v | O=ME
 I confess my sin. | S=I | V=confess:v | O=my sin:n
 
 ## The dead and the light

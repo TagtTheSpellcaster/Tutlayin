@@ -4,6 +4,11 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.51.1
+- Fix: the six idioms with *of* (*a heart of stone, the tongue of a snake, a hand of iron, the eye of the day, the road of the ships, the tooth of war*) never appeared in any language: their genitive was written in a form the realiser cannot read, and they were left out without notice.
+- Consequence for existing seeds: languages that had drawn one of them now show it, so that every language has its twelve idioms; nothing else changes.
+- Tests: `semantics.test.mjs`.
+
 ## 1.51.0
 - **Inalienable possession** (`src/syntax/alienability.js`): in 45% of the isolating languages and 55% of the agglutinative ones *my hand* and *my mother* are not built like *my dog*. The seed decides; fusional languages make no distinction.
   - **Which nouns**: kinship terms and body parts (60% of those languages), only kinship terms (25%), only body parts (15%). The lists are closed: *friend, name, soul, clan, blood* are alienable.

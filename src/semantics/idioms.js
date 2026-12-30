@@ -8,7 +8,7 @@ import { buildIndex, templateRefs, realize } from '../syntax/realize.js';
 
 const np = (head, extra = {}) => ({ head, ...extra });
 const P = (head, adj) => ({ initial: [np(head, adj ? { adj } : {})] });
-const OF = (head, of) => ({ initial: [np(head, { gen: { adp: 'of:adposition', case: 'genitive', np: np(of) } })] });
+const OF = (head, of, extra) => ({ initial: [np(head, { gen: np(of, extra) })] });          // the realiser adds the case or "of"
 const clause = (S, V, O, extra = {}) => ({ S, V, ...(O ? { O } : {}), ...extra });
 const he = { head: 'pronoun.third_person_singular_male' }, she = { head: 'pronoun.third_person_singular_female' };
 const verb = (v, extra = {}) => ({ head: `${v}:verb`, ...extra });
@@ -26,7 +26,7 @@ export const IDIOMS = Object.freeze([
     { id: 'i-stone-heart', theme: 'body', en: 'a heart of stone', meaning: 'a person without pity', ...OF('heart:noun', 'stone:noun') },
     { id: 'i-iron-hand', theme: 'power', en: 'a hand of iron', meaning: 'harsh rule', ...OF('hand:noun', 'iron:noun') },
     { id: 'i-eye-day', theme: 'kenning', en: 'the eye of the day', meaning: 'the sun', ...OF('eye:noun', 'day:noun') },
-    { id: 'i-road-whale', theme: 'kenning', en: 'the road of the ships', meaning: 'the sea', ...OF('road:noun', 'ship:noun') },
+    { id: 'i-road-whale', theme: 'kenning', en: 'the road of the ships', meaning: 'the sea', ...OF('road:noun', 'ship:noun', { number: 'plural' }) },
     { id: 'i-tooth-war', theme: 'kenning', en: 'the tooth of war', meaning: 'a sword', ...OF('tooth:noun', 'war:noun') },
     { id: 'i-dark-day', theme: 'fortune', en: 'a dark day', meaning: 'a time of misfortune', ...P('day:noun', 'dark:adjective') },
     { id: 'i-long-night', theme: 'fortune', en: 'a long night', meaning: 'a time of hardship', ...P('night:noun', 'long:adjective') },

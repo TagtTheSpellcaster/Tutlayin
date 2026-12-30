@@ -57,10 +57,10 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Copula (1.50.0, `src/syntax/copula.js`): percentuali (isolanti / agglutinanti / flessive): sempre presente 25/50/60, solo con i nomi 35/0/0, assente al presente 0/50/40, sempre assente 40/0/0. Mai la copula con gli aggettivi e non con i nomi. Nelle ultime due i luoghi usano *exist* in ogni tempo (70%) o seguono i nomi (30%). Senza copula il pronome soggetto resta; la copula ricompare dove un suffisso ha bisogno di un verbo. *Be* esce dal lessico solo dove è sempre assente. Frasi e testi si scrivono con *be*. Decide il seed, senza selettore.
 - Possesso inalienabile (1.51.0, `src/syntax/alienability.js`): percentuali (isolanti / agglutinanti / flessive) 45/55/0. Parentela e corpo 60%, solo parentela 25%, solo corpo 15%; elenco chiuso (gruppi `kinship` e `body_parts` più poche parole), *friend, name, soul, clan, blood* alienabili. Isolanti: giustapposizione, "I hand", "man hand". Agglutinanti: suffisso solo sugli inalienabili, "hand-my" e "man hand-his" senza genitivo; gli altri con la parola *my* o il genitivo. La strategia genitivo di *have* segue la classe del nome. Alternative di classi diverse: una frase nominale intera per ciascuna. Decide il seed, senza selettore.
 
-## Stato: 1.51.0
-Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50), possesso inalienabile (1.51).
+## Stato: 1.51.1
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50), possesso inalienabile (1.51), modi di dire con *of* (1.51.1).
 
-Controlli fatti sulla 1.51.0: suite completa (354 test); 152 lingue confrontate campo per campo con la 1.50.0, dove cambiano solo frasi, testi e modi di dire con un possessore, nelle lingue con la distinzione; scheda e guida nel browser integrato, anche a 390 px.
+Controlli fatti sulla 1.51.0: suite completa (354 test); 152 lingue confrontate campo per campo con la 1.50.0, dove cambiano solo frasi, testi e modi di dire con un possessore, nelle lingue con la distinzione; scheda e guida nel browser integrato, anche a 390 px. Sulla 1.51.1: suite completa (355 test); stesse 152 lingue, dove cambiano solo i modi di dire aggiunti.
 
 Da verificare (autore):
 - Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
@@ -79,6 +79,7 @@ Da verificare (autore):
 - Le percentuali del possesso inalienabile e delle classi di nomi: sono stime (solo la media sui generi è stata confrontata con WALS 59).
 - L'elenco dei nomi inalienabili in `src/syntax/alienability.js`: *ancestor*, *descendant*, *kinswoman*, i parenti adottivi e affidatari e *co-wife* sono alienabili.
 - L'ambiguità di "I hand" nelle isolanti senza articoli, soprattutto con il topic come possessore ("I, hand exists").
+- "A heart of stone" e "a hand of iron": *of* indica la materia, ma prende la costruzione del possesso, anche inalienabile ("heart-his stone").
 - I casi dubbi (⚠) di `docs/grambank.md`.
 
 ### Piano: GramBank

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
 import { semanticsHtml, lexiconHtml, dictionaryHtml } from '../src/ui/render.js';
 import { PAIRS, KINSHIP } from '../src/semantics/colex.js';
+import { IDIOMS, realizeIdioms } from '../src/semantics/idioms.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
 
 const gen = (seed, extra = {}) => generateLanguage({ seed, ...extra }, vocabulary, templates, derivations);
@@ -59,4 +60,18 @@ test('idioms: about a dozen per language, realised in the language, deterministi
         for (const i of L.semantics.idioms) assert.ok(i.tokens.length >= 2 && i.meaning && i.en, i.id);
     }
     assert.ok(semanticsHtml(gen('sm1')).includes('Figurative expressions'));
+});
+
+test('idioms: none of those drawn is lost, and those with "of" have both nouns (fixed in 1.51.1)', () => {
+    const OF = ['i-snake-tongue', 'i-stone-heart', 'i-iron-hand', 'i-eye-day', 'i-road-whale', 'i-tooth-war'];
+    for (const morphology of ['isolating', 'agglutinative', 'fusional']) for (const seed of SEEDS.slice(0, 3)) {
+        const L = gen(seed, { morphology });
+        assert.equal(L.semantics.idioms.length, 12, `${morphology} ${seed}`);
+        // the whole list, with a lexicon that has every word
+        const known = new Set(L.lexicon.map(e => e.id)), lexicon = [...L.lexicon, ...vocabulary.filter(e => !known.has(e.id)).map(e => ({ ...e, form: 'ta', protoForm: 'ta' }))];
+        const all = realizeIdioms({ spec: L.spec, model: L.morphology.model, affixes: L.morphology.affixes, lexicon, numerals: L.numerals, info: L.syntax.information }, IDIOMS.map(i => i.id));
+        assert.equal(all.length, IDIOMS.length);
+        const nouns = i => i.tokens.map(t => lexicon.find(e => e.id === t.id)).filter(e => e.pos === 'noun').map(e => e.lemma).sort();
+        assert.deepEqual(all.filter(i => OF.includes(i.id)).map(nouns), [['snake', 'tongue'], ['heart', 'stone'], ['hand', 'iron'], ['day', 'eye'], ['road', 'ship'], ['tooth', 'war']]);
+    }
 });

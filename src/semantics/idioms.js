@@ -37,7 +37,7 @@ export const IDIOMS = Object.freeze([
     { id: 'i-swallow-tongue', theme: 'speech', en: 'She swallowed her tongue.', meaning: 'she was struck silent', ...clause(she, verb('swallow'), np('tongue:noun', { poss: 'her:determiner' }), { tense: 'past' }) },
     { id: 'i-lose-head', theme: 'body', en: 'He lost his head.', meaning: 'he panicked', ...clause(he, verb('lose'), np('head:noun', { poss: 'his:determiner' }), { tense: 'past' }) },
     { id: 'i-wolf-door', theme: 'fortune', en: 'The wolf is at the door.', meaning: 'danger or hunger is near', ...clause(np('wolf:noun', { det: 'definite' }), verb('be'), null, { A: { adp: 'at:adposition', case: 'locative', np: np('door:noun', { det: 'definite' }) } }) },
-    { id: 'i-break-bread', theme: 'bond', en: 'We broke bread together.', meaning: 'we became friends', ...clause({ head: 'pronoun.first_person_plural' }, verb('break'), np('bread:noun'), { tense: 'past' }) },
+    { id: 'i-break-bread', theme: 'bond', en: 'We broke bread together.', meaning: 'we became friends', ...clause({ head: 'pronoun.first_person_plural', we: 'inclusive' }, verb('break'), np('bread:noun'), { tense: 'past' }) },
     { id: 'i-share-salt', theme: 'bond', en: 'They ate salt together.', meaning: 'they are bound by hospitality', ...clause({ head: 'pronoun.third_person_plural' }, verb('eat'), np('salt:noun'), { tense: 'past' }) },
     { id: 'i-drink-blood', theme: 'bond', en: 'They drank blood.', meaning: 'they swore an oath', ...clause({ head: 'pronoun.third_person_plural' }, verb('drink'), np('blood:noun'), { tense: 'past' }) },
     { id: 'i-long-tongue', theme: 'speech', en: 'He has a long tongue.', meaning: 'he talks too much', ...clause(he, verb('have'), np('tongue:noun', { adj: 'long:adjective' })) },
@@ -67,7 +67,7 @@ export function realizeIdioms(lang, ids) {
         if (!t) continue;
         const res = realize(t, lang);
         if (res.skipped) continue;
-        out.push({ id, en: t.en, meaning: t.meaning, theme: t.theme, tokens: res.tokens });
+        out.push({ id, en: res.english, meaning: t.meaning, theme: t.theme, tokens: res.tokens });
     }
     return out;
 }

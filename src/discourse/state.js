@@ -3,7 +3,9 @@
 // a character that is still in the foreground and cannot be confused with another of the same kind is a pronoun, any other
 // is a definite noun phrase. A planner and the texts use the same object.
 export class DiscourseState {
-    constructor(actors) {
+    // one: maps the class of a pronoun (male, female, neutral, plural) to the word the language has for it
+    constructor(actors, one = x => x) {
+        this.one = one;
         this.actors = actors;           // key -> { head, en, pron, ... }
         this.mentioned = new Set();
         this.previous = [];             // characters of the previous clause, in order
@@ -15,7 +17,7 @@ export class DiscourseState {
     // form of the next reference: 'indef' | 'pron' | 'def'
     formOf(key) {
         if (!this.mentioned.has(key)) return 'indef';
-        const a = this.actors[key], rivals = [...new Set(this.recent)].filter(x => this.actors[x].pron === a.pron);
+        const a = this.actors[key], rivals = [...new Set(this.recent)].filter(x => this.one(this.actors[x].pron) === this.one(a.pron));
         return this.recent.includes(key) && rivals.length <= 1 ? 'pron' : 'def';
     }
     // registers the mention and returns its form; `isSubject` marks the clause subject (the next topic)

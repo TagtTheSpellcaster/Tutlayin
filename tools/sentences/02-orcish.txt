@@ -15,10 +15,10 @@ My clan is large. | S=my clan:n | V=be:v | O=large:a
 I fear the chief. | S=I | V=fear:v | O=the chief:n
 
 ## Raids and spoils
-We plunder the village. | S=WE | V=plunder:v | O=the village:n
-We take the [loot|spoils]. | S=WE | V=take:v | O=the loot:n|spoils:n
+We plunder the village. | S=WE_IN | V=plunder:v | O=the village:n
+We take the [loot|spoils]. | S=WE_IN | V=take:v | O=the loot:n|spoils:n
 The raiders come from the mountain. | S=the raider:n | V=come:v | A=from>the mountain:n
-We eat the meat. | S=WE | V=eat:v | O=the meat:n
+We eat the meat. | S=WE_IN | V=eat:v | O=the meat:n
 Bring meat! | mood=imperative | V=bring:v | O=meat:n
 
 ## Weapons and the body

@@ -11,6 +11,6 @@
   {"topic": "Relative clauses", "en": "I help the [man|woman] who loves me.", "S": {"head": "pronoun.first_person_singular"}, "V": {"head": "help:verb"}, "O": {"head": ["man:noun", "woman:noun"], "det": "definite", "rel": {"role": "S", "clause": {"V": {"head": "love:verb"}, "O": {"head": "pronoun.first_person_singular_object"}}}}},
   {"topic": "Embedded questions", "en": "I do not know where you go.", "S": {"head": "pronoun.first_person_singular"}, "V": {"head": "know:verb", "neg": true}, "comp": {"conj": "where:adverb", "clause": {"S": {"head": "pronoun.second_person_singular"}, "V": {"head": "go:verb"}}}},
   {"topic": "Reflexive and reciprocal", "en": "I help myself.", "S": {"head": "pronoun.first_person_singular"}, "V": {"head": "help:verb"}, "O": {"head": "myself:pronoun"}},
-  {"topic": "Reflexive and reciprocal", "en": "We help each other.", "S": {"head": "pronoun.first_person_plural"}, "V": {"head": "help:verb"}, "O": {"head": "each other:particle"}},
+  {"topic": "Reflexive and reciprocal", "en": "We help each other.", "S": {"head": "pronoun.first_person_plural", "we": "inclusive", "pair": true}, "V": {"head": "help:verb"}, "O": {"head": "each other:particle"}},
   {"topic": "Negative indefinites", "en": "I do not see anybody.", "S": {"head": "pronoun.first_person_singular"}, "V": {"head": "see:verb", "neg": true}, "O": {"head": "anybody:pronoun"}}
 ]

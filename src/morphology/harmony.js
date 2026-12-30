@@ -26,8 +26,9 @@ export const affixForms = (affix, h) => !h || h.fixed.has(affix) ? [affix] : [..
 
 const invert = pairs => Object.fromEntries(Object.entries(pairs).map(([a, b]) => [b, a]));
 
-// spec and the finished affix table of the language, and the forms of its words. Returns null or the harmony.
-export function chooseHarmony(spec, affixes, forms) {
+// spec and the finished affix table of the language, the forms of its words, and suffixes made later, which have no part in the choice.
+// Returns null or the harmony.
+export function chooseHarmony(spec, affixes, forms, later = []) {
     if (spec.morphology !== 'agglutinative') return null;
     const r = rng(`${spec.seed}|vowel harmony`);
     if (r() >= HARMONY_SHARE) return null;
@@ -73,6 +74,13 @@ export function chooseHarmony(spec, affixes, forms) {
         if (variants.length > 1) alternating++;
     }
     if (alternating < Math.max(3, all.length * 0.2)) return null;
+    for (const a of later) {
+        const variants = affixForms(a, h);
+        all.push(a);
+        if (variants.some(v => v !== a && taken.has(v))) { h.fixed.add(a); continue; }
+        for (const v of variants) taken.set(v, a);
+        if (variants.length > 1) alternating++;
+    }
     h.suffixes = all.length; h.alternating = alternating;
     h.example = all.filter(a => affixForms(a, h).length > 1).slice(0, 3).map(a => affixForms(a, h));
     return Object.freeze(h);

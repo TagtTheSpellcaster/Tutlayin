@@ -24,6 +24,7 @@ export const REFLEXIVE_REFS = Object.freeze([...new Set([...Object.values(REFLEX
 // the reflexive word for a subject: person (1-3), number, and for the third person the pronoun class (male, female, neutral)
 export function reflexiveRef(info, person, number, cls = 'neutral') {
     if (info?.reflexive === 'invariant') return 'function.himself';
+    if (number !== 'singular') number = 'plural';           // a dual, an inclusive or exclusive "we"
     if (person === 3) return number === 'plural' ? REFLEXIVES[3].plural : REFLEXIVES[3][cls] ?? REFLEXIVES[3].neutral;
     return REFLEXIVES[person][number] ?? REFLEXIVES[person].singular;
 }

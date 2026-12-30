@@ -37,10 +37,18 @@ const NO_GENDER = '-';
 
 export const PERSONS = Object.freeze([1, 2, 3]);
 export const TENSES = Object.freeze(['present', 'past', 'future']);
-// Person/number cells used by verb agreement and possessive suffixes, e.g. "1.singular".
-export const personCells = spec => {
+// Person/number cells used by verb agreement and possessive suffixes, e.g. "1.singular". With the affix table of a language that tells an
+// inclusive from an exclusive "we" (pronouns.js), "1.plural" becomes "1.exclusive" and "1.inclusive", and the dual likewise.
+const CLUSIVE = { '1.plural': ['1.exclusive', '1.inclusive'], '1.dual': ['1.exclusive-dual', '1.inclusive-dual'] };
+export const personCells = (spec, affixes = null) => {
     const numbers = ['singular', 'plural', ...(spec.numbers.includes('dual') ? ['dual'] : [])];
-    return PERSONS.flatMap(p => numbers.map(n => `${p}.${n}`));
+    return PERSONS.flatMap(p => numbers.map(n => `${p}.${n}`)).flatMap(c => affixes?.pronouns?.clusivity ? CLUSIVE[c] ?? [c] : [c]);
+};
+// The key of a cell in a table: "we" without further specification is exclusive, and a dual without endings of its own is a plural.
+export const cellIn = (table, cell) => {
+    if (!table || cell in table) return cell;
+    const [p, n] = cell.split('.'), dual = n.includes('dual');
+    return [CLUSIVE[cell]?.[0], ...(dual ? [`${p}.${n.replace(/-?dual/, '') || 'plural'}`, `${p}.exclusive`] : []), `${p}.plural`].find(c => c in table) ?? cell;
 };
 export const cellOf = (person, number) => `${person ?? 3}.${number ?? 'singular'}`;
 

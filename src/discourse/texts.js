@@ -142,8 +142,11 @@ export const STORIES = Object.freeze([
 
 // Resolves the characters of a story: the frames become plain templates (language-independent) and the English text is built
 // from the same decisions of the discourse state.
-export function compileStory(story, actors = story.actors ?? ACTORS) {
-    const state = new DiscourseState(actors);
+// third: how many words the language has for he, she and it (pronouns.js). Two characters with the same pronoun would be confused, so with one
+// word for all of them the noun is repeated more often.
+const SAME = { one: { female: 'male', neutral: 'male' }, two: { female: 'male' } };
+export function compileStory(story, actors = story.actors ?? ACTORS, third = 'three') {
+    const state = new DiscourseState(actors, x => SAME[third]?.[x] ?? x);
     return story.lines.map((ln, i) => {
         const id = `${story.id}:${i + 1}`;
         let frame = ln.frame, en = ln.en, enDirect = null, enNoShift = null, alt = null;
@@ -201,6 +204,12 @@ export function compileStory(story, actors = story.actors ?? ACTORS) {
 
 const COMPILED = new Map(STORIES.map(s => [s.id, compileStory(s)]));
 const PLANNED = new WeakMap();   // planned stories are compiled once per story object
+const VARIANTS = new WeakMap();  // the same for languages with fewer pronouns
+const compiledFor = (story, third) => {
+    if (third === 'three') return compiledOf(story);
+    if (!VARIANTS.has(story)) VARIANTS.set(story, {});
+    return VARIANTS.get(story)[third] ??= compileStory(story, undefined, third);
+};
 const compiledOf = story => COMPILED.get(story.id) ?? (PLANNED.has(story) ? PLANNED.get(story) : PLANNED.set(story, compileStory(story)).get(story));
 export const storyRefs = story => [...new Set(compiledOf(story).flatMap(l => [...templateRefs(l.template), ...(l.alt ? [] : [])]))];
 
@@ -219,12 +228,12 @@ export function chooseStories(spec, vocabulary, count = 4) {
     return { ids: picked.map(s => s.id), entries, planned: picked.filter(s => s.planned) };
 }
 
-export function realizeStories(lang, ids, planned = []) {
+export function realizeStories(lang, ids, planned = [], third = 'three') {
     const out = [];
     for (const id of ids) {
         const story = STORIES.find(s => s.id === id) ?? planned.find(s => s.id === id);
         if (!story) continue;
-        const lines = compiledOf(story).map(l => {
+        const lines = compiledFor(story, third).map(l => {
             let res = realize(l.template, lang), en = l.en;
             if (res.skipped === 'unavailable' && l.alt) { res = realize(l.alt.template, lang); en = l.alt.en; }
             if (res.quote === 'direct' && l.enDirect) en = l.enDirect;

@@ -7,7 +7,7 @@
 //   a definite article that is a suffix (features.definite) follows the endings of the noun and has its own agreement: stem - ... - CASE - ART - ADD
 //   verbs:      stem - POTENTIAL - NEGATION - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
 import { hash, hashIndex } from '../core/rng.js';
-import { FUSED_NO_GENDER, cellOf } from './affixes.js';
+import { FUSED_NO_GENDER, cellOf, cellIn } from './affixes.js';
 import { harmonize } from './harmony.js';
 import { agreementOf } from './determiners.js';
 import { resolvePhonotactics, medialRunOk } from '../phonology/words.js';
@@ -217,7 +217,8 @@ function inflectCore(entry, features = {}, morph) {
         if (markers.mode === 'prefix') add(marker, 'number', number, 0);
         else add(marker, 'number', number);
     }
-    if (entry.pos === 'noun' && features.possessor && affixes.possessive?.[features.possessor]) add(affixes.possessive[features.possessor], 'possessor', `poss.${features.possessor}`);
+    const possessor = entry.pos === 'noun' && features.possessor ? cellIn(affixes.possessive, features.possessor) : null;
+    if (possessor && affixes.possessive?.[possessor]) add(affixes.possessive[possessor], 'possessor', `poss.${possessor}`);
     if (grammaticalCase) add(affixes.caseEndings[grammaticalCase], 'case', grammaticalCase);
     if (features.additive) add(affixes.additive, 'additive', 'also');
     return finish();
@@ -227,7 +228,7 @@ function inflectCore(entry, features = {}, morph) {
 function inflectVerb(entry, f, morph, { parts, add, finish }) {
     const v = morph.affixes.verb;
     if (!v) return finish();
-    const cell = cellOf(f.person, f.number);
+    const cell = cellIn(v.agreement ?? v.fused?.present, cellOf(f.person, f.number));
     const tense = f.tense ?? 'present';
     // suppletion: another stem for a tense (went, was…)
     const stemFor = morph.supp?.[tense];

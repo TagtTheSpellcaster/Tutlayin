@@ -2,8 +2,8 @@
 
 ## The trade
 I am a [thief|pickpocket]. | S=I | V=be:v | O=a thief:n|pickpocket:n
-Tomorrow we steal the gold. | tense=future | init=tomorrow:n | S=WE | V=steal:v | O=the gold:n
-We rob the merchant. | S=WE | V=rob:v | O=the merchant:n
+Tomorrow we steal the gold. | tense=future | init=tomorrow:n | S=WE_IN | V=steal:v | O=the gold:n
+We rob the merchant. | S=WE_IN | V=rob:v | O=the merchant:n
 The heist is [tonight|tomorrow]. | S=the heist:n | V=be:v | O=tonight:adv|tomorrow:n
 The lockpick opens the lock. | S=the lockpick:n | V=open:v | O=the lock:n
 
@@ -26,4 +26,4 @@ Watch the door! | mood=imperative | V=watch:v | O=the door:n
 The informer talks. | S=the informer:n | V=talk:v
 I climb the wall. | S=I | V=climb:v | O=the wall:n
 The alley is dark. | S=the alley:n | V=be:v | O=dark:a
-We share the loot. | S=WE | V=share:v | O=the loot:n
+We share the loot. | S=WE_IN | V=share:v | O=the loot:n

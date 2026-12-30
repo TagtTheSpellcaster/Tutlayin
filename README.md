@@ -127,6 +127,16 @@ A suffix whose second form would be confused with another suffix does not altern
 - The indefinite article always stands before the noun. A demonstrative replaces the article.
 - Limits: the percentages are estimates, not typological data; the suffix never moves to an adjective (as it does in Bulgarian and Romanian); possessives (*my*, *your*) do not agree; a demonstrative that stands alone (*this is good*) is not inflected; numerals above two never agree, nor do numerals with a classifier; no universal sentence has a demonstrative before a noun, so that agreement is seen in the tables, the guide and some texts.
 
+## Personal pronouns
+`src/morphology/pronouns.js`. Every language has three persons, singular and plural, and separate object forms *me* and *you*. The other distinctions are drawn from the seed; there is no control to force them.
+- **Inclusive and exclusive *we*** (30%): the hearer is counted in or left out. The same distinction is in the verb endings, in the possessor suffixes and in the word *our*. The inclusive is a word of its own or, in half of the isolating languages that have it, a compound of *you* and *I* (as *yumi* in Tok Pisin).
+- **Dual** in every language with a dual number: plural pronoun + dual marker (agglutinative) or words of their own (fusional). In 20% of the isolating languages, plural pronoun + *two*.
+- **Feminine *you*** in 10% of the languages with genders: *you* + a feminine ending.
+- **Third person**: three words in languages with genders; in the others one word for *he, she, it* (50%), one for *he, she* and one for *it* (25%), or three (25%). Possessives and reflexives follow. The senses that share a word are all in the lexicon, with the same form.
+- The sentences say which *we* is meant; where the language makes the distinction, a note follows the translation (*you included*, *you not included*, *the two of us*).
+- The new words and endings are made after all the others, so they do not change them.
+- Limits: the percentages are estimates, not typological data; the endings of the inclusive are the same in every verb class; the suffix inside a dual pronoun or a feminine *you* does not follow vowel harmony; the feminine *you* is only in the tables and the guide, the sentences address a man; there is no gender in the first person; only agglutinative languages have dual possessives; *mine, ours* do not distinguish inclusive and exclusive.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 
@@ -175,7 +185,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
     ## Topic name
     English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | req=plural
 
-- Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE THEY HE SHE IT ME YOU_O THIS THAT WHO WHAT WHERE HOW WHY`.
+- Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THAT WHO WHAT WHERE HOW WHY`. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can` (`enter:v/neg,can`).
 - `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts placed after the verb arguments. The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.

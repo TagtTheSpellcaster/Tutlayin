@@ -6,7 +6,7 @@ The horse is [fast|strong]. | S=the horse:n | V=be:v | O=fast:a|strong:a
 The yurt is [warm|small]. | S=the yurt:n | V=be:v | O=warm:a|small:a
 We drink mare's milk. | S=WE | V=drink:v | O=mare's_milk:n
 The herd eats the grass. | S=the herd:n | V=eat:v | O=the grass:n
-We leave the camp. | S=WE | V=leave:v | O=the camp:n
+We leave the camp. | S=WE_IN | V=leave:v | O=the camp:n
 
 ## Steppe and sky
 The steppe is [large|dry]. | S=the steppe:n | V=be:v | O=large:a|dry:a

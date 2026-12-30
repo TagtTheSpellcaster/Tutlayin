@@ -58,8 +58,8 @@ This is [large|small|long|short]. | S=THIS | V=be:v | O=large:a|small:a|long:a|s
 This is [much|little|enough]. | S=THIS | V=be:v | O=much:d|little:d|enough:d
 
 ## Time and events
-Today we [work|eat|sleep]. | init=today:n | S=WE | V=work:v|eat:v|sleep:v
-Tomorrow we [travel|go|come]. | tense=future | init=tomorrow:n | S=WE | V=travel:v|go:v|come:v
+Today we [work|eat|sleep]. | init=today:n | S=WE_IN | V=work:v|eat:v|sleep:v
+Tomorrow we [travel|go|come]. | tense=future | init=tomorrow:n | S=WE_IN | V=travel:v|go:v|come:v
 Yesterday I [came|went|ate]. | tense=past | init=yesterday:n | S=I | V=come:v|go:v|eat:v
 The [sun|moon] rises. | S=the sun:n|moon:n | V=rise:v
 The [child|bird|dog] [lives|dies]. | S=the child:n|bird:n|dog:n | V=live:v|die:v

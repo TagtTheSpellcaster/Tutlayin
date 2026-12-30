@@ -9,7 +9,7 @@ You sell the [salt|wine]. | S=YOU | V=sell:v | O=the salt:n|wine:n
 I pay in coin. | S=I | V=pay:v | A=in>coin:n
 
 ## Bargaining
-We make a deal. | S=WE | V=make:v | O=a deal:n
+We make a deal. | S=WE_IN | V=make:v | O=a deal:n
 The tariff is high. | S=the tariff:n | V=be:v | O=high:a
 I haggle. | S=I | V=haggle:v
 I have a debt. | S=I | V=have:v | O=a debt:n
@@ -18,7 +18,7 @@ Good deal. | init=+good deal:n
 ## The caravan
 The caravan goes to the city. | S=the caravan:n | V=go:v | A=to>the city:n
 The road is [long|dangerous]. | S=the road:n | V=be:v | O=long:a|dangerous:a
-We sleep in the caravanserai. | S=WE | V=sleep:v | A=in>the caravanserai:n
+We sleep in the caravanserai. | S=WE_IN | V=sleep:v | A=in>the caravanserai:n
 The ledger is open. | S=the ledger:n | V=be:v | O=open:a
 
 ## Weights and measures

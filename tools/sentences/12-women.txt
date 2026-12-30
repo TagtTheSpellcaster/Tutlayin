@@ -27,5 +27,5 @@ The house is quiet. | S=the house:n | V=be:v | O=quiet:a
 I sing a lullaby. | S=I | V=sing:v | O=a lullaby:n
 My heart is heavy. | S=my heart:n | V=be:v | O=heavy:a
 The song is [sad|sweet]. | S=the song:n | V=be:v | O=sad:a|sweet:a
-We cry together. | S=WE | V=cry:v | A=together:adv
+We cry together. | S=WE_IN | V=cry:v | A=together:adv
 Do not tell the [husband|father]. | mood=imperative | V=tell:v/neg | O=the husband:n|father:n

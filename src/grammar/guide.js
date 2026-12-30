@@ -2,12 +2,13 @@
 // engine (inflect and the sentence realiser) and a "How it works" box with a word-for-word calque. Pure: language -> data.
 //   topic = { id, title, text, local: [strings], examples: [{ words: [{form, seg, gloss}], translation }], box: { lines, calque, note }? }
 import { GUIDE_TEXTS } from './texts.js';
-import { ABBREVIATIONS, glossWord, glossOf, codesIn } from './gloss.js';
+import { ABBREVIATIONS, glossWord, glossOf, codesIn, pronounGloss } from './gloss.js';
 import { inflect, genderOf } from '../morphology/inflect.js';
 import { agreementOf } from '../morphology/determiners.js';
 import { describeGender } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
+import { pronounTable } from '../morphology/pronouns.js';
 import { personCells } from '../morphology/affixes.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
@@ -16,13 +17,13 @@ const morphOf = lang => ({ spec: lang.spec, model: lang.morphology.model, affixe
 const entryOf = (lang, lemma, pos) => lang.lexicon.find(e => e.lemma === lemma && e.pos === pos && !e.gloss);
 
 // ---- English side of the examples ----
-const POSS = { '1.singular': 'my', '2.singular': 'your', '3.singular': 'his', '1.plural': 'our', '2.plural': 'your (pl.)', '3.plural': 'their', '1.dual': 'our (two)', '2.dual': 'your (two)', '3.dual': 'their (two)' };
-const SUBJ = { '1.singular': 'I', '2.singular': 'you', '3.singular': 'he', '1.plural': 'we', '2.plural': 'you (pl.)', '3.plural': 'they', '1.dual': 'we two', '2.dual': 'you two', '3.dual': 'the two of them' };
+const POSS = { '1.singular': 'my', '2.singular': 'your', '3.singular': 'his', '1.plural': 'our', '2.plural': 'your (pl.)', '3.plural': 'their', '1.dual': 'our (two)', '2.dual': 'your (two)', '3.dual': 'their (two)', '1.exclusive': 'our (not your)', '1.inclusive': 'our (and your)', '1.exclusive-dual': 'our (two, not your)', '1.inclusive-dual': 'our (yours and mine)' };
+const SUBJ = { '1.singular': 'I', '2.singular': 'you', '3.singular': 'he', '1.plural': 'we', '2.plural': 'you (pl.)', '3.plural': 'they', '1.dual': 'we two', '2.dual': 'you two', '3.dual': 'the two of them', '1.exclusive': 'we (not you)', '1.inclusive': 'we (and you)', '1.exclusive-dual': 'we two (not you)', '1.inclusive-dual': 'you and I' };
 const CASE_PREP = { genitive: 'of', dative: 'to', locative: 'in', ablative: 'from', instrumental: 'with' };
 const CASE_CALQUE = { nominative: '', absolutive: '', accusative: '(object)', ergative: '(agent)', genitive: 'of', dative: 'to', locative: 'in', ablative: 'from', instrumental: 'with' };
 const NOUNS = ['book', 'house', 'tree', 'stone', 'dog'];
 const VERBS = { see: ['sees', 'saw', 'seen', 'seeing'], eat: ['eats', 'ate', 'eaten', 'eating'], help: ['helps', 'helped', 'helped', 'helping'], hear: ['hears', 'heard', 'heard', 'hearing'], love: ['loves', 'loved', 'loved', 'loving'], work: ['works', 'worked', 'worked', 'working'], sleep: ['sleeps', 'slept', 'slept', 'sleeping'] };
-const BE = { '1.singular': ['am', 'was'], '2.singular': ['are', 'were'], '3.singular': ['is', 'was'], '1.plural': ['are', 'were'], '2.plural': ['are', 'were'], '3.plural': ['are', 'were'], '1.dual': ['are', 'were'], '2.dual': ['are', 'were'], '3.dual': ['are', 'were'] };
+const BE = { '1.singular': ['am', 'was'], '2.singular': ['are', 'were'], '3.singular': ['is', 'was'], '1.plural': ['are', 'were'], '2.plural': ['are', 'were'], '3.plural': ['are', 'were'], '1.dual': ['are', 'were'], '2.dual': ['are', 'were'], '3.dual': ['are', 'were'], '1.exclusive': ['are', 'were'], '1.inclusive': ['are', 'were'], '1.exclusive-dual': ['are', 'were'], '1.inclusive-dual': ['are', 'were'] };
 const HAVE = { '3.singular': 'has' };
 
 const PLURALS = { child: 'children', man: 'men', woman: 'women', person: 'people', foot: 'feet', tooth: 'teeth', mouse: 'mice', goose: 'geese', ox: 'oxen', fish: 'fish', sheep: 'sheep', deer: 'deer', leaf: 'leaves', wolf: 'wolves', knife: 'knives', life: 'lives', wife: 'wives', thief: 'thieves', loaf: 'loaves', half: 'halves', shelf: 'shelves', calf: 'calves' };
@@ -118,7 +119,7 @@ function pickVerb(lang) {
     for (const lemma of Object.keys(VERBS)) {
         const e = entryOf(lang, lemma, 'verb');
         if (!e) continue;
-        const cells = personCells(lang.spec).map(c => { const [p, n] = c.split('.'); return { person: Number(p), number: n }; });
+        const cells = personCells(lang.spec, m.affixes).map(c => { const [p, n] = c.split('.'); return { person: Number(p), number: n }; });
         const ok = ['present', 'past', 'future'].every(tense => cells.every(c => !glossWord(e, { tense, ...c }, m).irregular));
         if (ok) return e;
     }
@@ -146,7 +147,7 @@ function sentenceExample(lang, re) {
         const stem = p => ['stem', 'stem-alt'].includes(p.kind);
         if (code) { gloss = parts.map(p => stem(p) ? code : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? CODE_CALQUE[code] : calqueOf([p], e)).join('-'); }
         else if (!e && parts.length > 1) { gloss = parts.map(p => stem(p) ? t.lemma : glossOf(p, { pos: 'numeral' })).join('-'); calque = parts.map(p => stem(p) ? t.lemma : calqueOf([p], { lemma: t.lemma })).join('-'); }
-        else if (e?.pos === 'pronoun' && e.features?.person) { gloss = `${e.features.person}${{ singular: 'SG', plural: 'PL', dual: 'DU' }[e.features.number] ?? 'SG'}${e.features.role === 'object' ? '.OBJ' : ''}`; calque = e.lemma; }
+        else if (e?.pos === 'pronoun' && e.features?.person) { gloss = pronounGloss(e); calque = e.lemma; }
         else if (e) { gloss = parts.map(p => glossOf(p, e)).join('-'); calque = calqueOf(parts, e); }
         else { gloss = t.gloss ?? t.id; calque = gloss; }
         return { form: t.form, seg: parts.map(p => p.text).join('-'), gloss, calque };
@@ -284,7 +285,7 @@ function possessionTopic(lang, noun) {
     }
     const t = topic('possession', 'Possession', 'possession.suffix');
     const c = model.cases.find(x => x === 'locative') ?? model.cases[1];
-    const cells = personCells(spec).slice(0, 6);
+    const cells = personCells(spec, aff).filter(c => !c.includes('dual'));
     for (const cell of cells) { const f = { number: 'singular', possessor: cell }; const r = word(lang, noun, f); t.examples.push(single(r, nounEnglish(noun.lemma, f))); }
     let last;
     if (c) { const f = { number: 'singular', possessor: '1.singular', case: c }; last = word(lang, noun, f); t.examples.push(single(last, nounEnglish(noun.lemma, f))); }
@@ -380,6 +381,22 @@ function determinerTopic(lang, noun) {
     return t.examples.length ? t : null;
 }
 
+// Personal pronouns: every word of the paradigm, then sentences that show "we".
+const PRONOUN_ENGLISH = { inclusive: 'we (you included)', exclusive: 'we (you not included)', 'inclusive-dual': 'the two of us (you included)', 'exclusive-dual': 'the two of us (you not included)' };
+function pronounTopic(lang) {
+    const p = lang.syntax.pronouns, t = topic('pronouns', 'Personal pronouns', p.clusivity ? 'pronouns.clusivity' : 'pronouns.plain');
+    t.local.push(...lang.syntax.pronounsText, syntaxProdrop(lang));
+    for (const r of pronounTable(lang).rows) for (const e of r.cells.flat()) {
+        const who = PRONOUN_ENGLISH[e.features.number] ?? { 'we two': 'the two of us', 'you two': 'the two of you', 'they two': 'the two of them' }[e.lemma] ?? [e.lemma, ...(e.colexLemmas ?? [])].join(', ');
+        t.examples.push({ words: [{ form: e.form, seg: e.form, gloss: pronounGloss(e) }], translation: e.gloss && e.features.person === 2 ? `${who} (${e.gloss})` : who });
+    }
+    if (!t.examples.length) return null;
+    const ex = [/^Tomorrow we/, /^We have/, /^We help each other/].map(re => sentenceExample(lang, re)).filter(Boolean);
+    t.examples.push(...ex);
+    if (ex.length) t.box = { lines: ['Word for word, in the order the language puts them.'], calque: ex[0].calque, note: NOTE };
+    return t;
+}
+
 // ---- verbal topics ----
 const V3 = { tense: 'present', person: 3, number: 'singular' };
 function verbExamples(lang, verb, plans) {
@@ -413,7 +430,7 @@ function verbalTopics(lang) {
     out.push(tTense);
 
     const tAgr = topic('agreement', 'Person and number agreement', 'agreement');
-    const rA = verbExamples(lang, verb, personCells(spec).map(c => { const [p, n] = c.split('.'); return { tense: 'present', person: Number(p), number: n }; }));
+    const rA = verbExamples(lang, verb, personCells(spec, aff).map(c => { const [p, n] = c.split('.'); return { tense: 'present', person: Number(p), number: n }; }));
     tAgr.examples = rA.examples; tAgr.local.push(syntaxProdrop(lang));
     tAgr.box = { lines: ['The ending replaces the subject pronoun, which may be omitted.'], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
     out.push(tAgr);
@@ -485,7 +502,7 @@ function syntaxTopics(lang) {
 
 export function buildGuide(lang) {
     const noun = pickNoun(lang);
-    const nominal = [morphTypeTopic(lang, noun), rootTopic(lang), harmonyTopic(lang), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang), determinerTopic(lang, noun)].filter(Boolean);
+    const nominal = [morphTypeTopic(lang, noun), rootTopic(lang), harmonyTopic(lang), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang), determinerTopic(lang, noun), pronounTopic(lang)].filter(Boolean);
     const verbal = verbalTopics(lang);
     const syntax = syntaxTopics(lang);
     const sections = [{ id: 'guide-nominal', title: 'Nouns and noun phrases', topics: nominal }, { id: 'guide-verbal', title: 'Verbs', topics: verbal }, { id: 'guide-syntax', title: 'Clauses and sentences', topics: syntax }];

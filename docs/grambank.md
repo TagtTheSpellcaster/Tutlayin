@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale.
 
@@ -8,11 +8,11 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 99 | – |
-| in parte | 12 | 8 facili, 4 medie |
-| assente | 84 | 32 facili, 48 medie, 4 difficili |
+| generata | 102 | – |
+| in parte | 11 | 7 facili, 4 medie |
+| assente | 82 | 31 facili, 47 medie, 4 difficili |
 
-Tra le generate, 15 hanno sempre lo stesso valore in ogni lingua: GB027, GB030, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB250, GB305, GB306. Qui manca la variazione, non la costruzione.
+Tra le generate, 14 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB250, GB305, GB306. Qui manca la variazione, non la costruzione.
 
 ## Come leggere la tabella
 
@@ -42,7 +42,7 @@ Emerse durante il controllo della 1.45.0 e descritte com'erano allora. Tutte cor
 
 ## Casi dubbi
 
-21 voci: GB031, GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB150, GB151, GB159, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
+20 voci: GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB150, GB151, GB159, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
 
 - **GB047, 048, 049, 187**: un affisso regolare ma limitato alle coppie del dizionario è "produttivo"?
 - **GB071, 098, 408**: *I/me* va contato come caso suppletivo? Se sì, ogni lingua ha un residuo di allineamento accusativo, anche quelle ergative.
@@ -58,7 +58,8 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 |---|---|---|---|
 | 1 | Correzioni (fatte, 1.45.1) | GB521, 130, 073, 054, partitivo | Il programma dichiarava cose che non fa, o si contraddiceva. |
 | 2 | Accordo dei determinanti (fatto, 1.46.0) | GB171, 172, 185, 186, 198; posizione dell'articolo GB023 | Visibile in quasi ogni frase, un solo meccanismo. |
-| 3 | Pronomi e dimostrativi | GB028, 031, 035, 036, 037, 196, 197; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. |
+| 3a | Pronomi (fatto, 1.47.0) | GB028, 031, 196; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. GB197 rimandata: la prima persona soggetto cade quasi sempre. |
+| 3b | Dimostrativi | GB035, 036, 037 | Come sopra. |
 | 4 | Possesso e copula | GB059, 252, 253, 254, 256; valore 0 per GB117 | Oggi ogni lingua dice "I have" e "X is Y" come l'inglese. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
@@ -80,9 +81,9 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB025 | What is the order of adnominal demonstrative and noun? | generata | 1/2 | [info.js](../src/discourse/info.js), [realize.js](../src/syntax/realize.js) | – | Valore 3 assente. |
 | GB026 | Can adnominal property words occur discontinuously? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | L'aggettivo è costruito dentro il sintagma nominale. |
 | GB027 | Are nominal conjunction and comitative expressed by different elements? | generata | 1 fisso | [realize.js](../src/syntax/realize.js) | – | `and` è sempre distinto da `with`. Il comitativo però coincide sempre con lo strumentale. |
-| GB028 | Is there a distinction between inclusive and exclusive? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [affixes.js](../src/morphology/affixes.js) | media | Servono un pronome in più e una cella in più in accordo e possessivi. |
-| GB030 | Is there a gender distinction in independent 3rd person pronouns? | generata | 1 fisso | [vocabulary.json](../data/vocabulary.json) | – | *he/she/it* sono sempre tre parole, anche nelle lingue senza genere e isolanti. Manca il valore 0. |
-| GB031 | Is there a dual or unit augmented form (in addition to plural or augmented) for all person categories in the pronoun system? | in parte | 0/1 | [affixes.js](../src/morphology/affixes.js) | facile | ⚠ Il duale c'è per tutte le persone nell'accordo verbale e nei possessivi, non nei pronomi liberi. Per GramBank gli indici bastano (valore 1). |
+| GB028 | Is there a distinction between inclusive and exclusive? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js) | – | 30% delle lingue. Anche nelle desinenze verbali e nei possessivi. |
+| GB030 | Is there a gender distinction in independent 3rd person pronouns? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js) | – | Sempre 1 nelle lingue con genere; 0 in tre quarti delle altre, dove *he* e *she* sono una parola sola. |
+| GB031 | Is there a dual or unit augmented form (in addition to plural or augmented) for all person categories in the pronoun system? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js), [affixes.js](../src/morphology/affixes.js) | – | Per tutte le persone, nei pronomi liberi e nell'accordo verbale, nelle lingue con il duale; solo nei pronomi in alcune isolanti. |
 | GB035 | Are there three or more distance contrasts in demonstratives? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Al massimo due termini. Il testo della guida accenna a un terzo. |
 | GB036 | Do demonstratives show an elevation distinction? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Come GB035: una dimensione in più nel paradigma. |
 | GB037 | Do demonstratives show a visible-nonvisible distinction? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Come GB035. |
@@ -189,7 +190,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB188 | Is there any productive augmentative marking on the noun (exclude marking by system of nominal classification only)? | assente | 0 | [derive.js](../src/derivation/derive.js) | facile | Il tipo *excess* non è un accrescitivo. |
 | GB192 | Is there a gender system where a noun's phonological properties are a factor in class assignment? | generata | 0/1 | [gender.js](../src/morphology/gender.js) | – | Sistema `formal`. |
 | GB193 | What is the order of adnominal property word and noun? | generata | 1/2 | [spec.js](../src/spec.js), [realize.js](../src/syntax/realize.js) | – | Valore 3 assente. |
-| GB196 | Is there a male/female distinction in 2nd person independent pronouns? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile |  |
+| GB196 | Is there a male/female distinction in 2nd person independent pronouns? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js) | – | 10% delle lingue con genere. Solo in tabelle e guida: le frasi usano il maschile. |
 | GB197 | Is there a male/female distinction in 1st person independent pronouns? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile |  |
 | GB198 | Can an adnominal numeral agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0: solo lingue flessive, *uno* o *uno* e *due*. |
 | GB203 | What is the order of the adnominal collective universal quantifier ('all') and the noun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile | *all* è nel lessico, ma nessuna regola lo colloca nel sintagma. |

@@ -12,6 +12,7 @@
 //   head                     lemma:pos, alternatives separated by |, "_" stands for a space (war_of_position:n)
 //   pos letters: n noun, v verb, a adjective, adv adverb, p particle, c conjunction, d determiner, pr pronoun
 //   pronoun aliases: I YOU WE YOU_PL THEY HE SHE IT ME YOU_O THIS THAT WHO WHAT WHERE HOW WHY
+//   WE leaves the hearer out, WE_IN counts the hearer in (and so our / our_in): languages with two words for "we" choose by it
 //   #3 or #2|3|5             a counted noun phrase: the numeral (with the classifier, if the language has them) is added to the noun
 //   cmp                      comparative degree of the adjective head (suffix, or the word "more")
 //   prepositional phrase     adp>noun phrase      e.g. to>the village:n   with>ME   (than:c>ME marks the standard of comparison)
@@ -33,7 +34,7 @@ const index = buildIndex(vocabulary);
 
 const POS = { n: 'noun', v: 'verb', a: 'adjective', adv: 'adverb', p: 'particle', c: 'conjunction', d: 'determiner', pr: 'pronoun', ad: 'adposition', num: 'numeral' };
 const PRONOUN = {
-    I: 'pronoun.first_person_singular', YOU: 'pronoun.second_person_singular', WE: 'pronoun.first_person_plural', YOU_PL: 'pronoun.second_person_plural',
+    I: 'pronoun.first_person_singular', YOU: 'pronoun.second_person_singular', WE: 'pronoun.first_person_plural', WE_IN: 'pronoun.first_person_plural', YOU_PL: 'pronoun.second_person_plural',
     THEY: 'pronoun.third_person_plural', HE: 'pronoun.third_person_singular_male', SHE: 'pronoun.third_person_singular_female', IT: 'pronoun.third_person_singular_neutral',
     ME: 'pronoun.first_person_singular_object', YOU_O: 'pronoun.second_person_singular_object', THIS: 'demonstrative.this', THAT: 'demonstrative.that',
     WHO: 'interrogative.who', WHAT: 'interrogative.what', WHERE: 'interrogative.where', HOW: 'interrogative.how', WHY: 'interrogative.why'
@@ -66,13 +67,14 @@ function parseNP(text) {
     for (const tok of text.trim().split(/\s+/)) {
         if (tok === 'the') np.det = 'definite';
         else if (tok === 'a') np.det = 'indefinite';
+        else if (tok === 'our_in') { np.poss = 'our:determiner'; np.ourInclusive = true; }
         else if (POSSESSIVES.has(tok)) np.poss = `${tok}:determiner`;
         else if (tok === 'cmp') np.degree = 'comparative';
         else if (/^#\d+(\|\d+)*$/.test(tok)) np.num = tok.slice(1).split('|').map(Number);
         else if (tok === 'pl') np.number = 'plural';
         else if (tok === 'du') np.number = 'dual';
         else if (tok.startsWith('+')) np.adj = heads(tok.slice(1), 'a');
-        else { if (np.head) fail(`two heads in "${text}"`); np.head = heads(tok, 'n'); }
+        else { if (np.head) fail(`two heads in "${text}"`); np.head = heads(tok, 'n'); if (tok === 'WE_IN') np.we = 'inclusive'; }
     }
     if (!np.head) fail(`noun phrase without head: "${text}"`);
     // key order: head first, as in the older template files

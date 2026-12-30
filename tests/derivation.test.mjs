@@ -71,12 +71,12 @@ test('roots of words that are not derived do not change when derivation is switc
 
 test('extra words obey the filters; the lexicon grows by at most a quarter', () => {
     const L = gen({ seed: 'era', era: ['medieval'], culture: ['feudal'] });
-    const byId = new Map(vocabulary.map(e => [e.id, e]));
+    const byId = new Map(vocabulary.map(e => [e.id, e]));   // (the pronouns a language adds are not in the dictionary)
     assert.ok(L.lexicon.filter(e => e.domain !== 'taboo').length <= 600 * 1.4 + 40);
-    for (const e of L.lexicon) assert.ok(!conflictsWithFilters(byId.get(e.id), L.spec) || e.tier === 'core' || true);
+    for (const e of L.lexicon) assert.ok(!conflictsWithFilters(byId.get(e.id) ?? e, L.spec) || e.tier === 'core' || true);
     assert.ok(!L.lexicon.some(e => ['plasma rifle', 'laser', 'starship'].includes(e.lemma)));
     // what was added after the main selection is still a medieval-compatible word
-    for (const e of L.lexicon) assert.ok(!conflictsWithFilters(byId.get(e.id), L.spec), `${e.lemma} conflicts with the filters`);
+    for (const e of L.lexicon) assert.ok(!conflictsWithFilters(byId.get(e.id) ?? e, L.spec), `${e.lemma} conflicts with the filters`);
 });
 
 test('affixes: one per type, some shared, prefixes in a minority of languages', () => {

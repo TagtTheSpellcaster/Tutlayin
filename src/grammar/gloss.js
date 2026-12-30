@@ -7,7 +7,7 @@ import { inflect } from '../morphology/inflect.js';
 export const ABBREVIATIONS = Object.freeze({
     NOM: ['nominative', true], ACC: ['accusative', true], GEN: ['genitive', true], DAT: ['dative', true], LOC: ['locative', true],
     ABL: ['ablative', true], INS: ['instrumental', true], ERG: ['ergative', true], ABS: ['absolutive', true],
-    SG: ['singular', true], PL: ['plural', true], DU: ['dual', true],
+    SG: ['singular', true], PL: ['plural', true], DU: ['dual', true], INCL: ['inclusive (the hearer included)', true], EXCL: ['exclusive (the hearer left out)', true],
     M: ['masculine', true], F: ['feminine', true], N: ['neuter', true], C: ['common gender', true], AN: ['animate', true], INAN: ['inanimate', true],
     '1': ['first person', true], '2': ['second person', true], '3': ['third person', true], POSS: ['possessive', true],
     PRS: ['present', true], PST: ['past', true], FUT: ['future', true], PROG: ['progressive', true], PRF: ['perfect', true],
@@ -21,7 +21,7 @@ export const ABBREVIATIONS = Object.freeze({
 
 const GENDER = { masculine: 'M', feminine: 'F', neuter: 'N', common: 'C', animate: 'AN', inanimate: 'INAN' };
 const CASE = { nominative: 'NOM', accusative: 'ACC', genitive: 'GEN', dative: 'DAT', locative: 'LOC', ablative: 'ABL', instrumental: 'INS', ergative: 'ERG', absolutive: 'ABS' };
-const NUMBER = { singular: 'SG', plural: 'PL', dual: 'DU' };
+const NUMBER = { singular: 'SG', plural: 'PL', dual: 'DU', inclusive: 'PL.INCL', exclusive: 'PL.EXCL', 'inclusive-dual': 'DU.INCL', 'exclusive-dual': 'DU.EXCL' };
 const TENSE = { present: 'PRS', past: 'PST', future: 'FUT' };
 const ASPECT = { progressive: 'PROG', perfect: 'PRF' };
 const VOICE = { passive: 'PASS', antipassive: 'ANTIP', causative: 'CAUS', applicative: 'APPL' };
@@ -30,6 +30,8 @@ const EVID = { direct: 'DIR', reported: 'REP', inferred: 'INFR' };
 const SUB = { reason: 'RSN', condition: 'COND', time: 'TEMP', concession: 'CONC', simultaneous: 'SIM' };
 
 const cell = c => { const [p, n] = String(c).split('.'); return `${p}${NUMBER[n] ?? String(n).toUpperCase()}`; };   // "1.singular" -> 1SG
+// a personal pronoun: 1SG, 2SG.F, 1PL.INCL, 1SG.OBJ
+export const pronounGloss = e => `${cell(`${e.features.person}.${e.features.number ?? 'singular'}`)}${e.features.person === 2 && e.tags?.includes('female') ? '.F' : ''}${e.features.role === 'object' ? '.OBJ' : ''}`;
 const need = (map, key, what) => { if (!(key in map)) throw new Error(`no gloss for ${what} "${key}"`); return map[key]; };
 const lemmaGloss = e => e.lemma.replace(/[\s']+/g, '.');
 

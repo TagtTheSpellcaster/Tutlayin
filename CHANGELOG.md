@@ -4,6 +4,18 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.47.0
+- **Personal pronouns** (`src/morphology/pronouns.js`), drawn from the seed:
+  - **inclusive and exclusive *we*** in 30% of the languages. Verb endings, possessor suffixes and the word *our* make the same distinction, since most languages drop the subject pronoun. The inclusive is a word of its own; in half of the isolating languages that have it, a compound of *you* and *I*.
+  - **dual** (*we two, you two, they two*) in every language with a dual number: the plural pronoun with the dual marker in agglutinative languages, words of their own in fusional ones. 20% of the isolating languages join the plural pronoun and the numeral *two*.
+  - **feminine *you*** in 10% of the languages with genders.
+  - **one word for *he, she, it*** in 50% of the languages without genders, one for *he, she* and another for *it* in 25%. Possessives and reflexives follow. In the connected texts a noun is repeated where the pronoun would be ambiguous.
+- Every sentence with *we* is marked as inclusive or exclusive (`WE_IN` and `WE` in `tools/sentences/`); languages that make the distinction show it next to the translation, *Tomorrow we travel. (you included)*. *We help each other* is in the dual where there is one.
+- New topic *Personal pronouns* in the Grammar guide, new card among the tables, facts in the Description, new section in the exports.
+- The *Possession* topic of the guide shows the suffixes of all three persons also in languages with a dual.
+- Consequence for existing seeds: every other word and ending is unchanged. *She, it, her, its* and the reflexives take the form of *he, his, himself* in about three quarters of the languages without genders; sentences with *we* change in the languages with two words for it.
+- Tests: `pronouns.test.mjs`.
+
 ## 1.46.0
 - **Agreement of determiners** (`src/morphology/determiners.js`), drawn from the seed. The definite article agrees with the noun in about 85% of fusional and 15% of agglutinative languages, the indefinite one together with it in fusional languages only; demonstratives always when an article agrees, otherwise in 60% and 40%; in fusional languages the numeral *one*, or *one* and *two*, follow the demonstratives. Nothing agrees in isolating languages.
 - Determiners take the endings of the adjectives. In fusional languages, where the adjective has no ending in the singular of the base case, they have endings of their own for every gender but the first, so that *the woman* and *the man* have different articles.

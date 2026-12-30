@@ -8,6 +8,7 @@ import { agreementOf } from '../morphology/determiners.js';
 import { chooseValency } from './valency.js';
 import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
 import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
+import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
 import { numeralForm, numeralAsEntry, isDefined, classifierFor } from '../numerals/system.js';
 
@@ -90,7 +91,8 @@ function nounPhrase(np, role, ctx) {
     // Agglutinative languages mark the possessor with a suffix on the noun instead of a separate word.
     let possessor = null;
     if (np.poss) {
-        const possEntry = need(np.poss);
+        const possEntry = need(np.ourInclusive && ctx.index.byId.has(PRONOUN_IDS.ourInclusive) ? PRONOUN_IDS.ourInclusive : np.poss);
+        if (possEntry.lemma === 'our') ctx.used.we ??= possEntry.features.number;
         if (ctx.morph.affixes.possessive && possEntry.features.person && heads.every(h => h.pos === 'noun')) possessor = cellOf(possEntry.features.person, possEntry.features.number);
         else pre.push(word(possEntry));
     }
@@ -201,6 +203,17 @@ const politeForm = t => {
     const swap = np => np && !np.adp && asList(np.head).length === 1 && SECOND_PERSON.has(asList(np.head)[0]) ? { ...np, head: 'pronoun.second_person_plural' } : np;
     return { ...t, S: swap(t.S), O: swap(t.O) };
 };
+// "We" in a template: { head: WE, we: 'inclusive', pair: true }. Unmarked it is exclusive; "pair" is two persons where the pronouns have a dual.
+const WE = 'pronoun.first_person_plural';
+function whichWe(np, ctx) {
+    if (np?.adp && np.np) { const inner = whichWe(np.np, ctx); return inner === np.np ? np : { ...np, np: inner }; }
+    if (np?.head !== WE) return np;
+    const has = id => ctx.index.byId.has(id), inclusive = np.we === 'inclusive' && has(PRONOUN_IDS.inclusive);
+    const pair = !!np.pair && has(PRONOUN_IDS.dual), id = PRONOUN_IDS[`${inclusive ? 'inclusive' : ''}${inclusive && pair ? '-' : ''}${pair ? 'dual' : ''}`] ?? WE;
+    ctx.used.we = ctx.index.byId.get(id)?.features.number;
+    return id === WE ? np : { ...np, head: id };
+}
+const WE_NOTE = { inclusive: 'you included', exclusive: 'you not included', dual: 'the two of us', 'inclusive-dual': 'the two of us, you included', 'exclusive-dual': 'the two of us, you not included' };
 const isWh = t => !!t.initial?.length && t.initial.every(np => asList(np.head).every(h => String(h).startsWith('interrogative.')));
 
 function clauseTokens(template, lang, ctx, top, opts = {}) {
@@ -210,6 +223,8 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         if (!LOC.register.pronoun && LOC.register.particle === 'none') throw new Unavailable('register');
         if (LOC.register.pronoun) template = politeForm(template);
     }
+    template = { ...template };
+    for (const k of ['S', 'O', 'A', 'B']) if (template[k]) template[k] = whichWe(template[k], ctx);
     // tense sequence: a clause reported under a past verb keeps the speaker's tense in languages without backshift
     const shiftedBack = !!(template.shifted && opts.underPast && LOC.tenseSequence === 'absolute');
     if (shiftedBack) ctx.used.noShift = true;
@@ -380,7 +395,8 @@ export function realize(template, lang) {
         const tokens = clauseTokens(template, lang, ctx, true);
         // a direct quotation changes the English of the sentence
         const english = ctx.used.quote === 'direct' && template.enDirect ? template.enDirect : ctx.used.noShift && template.enNoShift ? template.enNoShift : template.en;
-        return { id: template.id, english, quote: ctx.used.quote, noShift: ctx.used.noShift, tokens, partial: ctx.partial.length ? [...ctx.partial] : undefined };
+        const note = WE_NOTE[ctx.used.we];          // who "we" are, where the language says it
+        return { id: template.id, english: note ? `${english} (${note})` : english, quote: ctx.used.quote, noShift: ctx.used.noShift, tokens, partial: ctx.partial.length ? [...ctx.partial] : undefined };
     } catch (e) {
         if (e instanceof Unavailable) return { id: template.id, english: template.en, skipped: 'unavailable' };
         if (e instanceof Skip) return { id: template.id, english: template.en, skipped: 'missing', missing: e.message };

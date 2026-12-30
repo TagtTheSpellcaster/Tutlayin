@@ -10,6 +10,7 @@ import { inflect, genderOf } from './morphology/inflect.js';
 import { describeGender, posText } from './morphology/gender.js';
 import { harmonyJson } from './morphology/harmony.js';
 import { patternText, rootText } from './morphology/rootpattern.js';
+import { pronounTable } from './morphology/pronouns.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { tokenText } from './syntax/realize.js';
@@ -21,7 +22,7 @@ import { describeLanguage, plainText } from './description/describe.js';
 
 const plain = parts => parts.map(p => p.text).join('-') || '∅';
 const list = a => a.length ? a.join(' ') : 'none';
-const CELL = { singular: 'sg', plural: 'pl', dual: 'du' };
+const CELL = { singular: 'sg', plural: 'pl', dual: 'du', inclusive: 'pl incl', exclusive: 'pl excl', 'inclusive-dual': 'du incl', 'exclusive-dual': 'du excl' };
 const cellLabel = cell => { const [p, n] = cell.split('.'); return `${p}${CELL[n]}`; };
 const FRAME = {
     nominative: n => n, accusative: n => n, absolutive: n => n, genitive: n => `of the ${n}`, dative: n => `to the ${n}`,
@@ -62,11 +63,13 @@ function paradigmSections(lang) {
         ...(agreement ? [{ type: 'table', head: ['Gender', 'Number', 'Case', ...agreement.head], rows: agreement.rows.map(x => [x.gender ?? '—', x.number, x.case ?? '—', ...x.cells.map(c => c ? plain(c) : '—')]) }] : []),
         ...(suffixed ? [{ type: 'heading', text: `Noun with the article: ${suffixed.noun.lemma}` }, { type: 'table', head: ['Number', 'Case', 'Without', 'With the article'], rows: suffixed.rows.map(x => [x.number, x.case ?? '—', plain(x.plain), plain(x.definite)]) }] : [])
     ] });
+    const pronouns = pronounTable(lang);
+    out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
     if (verb && v) {
         const tenses = ['present', 'past', 'future'];
-        const rows = personCells(spec).map(cell => {
+        const rows = personCells(spec, affixes).map(cell => {
             const [person, number] = cell.split('.');
             return [cellLabel(cell), ...tenses.map(tense => plain(inflect(verb, { tense, person: Number(person), number }, morph).parts))];
         });
@@ -114,7 +117,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Word order', s.order], ['Morphology', s.morphology], ['Articles', [s.articles, lang.syntax.determinersText.article].filter(Boolean).join('. ')], ['Agreement of determiners', lang.syntax.determinersText.agreement], ['Number', s.numbers.join(', ')],
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
-        ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'],
+        ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
         ...(lang.syntax.valencyText ? Object.entries(lang.syntax.valencyText).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]) : []),
         ...(lang.syntax.subordinationText ? [['Complement', lang.syntax.subordinationText.complement], ['Adverbial', lang.syntax.subordinationText.adverbial], ['Converb', lang.syntax.subordinationText.converb], ['Reported speech', lang.syntax.subordinationText.reported], ['Quotative', lang.syntax.subordinationText.quotative]] : []),
         ...(lang.syntax.localText ? [['Prohibitive', lang.syntax.localText.prohibitive], ['Question words', lang.syntax.localText.wh], ['Evidentiality', lang.syntax.localText.evidentiality], ['Tense sequence', lang.syntax.localText.tenseSequence], ['Politeness', lang.syntax.localText.register]] : []),

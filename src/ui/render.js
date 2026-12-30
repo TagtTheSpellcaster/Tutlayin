@@ -16,6 +16,7 @@ import { inflect, genderOf, classOf } from '../morphology/inflect.js';
 import { describeGender, posText } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
+import { pronounTable } from '../morphology/pronouns.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -118,7 +119,7 @@ export function nominalCategoriesHtml(lang) {
     return `<div class="card nominal-categories"><h3>Nominal categories</h3><div class="sub morph-adjective-label">Example adjective: <strong>${esc(adjective.lemma)}</strong> — <span class="morph-stem">${esc(adjective.form)}</span></div><div class="sub" style="margin-top:10px">Adjective declension (agrees in gender, number and case)</div><div class="morph-example-table"><div class="morph-adj-head"><span>Gender</span><span>Number · Case</span><span>Example</span></div>${rows.join('')}</div></div>`;
 }
 
-const CELL_LABEL = { singular: 'sg', plural: 'pl', dual: 'du' };
+const CELL_LABEL = { singular: 'sg', plural: 'pl', dual: 'du', inclusive: 'pl incl', exclusive: 'pl excl', 'inclusive-dual': 'du incl', 'exclusive-dual': 'du excl' };
 const cellLabel = cell => { const [p, n] = cell.split('.'); return `${p}${CELL_LABEL[n]}`; };
 
 // Inflection classes, stem alternations from the sound changes, and suppletion.
@@ -189,7 +190,7 @@ export function verbMorphologyHtml(lang) {
     const verb = exampleVerb(lang.lexicon);
     if (!v || !verb) return '';
     const morph = { spec, model, affixes };
-    const cells = personCells(spec);
+    const cells = personCells(spec, affixes);
     const tenses = ['present', 'past', 'future'];
     const rows = cells.map(cell => {
         const [person, number] = cell.split('.');
@@ -265,7 +266,7 @@ export function samplesHtml(lang) {
 
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
-const wordStructure = e => e.colex ? `same word as “${e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
+const wordStructure = e => e.colex ? `same word as “${e.colex.lemma ?? e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.colexLemmas ? `also names: ${e.colexLemmas.join(', ')}` : e.composed ? e.composed : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
 const structureOf = e => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : ''].filter(Boolean).join(' · ');
 export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
 
@@ -349,10 +350,17 @@ function determinersHtml(lang) {
     return `<div class="card determiners"><h3>Determiners</h3>${[T.article, T.agreement].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}${agreeHtml}${nounHtml}</div>`;
 }
 
+// Personal pronouns (src/morphology/pronouns.js).
+function pronounsHtml(lang) {
+    const { head, rows } = pronounTable(lang);
+    const cell = list => list.length ? list.map(e => `<span class="morph-stem">${esc(e.form)}</span>${e.features.role === 'object' ? ' <span class="sub">(object)</span>' : ''}`).join(', ') : '—';
+    return `<div class="card pronouns"><h3>Personal pronouns</h3>${lang.syntax.pronounsText.map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="table-scroll"><table class="names-table full-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${pronounsHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

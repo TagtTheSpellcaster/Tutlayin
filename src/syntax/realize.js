@@ -12,6 +12,8 @@ import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE
 import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
 import { chooseAlienability, isInalienable, pronounFor } from './alienability.js';
 import { chooseQuestions, availableQuestions, usesParticle, QUESTION_PARTICLE } from './questions.js';
+import { chooseAuxiliaries, availableAuxiliaries } from './auxiliaries.js';
+import { tenseIn } from '../morphology/pasts.js';
 import { chooseComparison, availableComparison, comparisonClause } from './comparison.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
@@ -78,7 +80,7 @@ function makeContext(lang) {
         return found;
     };
     const copula = lang.copula ?? availableCopula(chooseCopula(spec), index);
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {}, auxiliaries: lang.auxiliaries ?? availableAuxiliaries(chooseAuxiliaries(spec, index, index.byId.has(HAVE) ? 'have' : null), index) };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -408,7 +410,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     // tense sequence: a clause reported under a past verb keeps the speaker's tense in languages without backshift
     const shiftedBack = !!(template.shifted && opts.underPast && ctx.local.tenseSequence === 'absolute');
     if (shiftedBack) ctx.used.noShift = true;
-    const tense = shiftedBack ? 'present' : (template.tense ?? 'present');
+    const tense = shiftedBack ? 'present' : tenseIn(ctx.morph.affixes.verb, template.tense ?? 'present', template.distance);
     if (missing) {
         const v = template.V, own = ctx.morph.affixes.verb;
         const host = !!(v.aspect || v.aux || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation) || (asks(template) && ctx.morph.affixes.question));
@@ -467,42 +469,68 @@ function addObject(c, ctx) {
     c.parts.O = marked?.dropped ? [] : r.tokens;
 }
 
+// The parts of the verb phrase from the outside in: negation, future, ability, aspect. Each is an auxiliary verb (auxiliaries.js), a suffix of the
+// next verb further in, or a word that does not inflect. Returns { words, verbs, main }: words and auxiliaries in that order, the auxiliaries
+// again, and the features of the main verb.
+function verbChain(c, ctx, negated) {
+    const { auxiliaries: aux } = ctx, own = ctx.morph.affixes.verb, v = c.template.V, words = [], verbs = [];
+    const functions = [
+        negated && { verb: aux.negation, suffix: own?.negation && { negative: true }, word: 'not:particle' },
+        c.tense === 'future' && aux.future && { verb: aux.future },
+        v.aux && { verb: v.aux === 'can:particle' ? aux.ability : null, suffix: v.aux === 'can:particle' && own?.potential && { potential: true }, word: v.aux },
+        v.aspect && { verb: aux[v.aspect], suffix: own?.aspect?.[v.aspect] && { aspect: v.aspect }, word: `${v.aspect} marker:particle` }
+    ].filter(Boolean);
+    let pending = {};
+    for (const { verb, suffix, word } of functions) {
+        if (verb) { const x = { entry: ctx.need(verb), features: pending }; words.push(x); verbs.push(x); pending = {}; }
+        else if (suffix) pending = { ...pending, ...suffix };
+        else words.push(ctx.word(ctx.need(word)));
+    }
+    return { words, verbs, main: pending };
+}
+
 function addVerb(c, ctx) {
     const { template, opts, voice, voiceHow } = c, v = template.V;
     if (!v) return;
-    const { local, morph: { affixes } } = ctx, verbAffixes = affixes.verb;
-    const toks = [], particle = ref => toks.push(ctx.word(ctx.need(ref)));
+    const { local, auxiliaries, morph: { affixes } } = ctx, verbAffixes = affixes.verb;
+    const lead = [], particle = ref => ctx.word(ctx.need(ref));
     const imperative = template.mood === 'imperative', optative = template.mood === 'optative';
-    const vf = {
-        tense: c.tense, person: c.person, number: c.personNumber, imperative,
-        negative: !!(v.neg && verbAffixes?.negation), potential: !!(v.aux === 'can:particle' && verbAffixes?.potential),
-        optative: optative && !!verbAffixes?.optative, aspect: v.aspect && verbAffixes?.aspect ? v.aspect : null,
-        voice: voiceHow === 'affix' ? voice : null, converb: !!opts.converb, subordinator: opts.subordinator ?? null, question: asks(template) && !!ctx.morph.affixes.question,
-        object: c.object, reflexive: c.reflexive
-    };
-    if (voiceHow === 'particle') particle(`${voice} marker:particle`);
+    const voiceWord = voiceHow === 'particle' ? [particle(`${voice} marker:particle`)] : [];
     // languages without the matching verb suffix use a separate word before the verb
-    if (optative && !verbAffixes?.optative) particle('may:particle');
+    if (optative && !verbAffixes?.optative) lead.push(particle('may:particle'));
     // prohibitive: the language may use a word or a suffix of its own instead of the ordinary negation
-    const prohibitive = imperative && v.neg;
-    vf.prohibitive = !!(prohibitive && local.prohibitive === 'suffix' && verbAffixes?.negation && affixes.local?.prohibitive);
-    if (prohibitive && local.prohibitive === 'particle') { vf.negative = false; particle('prohibitive marker:particle'); }
-    else if (v.neg && !verbAffixes?.negation) particle('not:particle');
+    const prohibitive = imperative && v.neg, ownSuffix = !!(prohibitive && local.prohibitive === 'suffix' && affixes.local?.prohibitive && (verbAffixes?.negation || auxiliaries.negation));
+    const ownWord = prohibitive && local.prohibitive === 'particle';
+    if (ownWord) lead.push(particle('prohibitive marker:particle'));
+    const { words, verbs, main } = verbChain(c, ctx, v.neg && !ownSuffix && !ownWord);
+    // what the outermost verb carries: tense, person, mood and the endings that close the word
+    const finite = {
+        tense: c.tense === 'future' && auxiliaries.future ? 'present' : c.tense, person: c.person, number: c.personNumber, imperative, optative: optative && !!verbAffixes?.optative,
+        converb: !!opts.converb, nonfinite: !!opts.infinitive, subordinator: opts.subordinator ?? null, question: asks(template) && !!affixes.question,
+        ...(ownSuffix ? { negative: true, prohibitive: true } : {})
+    };
     // evidentiality: a suffix on the verb or a particle after it
     let evidence = null;
     if (template.evid) {
         if (!evidentialsOf(local).includes(template.evid)) throw new Unavailable(`evidential:${template.evid}`);
-        if (local.evidentiality.mode === 'suffix' && affixes.local?.evidential?.[template.evid]) vf.evidential = template.evid;
+        if (local.evidentiality.mode === 'suffix' && affixes.local?.evidential?.[template.evid]) finite.evidential = template.evid;
         else evidence = ctx.word(ctx.need(EVIDENTIAL_ENTRY[template.evid]));
     }
-    if (v.aux && !vf.potential) particle(v.aux);
-    if (v.aspect && !vf.aspect) particle(`${v.aspect} marker:particle`);
+    const helpers = words.map(x => x.entry ? ctx.word(x.entry, { ...x.features, ...(x === verbs[0] ? finite : { nonfinite: true }) }) : x);
+    let said = [];
     if (!c.missing) {
         // "again and again": the verb repeated, or the word "again" at the end of the clause (addAdjuncts)
-        const verbs = ctx.alternatives(v.head), kind = v.iterative ? ctx.reduplication.verb : null;
-        toks.push(...oneOf((verbs.length > 1 ? verbs : [c.verbEntry]).map(e => repeatable(e, vf, kind, 'again', ctx))));
+        const heads = ctx.alternatives(v.head), kind = v.iterative ? ctx.reduplication.verb : null;
+        const vf = { ...main, voice: voiceHow === 'affix' ? voice : null, object: c.object, reflexive: c.reflexive, ...(verbs.length ? { nonfinite: true } : finite) };
+        said = oneOf((heads.length > 1 ? heads : [c.verbEntry]).map(e => repeatable(e, vf, kind, 'again', ctx)));
     }
-    c.parts.V = evidence ? [...toks, evidence] : toks;
+    const closing = evidence ? [evidence] : [];
+    if (!verbs.length) { c.parts.V = [...voiceWord, ...lead, ...helpers, ...said, ...closing]; return; }
+    // auxiliaries follow the main verb where the verb follows the object, the outermost last; words that do not inflect stay before it
+    if (c.adpPos === 'after') { c.parts.V = [...lead, ...helpers.filter((_, i) => !words[i].entry), ...voiceWord, ...said, ...helpers.filter((_, i) => words[i].entry).reverse(), ...closing]; return; }
+    const cut = c.inverted ? words.indexOf(verbs[0]) + 1 : 0;
+    if (cut) c.parts.AUX = [...lead, ...helpers.slice(0, cut)];
+    c.parts.V = [...(cut ? [] : lead), ...helpers.slice(cut), ...voiceWord, ...said, ...closing];
 }
 
 // The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B): a prepositional phrase (adp + np) or a
@@ -576,7 +604,8 @@ function clauseOrder({ template, parts, owning, inverted, adpPos }, ctx) {
         places = ['S', ...places.filter(k => k !== 'O').map(k => k === 'S' ? 'O' : k)];
         if (st.topic === 'particle' && ctx.index.resolve('topic marker:particle')) mark('S', 'topic marker:particle');
     }
-    if (inverted) places = ['V', ...places.filter(k => k !== 'V')];
+    // the auxiliary alone comes before the subject: "can you help me?"
+    if (inverted) places = parts.AUX ? ['AUX', ...places] : ['V', ...places.filter(k => k !== 'V')];
     const base = [...(parts.initial ? ['initial'] : []), ...places, 'A', 'B'];
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     const order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
@@ -658,7 +687,7 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries };
 }
 
 // "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.
@@ -699,6 +728,19 @@ export function verbPersonExamples(lang) {
             { en: 'I help the dog.', S: I, O: dog }, { en: 'Help me!', mood: 'imperative', O: me }], 'object'),
         reflexive: reflexive === 'none' ? [] : show([{ en: 'I help myself.', S: I, O: { refl: true } }, { en: 'The man helps himself.', S: man, O: { refl: 'male' } }, { en: 'They help themselves.', S: they, O: { refl: true } }, { en: 'They help each other.', S: they, O: { head: 'each other:particle' } }], 'reflexive')
     };
+}
+
+// "I have eaten", "I can help you" and the like, for the guide and the tables: one sentence for each function that has an auxiliary, the past of the
+// first aspect, and two auxiliaries together where the language has them.
+export function auxiliaryExamples(lang) {
+    const own = parts(lang), aux = lang.syntax.auxiliaries, I = { head: 'pronoun.first_person_singular' }, dog = { head: 'dog:noun', det: 'definite' }, you = { head: 'pronoun.second_person_singular_object' };
+    const eat = { head: 'eat:verb' }, help = { head: 'help:verb' }, can = { aux: 'can:particle' }, perfect = { aspect: 'perfect' }, progressive = { aspect: 'progressive' };
+    return [aux.perfect && { en: 'I have eaten.', S: I, V: { ...eat, ...perfect } }, aux.perfect && { en: 'The dog had eaten.', S: dog, V: { ...eat, ...perfect }, tense: 'past' },
+        aux.progressive && { en: 'I am eating.', S: I, V: { ...eat, ...progressive } }, aux.progressive && { en: 'The dog was eating.', S: dog, V: { ...eat, ...progressive }, tense: 'past' },
+        aux.future && { en: 'I will help you.', S: I, V: help, O: you, tense: 'future' }, aux.ability && { en: 'I can help you.', S: I, V: { ...help, ...can }, O: you },
+        aux.negation && { en: 'I do not help you.', S: I, V: { ...help, neg: true }, O: you }, aux.ability && { en: 'I cannot help you.', S: I, V: { ...help, ...can, neg: true }, O: you },
+        aux.future && aux.ability && { en: 'I will be able to help you.', S: I, V: { ...help, ...can }, O: you, tense: 'future' }, aux.future && aux.perfect && { en: 'I will have eaten.', S: I, V: { ...eat, ...perfect }, tense: 'future' }]
+        .filter(Boolean).map((t, i) => realize({ id: `auxiliary${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.

@@ -28,6 +28,6 @@ Do not wake me. | mood=imperative | V=wake:v/neg | O=ME
 The small people run. | S=the +small people:n | V=run:v
 
 ## Deep time
-The mountain was young. | tense=past | S=the mountain:n | V=be:v | O=young:a
+The mountain was young. | tense=remote | S=the mountain:n | V=be:v | O=young:a
 The glacier moves. | S=the glacier:n | V=move:v
 The winter is long. | S=the winter:n | V=be:v | O=long:a

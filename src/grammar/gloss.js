@@ -2,6 +2,7 @@
 // glossWord(entry, features, morph) inflects a word with the real engine (inflect.js) and glosses every part the engine reports,
 // so the guide can never show a form the language does not produce. The test fails if inflect() yields a part kind without a gloss.
 import { inflect } from '../morphology/inflect.js';
+import { REMOTE, TODAY } from '../morphology/pasts.js';
 
 // code -> [label, in the Leipzig list?]. Codes outside the list are the usual extensions and are marked as such on the page.
 export const ABBREVIATIONS = Object.freeze({
@@ -10,7 +11,7 @@ export const ABBREVIATIONS = Object.freeze({
     SG: ['singular', true], PL: ['plural', true], DU: ['dual', true], INCL: ['inclusive (the hearer included)', true], EXCL: ['exclusive (the hearer left out)', true],
     M: ['masculine', true], F: ['feminine', true], N: ['neuter', true], C: ['common gender', true], AN: ['animate', true], INAN: ['inanimate', true],
     '1': ['first person', true], '2': ['second person', true], '3': ['third person', true], POSS: ['possessive', true],
-    PRS: ['present', true], PST: ['past', true], FUT: ['future', true], PROG: ['progressive', true], PRF: ['perfect', true],
+    PRS: ['present', true], PST: ['past', true], FUT: ['future', true], REM: ['remote (of a past)', false], HOD: ['hodiernal (of a past: today)', false], PROG: ['progressive', true], PRF: ['perfect', true],
     PASS: ['passive', true], ANTIP: ['antipassive', true], CAUS: ['causative', true], APPL: ['applicative', true],
     IMP: ['imperative', true], OPT: ['optative', true], POT: ['potential', true], NEG: ['negation, negative', true], CVB: ['converb', true], CMPR: ['comparative', true],
     COND: ['conditional', true], PROH: ['prohibitive', false], DIR: ['direct evidential', false], REP: ['reported evidential', false], INFR: ['inferential evidential', false],
@@ -23,7 +24,7 @@ export const ABBREVIATIONS = Object.freeze({
 const GENDER = { masculine: 'M', feminine: 'F', neuter: 'N', common: 'C', animate: 'AN', inanimate: 'INAN' };
 const CASE = { nominative: 'NOM', accusative: 'ACC', genitive: 'GEN', dative: 'DAT', locative: 'LOC', ablative: 'ABL', instrumental: 'INS', ergative: 'ERG', absolutive: 'ABS' };
 const NUMBER = { singular: 'SG', plural: 'PL', dual: 'DU', inclusive: 'PL.INCL', exclusive: 'PL.EXCL', 'inclusive-dual': 'DU.INCL', 'exclusive-dual': 'DU.EXCL' };
-const TENSE = { present: 'PRS', past: 'PST', future: 'FUT' };
+const TENSE = { present: 'PRS', past: 'PST', future: 'FUT', [REMOTE]: 'PST.REM', [TODAY]: 'PST.HOD' };
 const ASPECT = { progressive: 'PROG', perfect: 'PRF' };
 const VOICE = { passive: 'PASS', antipassive: 'ANTIP', causative: 'CAUS', applicative: 'APPL', reflexive: 'REFL', reciprocal: 'RECP' };
 const MOOD = { imperative: 'IMP', optative: 'OPT' };

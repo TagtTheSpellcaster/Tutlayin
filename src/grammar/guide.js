@@ -12,9 +12,11 @@ import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 import { verbSlots } from '../morphology/verb-person.js';
+import { REMOTE, TODAY, tensesOf } from '../morphology/pasts.js';
+import { hasAuxiliaries } from '../syntax/auxiliaries.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
 import { hasDegree } from '../syntax/comparison.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -49,7 +51,7 @@ function nounEnglish(lemma, f) {
 
 function verbEnglish(lemma, f) {
     const [third, past, part, ing] = VERBS[lemma];
-    const cell = `${f.person ?? 3}.${f.number ?? 'singular'}`, subj = SUBJ[cell], tense = f.tense ?? 'present';
+    const cell = `${f.person ?? 3}.${f.number ?? 'singular'}`, subj = SUBJ[cell], distance = { [REMOTE]: ' (long ago)', [TODAY]: ' (today)' }[f.tense] ?? '', tense = distance ? 'past' : f.tense ?? 'present';
     const isThird = cell === '3.singular';
     let v;
     const neg = f.negative ? ' not' : '', can = f.potential;
@@ -69,11 +71,11 @@ function verbEnglish(lemma, f) {
     }
     let out = `${subj} ${v}${f.object ? ` ${OBJ(f.object)}` : ''}${f.reflexive === 'reciprocal' ? ' each other' : f.reflexive ? ` ${REFL[cell]}${f.both ? ' / each other' : ''}` : ''}`;
     if (f.evidential) out += { direct: ' [I saw it myself]', reported: ' [I was told]', inferred: ' [I infer it]' }[f.evidential];
-    return cap(out);
+    return cap(out) + distance;
 }
 
 // ---- calque: the parts in the order the language builds them, with the English words for their meanings ----
-const CALQUE_VERB = { past: 'did', future: 'will', present: '', progressive: 'ing', perfect: 'have', imperative: 'do!', optative: 'may', passive: 'be-done', causative: 'make', applicative: 'for', antipassive: 'someone', direct: 'seen', reported: 'told', inferred: 'infer', reflexive: 'self', reciprocal: 'each-other' };
+const CALQUE_VERB = { past: 'did', [REMOTE]: 'did-long-ago', [TODAY]: 'did-today', future: 'will', present: '', progressive: 'ing', perfect: 'have', imperative: 'do!', optative: 'may', passive: 'be-done', causative: 'make', applicative: 'for', antipassive: 'someone', direct: 'seen', reported: 'told', inferred: 'infer', reflexive: 'self', reciprocal: 'each-other' };
 function calqueOf(parts, entry) {
     const bits = parts.map(p => {
         const m = p.meaning;
@@ -133,7 +135,7 @@ function pickVerb(lang) {
         const e = entryOf(lang, lemma, 'verb');
         if (!e) continue;
         const cells = personCells(lang.spec, m.affixes).map(c => { const [p, n] = c.split('.'); return { person: Number(p), number: n }; });
-        const ok = ['present', 'past', 'future'].every(tense => cells.every(c => !glossWord(e, { tense, ...c }, m).irregular));
+        const ok = tensesOf(m.affixes.verb).every(tense => cells.every(c => !glossWord(e, { tense, ...c }, m).irregular));
         if (ok) return e;
     }
     return Object.keys(VERBS).map(l => entryOf(lang, l, 'verb')).find(Boolean) ?? null;
@@ -143,8 +145,8 @@ function pickAdjective(lang) {
     return e ?? null;
 }
 
-const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP', 'grammar.plural_marker': 'PL' };
-const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for', PL: 'many' };
+const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP', 'grammar.plural_marker': 'PL', 'grammar.negative_verb': 'NEG', 'grammar.future_auxiliary': 'FUT' };
+const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for', PL: 'many', NEG: 'not', FUT: 'will' };
 // a realised universal sentence, first alternative of every group, glossed word by word
 function sentenceExample(lang, re) {
     const s = lang.samples?.find(x => re.test(x.english));
@@ -445,16 +447,16 @@ function verbalTopics(lang) {
         return [t0];
     }
     const agg = mode === 'agglutinative';
-    const base = [{ ...V3 }, { tense: 'past', person: 1, number: 'singular' }, ...(agg ? [{ tense: 'past', person: 1, number: 'singular', negative: true }, { tense: 'past', person: 1, number: 'singular', negative: true, potential: true }] : [{ tense: 'future', person: 2, number: 'plural' }])];
+    const base = [{ ...V3 }, { tense: 'past', person: 1, number: 'singular' }, ...(agg ? [v.negation && { tense: 'past', person: 1, number: 'singular', negative: true }, v.potential && { tense: 'past', person: 1, number: 'singular', negative: !!v.negation, potential: true }].filter(Boolean) : [{ tense: tensesOf(v).at(-1), person: 2, number: 'plural' }])];
     const r0 = verbExamples(lang, verb, base);
     t0.examples = r0.examples;
-    t0.local.push(agg ? `Order of the ${prefixed ? 'parts' : 'suffixes'}: ${verbSlots(P).join(', ')}, evidential, clause marker, question.` : 'One ending marks tense, person and number together.');
+    t0.local.push(agg ? `Order of the ${prefixed ? 'parts' : 'suffixes'}: ${verbSlots(P, v).join(', ')}, evidential, clause marker, question.` : 'One ending marks tense, person and number together.');
     t0.box = { lines: [agg ? `Each ${prefixed ? 'part' : 'suffix'} adds one meaning, from left to right.` : 'The ending is a single block: it cannot be split.'], calque: r0.last.calque, note: NOTE };
     out.push(t0);
 
-    const tTense = topic('tense', 'Tense', 'tense');
-    const rT = verbExamples(lang, verb, ['present', 'past', 'future'].map(tense => ({ tense, person: 1, number: 'singular' })));
-    tTense.examples = rT.examples; tTense.local.push('Present tense: ' + (agg && !v.tense.present ? 'no ending.' : agg ? `ending ${v.tense.present}.` : 'part of the portmanteau ending.'));
+    const tTense = topic('tense', 'Tense', lang.syntax.pasts === 'one' ? 'tense' : 'tense.distance');
+    const rT = verbExamples(lang, verb, tensesOf(v).map(tense => ({ tense, person: 1, number: 'singular' })));
+    tTense.examples = rT.examples; tTense.local.push(lang.syntax.pastsText, ...(lang.syntax.auxiliaries.future ? ['The future has no ending: it is said with an auxiliary verb.'] : []), 'Present tense: ' + (agg && !v.tense.present ? 'no ending.' : agg ? `ending ${v.tense.present}.` : 'part of the portmanteau ending.'));
     tTense.box = { lines: [agg ? (P.subject === 'prefix' ? 'The tense follows the stem, the person comes before it.' : 'The tense suffix comes before the person ending.') : 'Tense is part of the single ending.'], calque: rT.last.calque, note: NOTE };
     out.push(tTense);
 
@@ -464,21 +466,34 @@ function verbalTopics(lang) {
     tAgr.box = { lines: [`The ${P.subject === 'prefix' ? 'prefix' : 'ending'} replaces the subject pronoun, which may be omitted.`], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
     out.push(tAgr);
     out.push(...personTopics(lang));
+    if (hasAuxiliaries(lang.syntax.auxiliaries)) {
+        const tAux = topic('auxiliaries', 'Auxiliary verbs', 'auxiliaries');
+        tAux.examples = auxiliaryExamples(lang).map(s => glossSentence(lang, s)); tAux.local.push(lang.syntax.auxiliariesText);
+        if (tAux.examples.length) tAux.box = { lines: ['Word for word, in the order the language puts them.'], calque: tAux.examples[0].calque, note: NOTE };
+        out.push(tAux);
+    }
     if (!agg) return out;
 
-    const tAsp = topic('aspect', 'Aspect', 'aspect');
-    const rAs = verbExamples(lang, verb, [{ tense: 'present', person: 1, number: 'singular', aspect: 'progressive' }, { tense: 'present', person: 1, number: 'singular', aspect: 'perfect' }, { tense: 'past', person: 1, number: 'singular', aspect: 'progressive' }]);
-    tAsp.examples = rAs.examples; tAsp.box = { lines: ['The aspect suffix comes before the tense suffix.'], calque: rAs.last.calque, note: NOTE };
-    out.push(tAsp);
+    // what an auxiliary says has no suffix here
+    const aspects = ['progressive', 'perfect'].filter(a => v.aspect[a]), I = { tense: 'present', person: 1, number: 'singular' };
+    const tAsp = topic('aspect', 'Aspect', aspects.length > 1 ? 'aspect' : 'aspect.one');
+    const rAs = aspects.length ? verbExamples(lang, verb, [...aspects.map(aspect => ({ ...I, aspect })), { ...I, tense: 'past', aspect: aspects[0] }]) : null;
+    if (rAs) {
+        tAsp.examples = rAs.examples; tAsp.box = { lines: ['The aspect suffix comes before the tense suffix.'], calque: rAs.last.calque, note: NOTE };
+        out.push(tAsp);
+    }
 
-    const tNeg = topic('negation', 'Negation and ability', 'negation');
-    const rN = verbExamples(lang, verb, [{ tense: 'present', person: 1, number: 'singular', negative: true }, { tense: 'present', person: 1, number: 'singular', potential: true }, { tense: 'present', person: 1, number: 'singular', potential: true, negative: true }]);
-    tNeg.examples = rN.examples; tNeg.box = { lines: ['Ability comes first, then negation, so “cannot” is can + not.'], calque: rN.last.calque, note: NOTE };
-    out.push(tNeg);
+    const both = v.negation && v.potential, own = v.negation ? { negative: true } : { potential: true };
+    if (v.negation || v.potential) {
+        const tNeg = topic('negation', both ? 'Negation and ability' : v.negation ? 'Negation' : 'Ability', both ? 'negation' : v.negation ? 'negation.only' : 'negation.ability');
+        const rN = verbExamples(lang, verb, both ? [{ ...I, negative: true }, { ...I, potential: true }, { ...I, potential: true, negative: true }] : [{ ...I, ...own }, { ...I, tense: 'past', ...own }]);
+        tNeg.examples = rN.examples; tNeg.box = { lines: [both ? 'Ability comes first, then negation, so “cannot” is can + not.' : 'The suffix comes before those of tense and person.'], calque: rN.last.calque, note: NOTE };
+        out.push(tNeg);
+    }
 
     const tMood = topic('mood', 'Mood and prohibition', 'mood');
     const plans = [{ imperative: true, person: 2, number: 'singular' }, { optative: true, person: 3, number: 'singular' }];
-    if (['negation', 'suffix'].includes(lang.syntax.local.prohibitive)) plans.push({ imperative: true, negative: true, prohibitive: lang.syntax.local.prohibitive === 'suffix', person: 2, number: 'singular' });
+    if (lang.syntax.local.prohibitive === 'suffix' || (lang.syntax.local.prohibitive === 'negation' && v.negation)) plans.push({ imperative: true, negative: true, prohibitive: lang.syntax.local.prohibitive === 'suffix', person: 2, number: 'singular' });
     const rM = verbExamples(lang, verb, plans);
     tMood.examples = rM.examples; tMood.local.push(`Prohibition: ${lang.syntax.localText.prohibitive}.`);
     tMood.box = { lines: ['The imperative takes the place of tense and person.'], calque: rM.last.calque, note: NOTE };
@@ -559,7 +574,7 @@ function syntaxTopics(lang) {
     asking.examples.push(...questionExamples(lang).map(s => glossSentence(lang, s)), ...[/^Who are you/, /^Where is/].map(re => sentenceExample(lang, re)).filter(Boolean));
     if (asking.examples.length) asking.box = { lines: ['Word for word, in the order the language puts them.'], calque: (asking.examples[1] ?? asking.examples[0]).calque, note: NOTE };
     add('prohibition', 'Prohibition', 'prohibition', [/^Do not/, /^I do not know/], [`Prohibition: ${L.localText.prohibitive}.`]);
-    add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am very tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);
+    add('subordination', 'Subordinate clauses', 'subordination', [/^I want to eat/, /^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am very tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`, ...(lang.spec.morphology === 'isolating' ? [] : ['A verb that depends on “want” is a bare stem, without tense or person.'])]);
     const than = add('comparison', 'Comparison', `comparison.${L.comparison}`, [], [L.comparisonText]);
     than.examples.push(...comparisonExamples(lang).map(s => glossSentence(lang, s)));
     if (than.examples.length) than.box = { lines: ['Word for word, in the order the language puts them.'], calque: (than.examples[1] ?? than.examples[0]).calque, note: NOTE };

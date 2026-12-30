@@ -200,7 +200,7 @@
     {"id":"giant17","topic":"The small folk","en":"I do not fear the small people.","S":{"head":"pronoun.first_person_singular"},"V":{"head":"fear:verb","neg":true},"O":{"head":"people:noun","det":"definite","adj":"small:adjective"}},
     {"id":"giant18","topic":"The small folk","en":"Do not wake me.","mood":"imperative","V":{"head":"wake:verb","neg":true},"O":{"head":"pronoun.first_person_singular_object"}},
     {"id":"giant19","topic":"The small folk","en":"The small people run.","S":{"head":"people:noun","det":"definite","adj":"small:adjective"},"V":{"head":"run:verb"}},
-    {"id":"giant20","topic":"Deep time","en":"The mountain was young.","tense":"past","S":{"head":"mountain:noun","det":"definite"},"V":{"head":"be:verb"},"O":{"head":"young:adjective"}},
+    {"id":"giant20","topic":"Deep time","en":"The mountain was young.","tense":"past","distance":"remote","S":{"head":"mountain:noun","det":"definite"},"V":{"head":"be:verb"},"O":{"head":"young:adjective"}},
     {"id":"giant21","topic":"Deep time","en":"The glacier moves.","S":{"head":"glacier:noun","det":"definite"},"V":{"head":"move:verb"}},
     {"id":"giant22","topic":"Deep time","en":"The winter is long.","S":{"head":"winter:noun","det":"definite"},"V":{"head":"be:verb"},"O":{"head":"long:adjective"}}
    ],

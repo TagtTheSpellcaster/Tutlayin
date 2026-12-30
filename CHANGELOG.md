@@ -4,6 +4,17 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.56.0
+- **Further past tenses** (`src/morphology/pasts.js`): until now every inflecting language had one past. One system for each language, drawn from the seed (agglutinative / fusional, per cent): **one past** (70 / 85), **recent and remote** (22 / 15), **today, recent and remote** (8 / 0). The recent past reaches back to yesterday and has the endings of the old one; stories and *The mountain was young* are in the remote past. The past of today is only in the tables and the guide. Isolating languages still do not mark tense.
+- **Auxiliary verbs** (`src/syntax/auxiliaries.js`), a draw for each function (agglutinative / fusional, per cent): **perfect** (20 / 60) with *have* or *be*, **progressive** (25 / 50) with *be* or *stay*, **future** (10 / 25) with *go* or a verb of its own, **ability** (15 / 50) with *can*, **negation** (8 / 3) with a negative verb. The auxiliary takes tense and person, the main verb is a bare stem: *have-I eat*. It stands before the main verb where the verb precedes the object, after it otherwise; of several auxiliaries only the outermost is finite.
+- With inversion the auxiliary alone comes before the subject: *can-you you help me?* Where *can* is a word that does not inflect it still moves together with the verb. A negative verb is enough where the present leaves out *be*: *I not-I hungry*.
+- **New words**, only where they are used: a negative verb and an auxiliary for the future. *Can* is a verb where it is an auxiliary. The particle, suffix or ending an auxiliary replaces is no longer in the language.
+- Fix: a verb that depends on *want* had tense and person in *I want to eat* but not in *I want to [sleep|eat|drink]*. It is now a bare stem in both.
+- Guide: new topic *Auxiliary verbs*, a text of its own for tense with several pasts and for aspect, negation and ability where only one of them is a suffix, glosses REM and HOD; new card and more columns among the tables, facts in the Description and in the *Texts* tab, new parts of the section *Verbs* in the exports.
+- Templates: `tense=remote`.
+- Consequence for existing seeds: words and endings keep their shape. *I want to* with a verb changes in every inflecting language; the other sentences change only where the language has an auxiliary or a remote past. No sentence was added.
+- Tests: `auxiliaries.test.mjs`.
+
 ## 1.55.1
 - Fix: an object had no accusative, and in ergative languages its subject no ergative, after a verb the dictionary does not call transitive (*I strike the iron, the bride sings a lament, the enemy enters the hive*). A noun or a pronoun next to the verb is now its object, whatever the dictionary says of the verb; adverbs, adjectives, *be* and *exist* are left out, as before.
 - Copyright and license at the foot of both pages; the files exported do not carry them, since the languages belong to whoever generates them.

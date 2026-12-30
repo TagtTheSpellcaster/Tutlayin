@@ -145,6 +145,9 @@ export const STORIES = Object.freeze([
 // third: how many words the language has for he, she and it (pronouns.js). Two characters with the same pronoun would be confused, so with one
 // word for all of them the noun is repeated more often.
 const SAME = { one: { female: 'male', neutral: 'male' }, two: { female: 'male' } };
+// A story happened long ago: every past in it is a remote one, for the languages that have it (../morphology/pasts.js).
+const longAgo = node => Array.isArray(node) ? node.map(longAgo) : node && typeof node === 'object' ? { ...Object.fromEntries(Object.entries(node).map(([k, v]) => [k, longAgo(v)])), ...(node.tense === 'past' ? { distance: 'remote' } : {}) } : node;
+
 export function compileStory(story, actors = story.actors ?? ACTORS, third = 'three') {
     const state = new DiscourseState(actors, x => SAME[third]?.[x] ?? x);
     return story.lines.map((ln, i) => {
@@ -233,9 +236,10 @@ export function realizeStories(lang, ids, planned = [], third = 'three') {
     for (const id of ids) {
         const story = STORIES.find(s => s.id === id) ?? planned.find(s => s.id === id);
         if (!story) continue;
+        const told = story.kind === 'narrative' ? longAgo : t => t;
         const lines = compiledFor(story, third).map(l => {
-            let res = realize(l.template, lang), en = l.en;
-            if (res.skipped === 'unavailable' && l.alt) { res = realize(l.alt.template, lang); en = l.alt.en; }
+            let res = realize(told(l.template), lang), en = l.en;
+            if (res.skipped === 'unavailable' && l.alt) { res = realize(told(l.alt.template), lang); en = l.alt.en; }
             if (res.quote === 'direct' && l.enDirect) en = l.enDirect;
             else if (res.noShift && l.enNoShift) en = l.enNoShift;
             return res.skipped ? null : { en, speaker: l.speaker, tokens: res.tokens };

@@ -22,7 +22,7 @@ test('optative: a suffix in agglutinative languages, the word "may" otherwise; t
     for (const L of [I_, F]) assert.ok(ids(realize(t, langOf(L))).includes('function.may'));
 });
 
-test('aspect: suffix between negation and tense; separate marker word elsewhere', () => {
+test('aspect: suffix between negation and tense; separate marker word or auxiliary elsewhere', () => {
     const t = asp => ({ id: 'a', en: 'x', S: I, V: { head: 'eat:verb', aspect: asp, neg: true } });
     const A = gen({ morphology: 'agglutinative' });
     const kinds = flat(realize(t('progressive'), langOf(A)).tokens).find(x => x.id === 'verb.eat').parts.map(p => p.kind);
@@ -30,8 +30,7 @@ test('aspect: suffix between negation and tense; separate marker word elsewhere'
     assert.ok(kinds.includes('aspect'));
     for (const m of ['isolating', 'fusional']) {
         const L = gen({ morphology: m });
-        assert.ok(ids(realize(t('progressive'), langOf(L))).includes('grammar.progressive_marker'));
-        assert.ok(ids(realize(t('perfect'), langOf(L))).includes('grammar.perfect_marker'));
+        for (const aspect of ['progressive', 'perfect']) assert.ok(ids(realize(t(aspect), langOf(L))).includes(L.syntax.auxiliaries[aspect] ?? `grammar.${aspect}_marker`), `${m} ${aspect}`);
     }
 });
 
@@ -57,7 +56,8 @@ test('the new grammar leaves the older affixes unchanged and every language carr
     for (const morphology of ['isolating', 'agglutinative', 'fusional']) {
         const L = gen({ morphology });
         const have = new Set(L.lexicon.map(e => e.id));
-        for (const id of ['grammar.progressive_marker', 'grammar.perfect_marker', 'grammar.more', 'grammar.that', 'function.may']) assert.ok(have.has(id), `${morphology}: ${id}`);
+        const { progressive, perfect } = L.syntax.auxiliaries;
+        for (const id of [progressive ?? 'grammar.progressive_marker', perfect ?? 'grammar.perfect_marker', 'grammar.more', 'grammar.that', 'function.may']) assert.ok(have.has(id), `${morphology}: ${id}`);
         assert.equal(L.skippedSamples.length, 0, `${morphology}: no skipped sentences`);
     }
 });

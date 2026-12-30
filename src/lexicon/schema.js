@@ -64,7 +64,7 @@ const nonEmpty = v => typeof v === 'string' && v.trim() !== '';
 
 // Human-readable label of a sense: "to eat", "school (of fish)".
 export function label(entry) {
-    const base = entry.pos === 'verb' ? `to ${entry.lemma}` : entry.lemma;
+    const base = entry.auxiliary ? `${entry.lemma} (auxiliary verb)` : entry.pos === 'verb' ? `to ${entry.lemma}` : entry.lemma;
     return entry.gloss ? `${base} (${entry.gloss})` : base;
 }
 

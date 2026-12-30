@@ -53,8 +53,9 @@ export function personEndings(spec, choice, pronouns, reserved) {
 // ---- what the pages and the exports say ----
 const SLOT = { subject: 'subject agreement', object: 'object agreement' };
 export const personSlots = (choice, side) => personsAt(choice, side).map(k => SLOT[k]);
-// "stem – voice – ... – subject agreement – ...", for agglutinative verbs
-export const verbSlots = choice => [...personSlots(choice, 'prefix'), 'stem', 'voice', 'ability', 'negation', 'aspect', 'tense', ...personSlots(choice, 'suffix')];
+// "stem – voice – ... – subject agreement – ...", for agglutinative verbs, without the suffixes an auxiliary replaces (../syntax/auxiliaries.js)
+export const verbSlots = (choice, verb) => [...personSlots(choice, 'prefix'), 'stem', 'voice', ...(verb.potential ? ['ability'] : []), ...(verb.negation ? ['negation'] : []), ...(Object.values(verb.aspect).some(Boolean) ? ['aspect'] : []), 'tense', ...personSlots(choice, 'suffix')];
+export const verbSuffixes = verb => [['ability', verb.potential], ['negation', verb.negation], ['imperative', verb.imperative], ['optative', verb.optative], ...Object.entries(verb.aspect)].filter(([, form]) => form);
 
 // Affixes as they are written in a text: "a-" or "-a", with both forms where vowel harmony changes the suffix.
 export const written = (form, side, harmony) => side === 'prefix' ? `${form}-` : affixForms(form, harmony).map(x => `-${x}`).join(' / ');

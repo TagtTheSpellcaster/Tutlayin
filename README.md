@@ -208,13 +208,33 @@ A suffix whose second form would be confused with another suffix does not altern
 - The affixes are made after every other word and ending. The sentences are written with pronouns; `objectPerson` and `reflexiveSuffix` in the realiser decide what goes on the verb.
 - Limits: the shares are estimates; the means over the genres were compared with chapters 102, 104 and 106 of WALS (about 32% of the languages mark both persons, against 51% there). Only the direct object is marked, not the recipient. The third person does not tell *him, her* and *it* apart. No single ending for subject and object together, and no person prefixes in fusional languages. In fusional languages *help me!* is the same as *he helps me*, since the command is the bare stem. No model sentence has a third-person object pronoun: those forms are seen in the guide, the tables and the stories.
 
+## Past tenses
+`src/morphology/pasts.js`. One system for each language, drawn from the seed, with no control to force it. Isolating languages do not mark tense. Shares for agglutinative / fusional languages, per cent:
+- **One past** (70 / 85).
+- **Recent and remote** (22 / 15): the recent past reaches back to yesterday.
+- **Today, recent and remote** (8 / 0).
+- `past` is always the recent one and keeps the endings it had before; `remote past` and `past of today` are further keys of `affixes.verb.tense` (or `fused`), made after every other ending. `tensesOf()` lists the tenses of a language. An irregular stem of the past serves all of them.
+- A template says `tense=remote` (`tense: 'past', distance: 'remote'`); a language with one past ignores the distance. Every past of a narrative is remote (`longAgo` in `src/discourse/texts.js`).
+- Limits: the shares are estimates; the mean over the genres (about 20% of the languages) was compared with chapter 66 of WALS (40 of 222). No degrees of the future: only three sentences are about the future, none of them a distant one. No sentence uses the past of today. In fusional languages the remote past has one series of endings for all the verb classes.
+
+## Auxiliary verbs
+`src/syntax/auxiliaries.js`. A draw for each function, with no control to force it. Isolating languages have none: their words do not inflect. Shares for agglutinative / fusional languages, per cent:
+- **Perfect** (20 / 60): *have* where the language has that verb, otherwise *be*.
+- **Progressive** (25 / 50): *be* (60%) or *stay*; always *stay* where the perfect has *be*.
+- **Future** (10 / 25): *go* (60%) or a verb of its own, itself in the present. Not *want*: *I will eat* would be *I want to eat*.
+- **Ability** (15 / 50): the word *can*, which becomes a verb.
+- **Negation** (8 / 3): a negative verb. It says the negation alone where the copula is left out, and takes the imperative in commands, unless the language has a prohibitive of its own.
+- The auxiliary takes tense, person, and the suffixes that close the verb (question, evidential, subordination); the main verb is a bare stem (`nonfinite` in `inflect()`) and keeps voice, reflexive and object. Several auxiliaries stand in the order negation, future, ability, aspect from the outside, and only the outermost is finite; a suffix goes on the next verb further in. They precede the main verb where the verb precedes the object and follow it otherwise.
+- Where there is no auxiliary the function has a suffix (agglutinative) or a word that does not inflect. What an auxiliary replaces leaves the lexicon and the affix table.
+- Limits: the shares are estimates; the means over the genres were compared with chapters 67 (future marked by inflection: about 60% of the languages, 50% there) and 112 (negative verb: about 6%, 4% there) of WALS. The optative is never an auxiliary. The main verb has one form, with no participle or infinitive ending. The object is never marked on the auxiliary.
+
 ## Yes/no questions
 `src/syntax/questions.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
 - **Particle** (80 / 45 / 60): at the start, at the end or after the first phrase of the sentence, 45 / 40 / 15 where the verb precedes the object and 8 / 80 / 12 where it follows it. An interjection such as *hello* is not part of the clause.
 - **Suffix** (0 / 32 / 0): the last ending of the verb, `affixes.question`, made after every other ending. It needs a verb, so a copula left out in the present comes back.
 - **Suffix and particle** (0 / 5 / 0).
 - **Intonation only** (20 / 18 / 25): the words of the statement.
-- **Inversion** (0 / 0 / 15): verb, subject, object. Only in languages with SVO order whose copula is never left out; the others take the particle. The subject pronoun is said, since without it question and statement would be the same. Ability and negation words move with the verb.
+- **Inversion** (0 / 0 / 15): verb, subject, object. Only in languages with SVO order whose copula is never left out; the others take the particle. The subject pronoun is said, since without it question and statement would be the same. Ability and negation words move with the verb; an auxiliary comes before the subject alone, *can-you you help me?*
 - Question words may take the same particle (`local.js`), only where yes/no questions have it. The particle leaves the lexicon at the very end where nothing uses it, so no other word moves.
 - Limits: the shares by type are estimates; the means over the genres were compared with chapters 116 and 92 of WALS. Inversion does not reach questions with *who* or *what*; no tone, no *go-not-go* questions, no particle that depends on the expected answer; intonation is seen only in the English question mark.
 
@@ -232,7 +252,7 @@ After generating a language, the result panel offers: **Language sheet (HTML)** 
 
 ## Phonology and morphology
 - Consonant clusters: separate sets for onsets and codas, plus a maximum cluster length (2 or 3). Nothing selected keeps the default of the consonant model.
-- Agglutinative and fusional languages have verbal morphology: tense (present / past / future), person and number agreement with the subject, imperative. Agglutinative verbs chain suffixes in the order stem – ability – negation – tense – agreement; negation and ability ("can") are suffixes there. Fusional verbs have one portmanteau ending per tense × person × number; negation and ability stay separate words and the imperative is the bare stem.
+- Agglutinative and fusional languages have verbal morphology: tense (present / past / future, with further pasts in some languages), person and number agreement with the subject, imperative. Agglutinative verbs chain suffixes in the order stem – ability – negation – tense – agreement; negation and ability ("can") are suffixes there, unless the language has an auxiliary for them. Fusional verbs have one portmanteau ending per tense × person × number; negation and ability stay separate words and the imperative is the bare stem.
 - A noun or a pronoun next to the verb is its object and takes the case of an object, whatever transitivity the dictionary gives the verb (162 verbs have none, and *sing* or *enter* are marked intransitive). *Be* and *exist* have no object.
 - Possessors are suffixes on the noun (agglutinative languages only; in about half of them only on inalienable nouns): stem – number – possessor – case.
 - Isolating languages do not mark tense: past, present and future are the same sentence, and words such as *yesterday* or the context tell them apart. Aspect and negation are separate words.
@@ -265,7 +285,7 @@ Every sentence is realised with the language's own word order, case or adpositio
 - **Subordinate clauses** (`comp=` and `adv=`): the subordinator follows its clause in head-final languages and precedes it otherwise. A complement clause takes the place of the object; an adverbial clause comes first in head-final languages and last in the others.
 - **Comparatives** (`cmp` on an adjective, with `A=than:c>…`): the construction of the language (see *Comparison*). The suffix of agglutinative languages stands before gender, number and case.
 - **Very** (`very` in a noun phrase) and **again and again** (`/iter` on a verb): a repeated adjective or verb, or the words *very* and *again* (see *Reduplication*). Not with a comparative or an aspect.
-- **Aspect** (`/prog`, `/perf` on a verb): a suffix between negation and tense in agglutinative languages, otherwise a marker word before the verb. Fusional verbs use marker words for aspect and the optative.
+- **Aspect** (`/prog`, `/perf` on a verb): a suffix between negation and tense in agglutinative languages, otherwise a marker word before the verb. Fusional verbs use marker words for aspect and the optative. Many languages have an auxiliary verb for aspect (see *Auxiliary verbs*).
 
 ### Editing the sentences
 The sentences are written in a compact text format in `tools/sentences/*.txt` and compiled with
@@ -276,7 +296,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 
     @universal            or    @genre war
     ## Topic name
-    English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | req=plural
+    English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future (or past, remote) | req=plural
 
 - Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THIS_ALL THAT WHO WHAT WHERE HOW WHY`. `THIS_ALL` is `THIS` with the further demonstratives of the language as alternatives. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
@@ -299,4 +319,4 @@ Tutlayin is free software: you can redistribute it and/or modify it under the te
 
 ## Credits
 - **Grambank**: `docs/grambank.md` reproduces the identifiers and the questions of its 195 features, with an analysis of Tutlayin added. Skirgård, Hedvig et al. (2023), “Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss”, *Science Advances* 9, eadg6175, <https://doi.org/10.1126/sciadv.adg6175>; data: <https://github.com/grambank/grambank>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the questions remain under that license.
-- **WALS**: some percentages were compared with chapters of the *World Atlas of Language Structures Online*: 27 (Carl Rubino), 59 (Johanna Nichols and Balthasar Bickel), 92 and 116 (Matthew S. Dryer), 102 and 104 (Anna Siewierska), 106 (Elena Maslova and Vladimir P. Nedjalkov), 117, 119, 120 and 121 (Leon Stassen), <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.
+- **WALS**: some percentages were compared with chapters of the *World Atlas of Language Structures Online*: 27 (Carl Rubino), 59 (Johanna Nichols and Balthasar Bickel), 66 and 67 (Östen Dahl and Viveka Velupillai), 92, 112 and 116 (Matthew S. Dryer), 102 and 104 (Anna Siewierska), 106 (Elena Maslova and Vladimir P. Nedjalkov), 117, 119, 120 and 121 (Leon Stassen), <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.

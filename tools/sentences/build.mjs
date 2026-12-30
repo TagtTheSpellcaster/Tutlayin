@@ -101,7 +101,7 @@ function parseVerb(text) {
     return v;
 }
 
-const SLOT_ORDER = ['en', 'requires', 'mood', 'tense', 'q', 'initial', 'S', 'V', 'O', 'A', 'B', 'comp', 'adv'];
+const SLOT_ORDER = ['en', 'requires', 'mood', 'tense', 'distance', 'q', 'initial', 'S', 'V', 'O', 'A', 'B', 'comp', 'adv'];
 
 // Fills template t from "key=value" slots. Subordinate clauses (comp, adv) are written "conj ~ slot ~ slot" and parsed recursively.
 function parseSlots(slots, t, inClause) {
@@ -113,7 +113,7 @@ function parseSlots(slots, t, inClause) {
         else if (key === 'V') t.V = parseVerb(val);
         else if (key === 'init') t.initial = val.split(';').map(parseNP);
         else if (key === 'mood') t.mood = val;
-        else if (key === 'tense') t.tense = val;
+        else if (key === 'tense') { if (val === 'remote') { t.tense = 'past'; t.distance = 'remote'; } else t.tense = val; }
         else if (key === 'q') { if (val !== 'yn') fail(`unknown question type "${val}"`); t.q = 'yesno'; }
         else if (key === 'req') t.requires = { number: val };
         else if ((key === 'comp' || key === 'adv') && !inClause) {

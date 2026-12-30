@@ -92,7 +92,7 @@ test('fusional verbs: one portmanteau ending per tense x person x number; negati
     const L = gen({ morphology: 'fusional' }), v = L.morphology.affixes.verb;
     assert.equal(v.mode, 'fusional');
     const cells = Object.values(v.fused).flatMap(t => Object.values(t));
-    assert.equal(cells.length, 3 * personCells(L.spec).length);
+    assert.equal(cells.length, Object.keys(v.fused).length * personCells(L.spec).length);
     assert.equal(new Set(cells).size, cells.length, 'all cells distinct (one of them is the empty, unmarked ending)');
     assert.equal(cells.filter(c => c === '').length, 1);
     const neg = sample(L, 'You cannot enter.');

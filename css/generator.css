@@ -643,6 +643,9 @@ main {
 .result-cols .morph-form { overflow-wrap: anywhere; }
 .morph-verb-head, .morph-verb-row { grid-template-columns: 52px repeat(3, minmax(0, 1fr)); }
 .morph-verb-row .morph-form { font-size: 13px; }
+/* more than three tenses: the table scrolls on its own */
+.many-tenses { overflow-x: auto; }
+.many-tenses .morph-verb-head, .many-tenses .morph-verb-row { grid-template-columns: 52px repeat(var(--tenses), minmax(92px, 1fr)); }
 .morph-adj-row, .morph-adj-head { grid-template-columns: minmax(62px, .4fr) minmax(90px, .9fr) minmax(0, 2fr); }
 @media (max-width: 900px) { .result-cols { grid-template-columns: 1fr; } }
 .semantic-hint { margin-top: 10px; }

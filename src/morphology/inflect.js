@@ -16,6 +16,7 @@ import { harmonize } from './harmony.js';
 import { agreementOf } from './determiners.js';
 import { copyOf } from './reduplication.js';
 import { personsAt } from './verb-person.js';
+import { isPast } from './pasts.js';
 import { resolvePhonotactics, medialRunOk } from '../phonology/words.js';
 
 // Grammatical gender of a noun: given to the entries of a generated lexicon by gender.js, never stored in the dictionary.
@@ -251,7 +252,8 @@ function inflectCore(entry, features = {}, morph) {
     return finish();
 }
 
-// features: { tense: present|past|future, person: 1|2|3, number, negative, potential, imperative, optative, aspect: progressive|perfect, voice: passive|antipassive|causative|applicative, converb, subordinator: reason|condition|time|concession|simultaneous,
+// nonfinite: a bare stem for a verb that depends on another one ("want to eat", or after an auxiliary): no tense, no person of the subject.
+// features: { tense: present|past|future (or a further past: pasts.js), nonfinite, person: 1|2|3, number, negative, potential, imperative, optative, aspect: progressive|perfect, voice: passive|antipassive|causative|applicative, converb, subordinator: reason|condition|time|concession|simultaneous,
 //   object: a person cell ('2.singular'), reflexive: reflexive|reciprocal }
 function inflectVerb(entry, f, morph, { parts, add, finish }) {
     const v = morph.affixes.verb;
@@ -274,10 +276,10 @@ function inflectVerb(entry, f, morph, { parts, add, finish }) {
     const reflexive = () => f.reflexive && add(morph.affixes[f.reflexive], 'voice', f.reflexive);
     const tense = f.tense ?? 'present';
     // suppletion: another stem for a tense (went, was…)
-    const stemFor = morph.supp?.[tense];
-    if (stemFor && !f.imperative) parts[0] = { text: stemFor, kind: 'suppletive', meaning: tense };
+    const stemOf = isPast(tense) ? 'past' : tense, stemFor = morph.supp?.[stemOf];
+    if (stemFor && !f.imperative && !f.nonfinite) parts[0] = { text: stemFor, kind: 'suppletive', meaning: stemOf };
     if (v.mode === 'fusional') {
-        if (!f.imperative) add(v.fused[tense]?.[cell] ?? '', 'fused', `${tense}.${cell}`);
+        if (!f.imperative && !f.nonfinite) add(v.fused[tense]?.[cell] ?? '', 'fused', `${tense}.${cell}`);
         affixOf.object();
         reflexive();
         return finish();
@@ -290,6 +292,7 @@ function inflectVerb(entry, f, morph, { parts, add, finish }) {
     if (f.imperative) { add(v.imperative, 'mood', 'imperative'); suffixes(false); return prefixed(false); }
     if (f.optative) { add(v.optative, 'mood', 'optative'); suffixes(); return prefixed(); }
     if (f.aspect) add(v.aspect?.[f.aspect], 'aspect', f.aspect);
+    if (f.nonfinite) { suffixes(false); return prefixed(false); }
     // the converb is non-finite: no tense, no agreement
     if (f.converb) { add(morph.affixes.subordinators?.converb, 'converb', 'converb'); suffixes(false); return prefixed(false); }
     add(v.tense[tense], 'tense', tense);

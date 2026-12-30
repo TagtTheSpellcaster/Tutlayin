@@ -8,6 +8,7 @@ import { agreementOf } from '../morphology/determiners.js';
 import { chooseValency } from './valency.js';
 import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
 import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
+import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE } from './possession.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -69,7 +70,7 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, lang, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, lang, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -127,6 +128,7 @@ function nounPhrase(np, role, ctx) {
     const suffixed = determiner?.place === 'suffix';
     const determinerFor = (h, numberHere) => word(determiner.entry, agreementOf(determiner.kind, D, { gender: genderOfHead(h, spec), number: numberHere, case: role.case }));
     const determiners = [];
+    let numberShown = null;                // the number of the phrase as the language shows it: "two dogs" is a plural or a dual without saying so in the template
     const phrases = heads.map(h => {
         let numberHere = number;
         let counted = null;
@@ -148,6 +150,7 @@ function nounPhrase(np, role, ctx) {
             const group = toks.length === 1 ? [toks[0], ...(clfTok ? [clfTok] : [])] : [{ kind: 'alts', options: toks.map(t => [t, ...(clfTok ? [clfTok] : [])]) }];
             counted = group;
         }
+        numberShown ??= numberHere;
         const features = { case: role.case, number: numberHere, possessor, ...(suffixed ? { definite: true } : {}) };
         if (determiner && !suffixed) determiners.push(determinerFor(h, numberHere));
         // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
@@ -199,7 +202,7 @@ function nounPhrase(np, role, ctx) {
         const second = nounPhrase(np.and, role, ctx);
         tokens = [...tokens, word(need('and:conjunction')), ...second.tokens];
     }
-    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads };
+    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads, number: numberShown };
 }
 
 function prepositionalPhrase(pp, ctx, adpPos) {
@@ -241,8 +244,14 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         if (!LOC.register.pronoun && LOC.register.particle === 'none') throw new Unavailable('register');
         if (LOC.register.pronoun) template = politeForm(template);
     }
+    // "have": the clause the language uses instead (possession.js); P is a possessor that is not the subject
+    let owning = null;
+    if (ctx.possession !== 'have' && saysHave(template)) {
+        const p = possessiveClause(template, ctx.possession, opts.gap);
+        owning = p.strategy; template = p.template; opts = { ...opts, gap: p.gap };
+    }
     template = { ...template };
-    for (const k of ['S', 'O', 'A', 'B']) if (template[k]) template[k] = whichWe(template[k], ctx);
+    for (const k of ['S', 'O', 'P', 'A', 'B']) if (template[k]) template[k] = whichWe(template[k], ctx);
     // tense sequence: a clause reported under a past verb keeps the speaker's tense in languages without backshift
     const shiftedBack = !!(template.shifted && opts.underPast && LOC.tenseSequence === 'absolute');
     if (shiftedBack) ctx.used.noShift = true;
@@ -263,7 +272,7 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
     const sHeads = template.S ? asList(template.S.head).map(ref => ctx.index.resolve(ref)).filter(Boolean) : [];
     const sPronoun = sHeads.length === 1 && sHeads[0].pos === 'pronoun' && sHeads[0].features.person ? sHeads[0] : null;
     const person = template.mood === 'imperative' ? 2 : opts.gap === 'S' && opts.person ? opts.person : (sPronoun?.features.person ?? 3);
-    const personNumber = opts.gap === 'S' ? (opts.headNumber ?? 'singular') : template.S?.and ? 'plural' : (sPronoun?.features.number ?? template.S?.number ?? 'singular');
+    let personNumber = opts.gap === 'S' ? (opts.headNumber ?? 'singular') : template.S?.and ? 'plural' : (sPronoun?.features.number ?? template.S?.number ?? 'singular');
     const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun);
 
     const parts = {};
@@ -271,11 +280,12 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
     if (template.S) {
         const r = nounPhrase(template.S, { case: caseS }, ctx);
         parts.S = prodrop ? [] : r.tokens; subjectHead = r.head; subjectHeads = r.heads;
+        if (template.S.num && !template.S.and) personNumber = r.number;
     }
     // gender of the subject: the noun's own; for he, she and it the natural one; for a demonstrative that agrees neuter; null (I, you, they, A and B) = the first gender
     const subjectGender = h => !spec.genders.length ? null : isDemonstrative(h) ? aloneGender(ctx.morph.affixes.determiners, spec) : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
     const genders = subjectHeads.map(subjectGender), mixed = new Set(genders).size > 1;
-    const agree = subjectHead || subjectHeads.length || template.S?.and ? { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: template.S.and ? 'plural' : (template.S.number ?? 'singular') } : undefined;
+    const agree = subjectHead || subjectHeads.length || template.S?.and ? { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: template.S.and ? 'plural' : template.S.num ? personNumber : (template.S.number ?? 'singular') } : undefined;
     let objectNp = template.O;
     if (objectNp?.refl) {
         const cls = typeof objectNp.refl === 'string' ? objectNp.refl : sPronoun?.tags?.includes('male') ? 'male' : sPronoun?.tags?.includes('female') ? 'female' : 'neutral';
@@ -317,6 +327,7 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         toks.push(...verbs.length > 1 ? [{ kind: 'alts', options: verbs.map(e => [ctx.word(e, vf)]) }] : [ctx.word(verbEntry, vf)]);
         parts.V = evidence ? [...toks, evidence] : toks;
     }
+    if (template.P) parts.P = (template.P.adp ? prepositionalPhrase(template.P, ctx, adpPos) : nounPhrase(template.P, { case: model.baseCase }, ctx)).tokens;
     if (template.initial) parts.initial = template.initial.flatMap(np => nounPhrase(np, { case: model.baseCase }, ctx).tokens);
     // adjuncts (A, B): a prepositional phrase (adp + np) or a bare noun phrase, e.g. "to me", "now"
     for (const key of ['A', 'B']) {
@@ -366,7 +377,15 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         const slot = !template.S ? 'S' : !template.O ? 'O' : 'B';
         parts[slot] = [...(parts[slot] ?? []), ...parts.initial]; delete parts.initial;
     }
-    const base = [...(parts.initial ? ['initial'] : []), ...spec.order.split(''), 'A', 'B'];
+    // possessor and thing possessed stand where "have" has its subject and its object; a possessor that is a topic comes first
+    let places = spec.order.split('');
+    if (['dative', 'locative', 'topic'].includes(owning)) { parts.O = parts.S; parts.S = parts.P ?? []; delete parts.P; }
+    const owner = owning === 'topic' && parts.S.length > 0;
+    if (owner) {
+        places = ['S', ...places.filter(k => k !== 'O').map(k => k === 'S' ? 'O' : k)];
+        if (ctx.info.topic === 'particle' && ctx.index.resolve('topic marker:particle')) parts.S = [...parts.S, ctx.word(ctx.need('topic marker:particle'))];
+    }
+    const base = [...(parts.initial ? ['initial'] : []), ...places, 'A', 'B'];
     // always the order of the language: a template cannot impose one (until 1.45.0 commands, questions and some statements had the English order)
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     // information structure: the topic is fronted (and marked, if the language has a topic marker); focus is marked or fronted
@@ -376,7 +395,7 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         const front = [];
         if (topic && st.topic && st.topic !== 'none' && parts[topic]?.length) {
             front.push(topic);
-            if (st.topic === 'particle') parts[topic] = [...parts[topic], ctx.word(ctx.need('topic marker:particle'))];
+            if (st.topic === 'particle' && !(owner && topic === 'S')) parts[topic] = [...parts[topic], ctx.word(ctx.need('topic marker:particle'))];
         }
         if (focus && focus !== topic && st.focus && st.focus !== 'none' && parts[focus]?.length) {
             if (st.focus === 'front') front.push(focus);
@@ -420,6 +439,15 @@ export function realize(template, lang) {
         if (e instanceof Skip) return { id: template.id, english: template.en, skipped: 'missing', missing: e.message };
         throw e;
     }
+}
+
+// "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.
+export function possessionExamples(lang) {
+    const { spec, morphology: { model, affixes }, syntax: s, lexicon, numerals } = lang;
+    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession };
+    const I = { head: 'pronoun.first_person_singular' }, man = { head: 'man:noun', det: 'definite' }, dog = { head: 'dog:noun', det: 'indefinite' }, V = { head: 'have:verb' };
+    return [{ en: 'I have a dog.', S: I, V, O: dog }, { en: 'The man has a dog.', S: man, V, O: dog }, { en: 'The man does not have a dog.', S: man, V: { ...V, neg: true }, O: dog }]
+        .map((t, i) => realize({ id: `having${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 
 // Sentence sets. The template file holds { universal: [...], genres: { id: [...] } }; a plain array is a universal list.

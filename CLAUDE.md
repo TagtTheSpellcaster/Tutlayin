@@ -53,21 +53,25 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Determinanti (1.46.0, `src/morphology/determiners.js`): gerarchia articolo → dimostrativo → aggettivo; numerali solo *uno* o *uno e due*, solo nelle flessive; nessun accordo nelle isolanti. Desinenze proprie al nominativo singolare nelle flessive. Solo l'articolo definito può essere posposto; il suffisso sta sul nome, mai sull'aggettivo. Decide il seed, senza selettore; i possessivi restano invariabili.
 - Pronomi (1.47.0, `src/morphology/pronouns.js`): inclusivo/esclusivo nel 30% delle lingue, anche in desinenze verbali e possessivi; *we* si segna frase per frase (`WE` esclusivo, `WE_IN` inclusivo); duale in tutte le lingue con il duale; *you* femminile nel 10% delle lingue con genere; nessun genere in prima persona; terza persona unica solo nelle lingue senza genere. Decide il seed, senza selettori.
 - Dimostrativi (1.48.0, `src/morphology/demonstratives.js`): un termine 5%, due 50%, tre 30%, due + altezza 7%, due + visibilità 8%; mai più di una dimensione aggiuntiva. Terzo termine: metà delle volte vicino a chi ascolta, metà molto lontano. Altezza: *that* + *up/down*, *that* semplice per lo stesso livello. Visibilità: radice propria per ciò che non si vede. Da solo prende sempre il caso; dove i dimostrativi si accordano è neutro (maschile se manca il neutro) e l'aggettivo del predicato concorda. Lingue a un termine: niente *that* nel lessico, nei confronti *this* + *there*; *here* e *there* restano due. Decide il seed, senza selettore.
+- Possesso predicativo (1.49.0, `src/syntax/possession.js`): una strategia per lingua. Percentuali (isolanti / agglutinanti / flessive): *have* 30/20/40, dativo 5/15/25, locativo 5/15/15, genitivo 0/20/5, comitativo 25/20/15, topic 35/10/0. Verbo sempre *exist*, mai la copula; *have* esce dal lessico dove non si usa. Possessore al posto del soggetto e cosa posseduta al posto dell'oggetto; il topic sta sempre in testa. Frasi e testi si scrivono con *have*: la costruzione la mette `possessiveClause()`. Decide il seed, senza selettore.
 
-## Stato: 1.48.0
-Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48).
+## Stato: 1.49.0
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49).
 
-Controlli fatti sulla 1.48.0: suite completa (328 test); 108 lingue confrontate con la 1.47.0, dove cambiano solo i dimostrativi e le frasi che li contengono o che hanno un predicato con più aggettivi; scheda e guida nel browser integrato, anche a 390 px.
+Controlli fatti sulla 1.49.0: suite completa (337 test); 114 lingue confrontate campo per campo con la 1.48.0, dove cambiano solo la presenza di *have*, le frasi e i testi con *have* e il verbo dopo un soggetto con numerale; scheda e guida nel browser integrato, la scheda anche a 390 px.
 
 Da verificare (autore):
 - Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
-- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`, i due `pronouns.*` e i sei `demonstratives.*`.
+- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`, i due `pronouns.*`, i sei `demonstratives.*` e i sei `having.*`.
 - Gli elenchi di parole maschili e femminili in `src/morphology/gender.js`.
 - Le percentuali dei determinanti e la soglia di 5 nomi per i campi semantici: sono stime.
 - La lunghezza dell'articolo suffisso: usa la forma intera di *the*, anche di due sillabe.
 - Quali frasi con *we* sono inclusive (`WE_IN` in `tools/sentences/`) e le percentuali dei pronomi.
 - La posizione di *there* in *this there*: sempre dopo, in ogni lingua.
 - I termini di altezza e visibilità come alternative in "Do not [touch|eat|take] this": il piano parlava solo del terzo termine, e "that out of sight" con *touch* ed *eat* è forzato. Per toglierli basta limitare `whichDemonstrative()` in `src/syntax/realize.js` al sistema a tre termini.
+- Le percentuali del possesso per tipo morfologico: sono stime (solo la media sui generi è stata confrontata con WALS 117).
+- Il topic come possessore prende la marca di topic (*topic marker*) dove la lingua ne ha una: scelta fatta durante l'implementazione.
+- "I have the purse" e "The queen has the brood": posseduto definito, poco naturale con *exist*.
 - I casi dubbi (⚠) di `docs/grambank.md`.
 
 ### Piano: GramBank
@@ -76,15 +80,7 @@ Da verificare (autore):
 1. Correzioni: fatto (1.45.1).
 2. Accordo dei determinanti e articolo posposto: fatto (1.46.0).
 3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
-4. **Prossimo:** possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117), in tre versioni. Tutto quello che segue è proposto, **non ancora approvato**:
-   - **1.49.0, possesso predicativo.** Proposta completa, in attesa del sì dell'autore. Una strategia per lingua, decisa dal seed, senza selettore. Percentuali (isolanti / agglutinanti / flessive): *have* 30/20/40, dativo 5/15/25, locativo 5/15/15, genitivo 0/20/5, comitativo 25/20/15, topic 35/10/0. La ripartizione per tipo è una stima; la media sui 18 generi è stata confrontata con WALS 117.
-     - Verbo: *exist* in tutte le strategie tranne *have*, così non dipende dalla copula.
-     - Ordine: possessore al posto del soggetto, cosa posseduta al posto dell'oggetto. Con il topic il possessore è sempre in testa; con il genitivo c'è un solo sintagma, soggetto.
-     - Marca: il caso se la lingua lo ha, altrimenti *to*, *at*, *of*, *with*; il comitativo usa lo strumentale. *Me* e *you* tengono l'adposizione anche nelle lingue con casi, come oggi.
-     - Accordo con la cosa posseduta, con il possessore nel comitativo. Da gestire: oggi un soggetto con numerale ("two dogs exist") lascia il verbo al singolare.
-     - *Have* esce dal lessico dove non si usa, senza spostare le altre parole.
-     - La guida deve avere un esempio semplice: le due frasi universali con *have* contengono numerali.
-     - Limiti: posseduto definito ("I have the purse", "The queen has the brood") poco naturale con un esistenziale; nelle isolanti SOV topic e *have* differiscono solo per il verbo.
+4. Possesso predicativo (GB250, 252, 253, 254, 256): fatto (1.49.0). **Prossimo:** copula (valore 0 per GB117) e possesso inalienabile (GB059). Proposte, **non ancora approvate**:
    - **1.50, copula:** sempre presente, assente solo al presente, sempre assente; nelle isolanti, che non marcano il tempo, solo sempre presente o sempre assente. Da decidere: percentuali e se vale anche con aggettivi e luoghi.
    - **1.51, possesso inalienabile** (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`. Da decidere: quale costruzione e percentuali.
 5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
@@ -106,4 +102,4 @@ Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può ent
 - **Pronuncia delle frasi** (idea dell'autore): fattibile, voce robotica. Non cambia nessuna lingua, sarebbe una MINOR; proposta dopo il blocco 4. Primo passo: un prototipo separato con eSpeak NG in WebAssembly e una trentina di parole che coprano tutti i simboli di `src/ipa.js`, giudicate dall'autore; se i suoni non inglesi non reggono, sintesi a formanti (`klatt-syn`). Da decidere: licenza (eSpeak NG è GPL v3 e il repository non ha un file di licenza) ed eccezione alla regola "senza dipendenze", limitata a un modulo caricato al primo clic. L'IPA è calcolata parola per parola: pause e intonazione della frase sono da aggiungere.
 - **Compositore di frasi, candidato alla 2.0:** composizione guidata (tipo di frase, verbo, partecipanti, tempo, polarità, modificatori), non traduzione libera dall'inglese. Dopo il blocco 8. Da verificare: quanto `src/syntax/realize.js` sia riusabile e se il dizionario abbia la reggenza dei verbi. Le costruzioni nuove vanno scritte da subito come funzioni usabili con parole qualsiasi.
 - **Albero di famiglia:** più discendenti della stessa madre, a più livelli. Dopo il compositore.
-- **Regola per MAJOR:** quando cambia ciò che il programma fa per l'utente, o quando i vecchi codici non si possono più caricare (`TUT1` → `TUT2`).
+- **Regola per MAJOR:** quando cambia ciò che il programma fa per l'utente, o quando i vecchi codici non si possono più caricare (`TUT1` → `TUT2`). `CHANGELOG.md` oggi dice "only for a complete redesign": se la regola è approvata, va aggiornato.

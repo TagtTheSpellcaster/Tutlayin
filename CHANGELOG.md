@@ -4,6 +4,21 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.49.0
+- **Predicative possession** (`src/syntax/possession.js`): how a language says *I have a dog*. One strategy for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
+  - **have** (30 / 20 / 40): the transitive verb, the only strategy until now;
+  - **dative** (5 / 15 / 25): *to me exists a dog*;
+  - **locative** (5 / 15 / 15): *at me exists a dog*;
+  - **genitive** (0 / 20 / 5): *my dog exists*;
+  - **comitative** (25 / 20 / 15): *I exist with a dog*;
+  - **topic** (35 / 10 / 0): *I, a dog exists*, with the topic marker where the language has one.
+- All but the first use the verb *exist*; *have* is then not in the lexicon. The possessor and the thing possessed stand where the language puts the subject and the object of *have*; a topic comes first.
+- Sentences, connected texts and idioms follow the strategy. The sources of the sentences do not change: they still say `have:v`.
+- New topic *Saying “I have”* in the Grammar guide with a text for each strategy, new card among the tables, facts in the Description, new section in the exports. The topic marker has its gloss, TOP, in the guide.
+- Fix: a subject with a numeral (*five men are here*) left the verb in the singular where the noun was in the plural or in the dual.
+- Consequence for existing seeds: every other word and ending is unchanged. About 70% of the languages lose *have* and change the sentences that contained it; languages with verb agreement change the verb after a counted subject.
+- Tests: `possession.test.mjs`.
+
 ## 1.48.0
 - **Demonstratives** (`src/morphology/demonstratives.js`), drawn from the seed; a language has at most one dimension besides the distance from the speaker:
   - **one term** (5%): *that* is no longer in the lexicon, and the second of two things compared is *this there*;

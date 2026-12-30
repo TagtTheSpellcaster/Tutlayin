@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale.
 
@@ -8,11 +8,11 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 105 | – |
+| generata | 109 | – |
 | in parte | 11 | 7 facili, 4 medie |
-| assente | 79 | 28 facili, 47 medie, 4 difficili |
+| assente | 75 | 28 facili, 43 medie, 4 difficili |
 
-Tra le generate, 14 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB250, GB305, GB306. Qui manca la variazione, non la costruzione.
+Tra le generate, 13 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
 ## Come leggere la tabella
 
@@ -60,7 +60,8 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 2 | Accordo dei determinanti (fatto, 1.46.0) | GB171, 172, 185, 186, 198; posizione dell'articolo GB023 | Visibile in quasi ogni frase, un solo meccanismo. |
 | 3a | Pronomi (fatto, 1.47.0) | GB028, 031, 196; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. GB197 rimandata: la prima persona soggetto cade quasi sempre. |
 | 3b | Dimostrativi (fatto, 1.48.0) | GB035, 036, 037 | Come sopra. |
-| 4 | Possesso e copula | GB059, 252, 253, 254, 256; valore 0 per GB117 | Oggi ogni lingua dice "I have" e "X is Y" come l'inglese. |
+| 4a | Possesso predicativo (fatto, 1.49.0) | GB252, 253, 254, 256; valore 0 per GB250 | Fino alla 1.48.0 ogni lingua diceva "I have" come l'inglese. |
+| 4b | Copula e possesso inalienabile | GB059; valore 0 per GB117 | Oggi ogni lingua dice "X is Y" come l'inglese. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
 | 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
@@ -195,11 +196,11 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB198 | Can an adnominal numeral agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0: solo lingue flessive, *uno* o *uno* e *due*. |
 | GB203 | What is the order of the adnominal collective universal quantifier ('all') and the noun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile | *all* è nel lessico, ma nessuna regola lo colloca nel sintagma. |
 | GB204 | Do collective ('all') and distributive ('every') universal quantifiers differ in their forms or their syntactic positions? | in parte | 1 fisso | [vocabulary.json](../data/vocabulary.json) | facile | *all* e *every* sono sempre parole diverse nel lessico, mai usate nelle frasi. |
-| GB250 | Can predicative possession be expressed with a transitive 'habeo' verb? | generata | 1 fisso | [realize.js](../src/syntax/realize.js), [vocabulary.json](../data/vocabulary.json) | – | *have* transitivo, unica strategia possessiva. |
-| GB252 | Can predicative possession be expressed with an S-like possessum and a locative-coded possessor? | assente | 0 | [realize.js](../src/syntax/realize.js), [frame.js](../src/syntax/frame.js) | media | GB252, 253, 254 e 256: un solo modulo di strategie possessive. |
-| GB253 | Can predicative possession be expressed with an S-like possessum and a dative-coded possessor? | assente | 0 | [realize.js](../src/syntax/realize.js), [frame.js](../src/syntax/frame.js) | media | Vedi GB252. |
-| GB254 | Can predicative possession be expressed with an S-like possessum and a possessor that is coded like an adnominal possessor? | assente | 0 | [realize.js](../src/syntax/realize.js), [frame.js](../src/syntax/frame.js) | media | Vedi GB252. |
-| GB256 | Can predicative possession be expressed with an S-like possessor and a possessum that is coded like a comitative argument? | assente | 0 | [realize.js](../src/syntax/realize.js), [frame.js](../src/syntax/frame.js) | media | Vedi GB252. |
+| GB250 | Can predicative possession be expressed with a transitive 'habeo' verb? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0 una strategia per lingua. Quella a topic non ha una feature tra le 195. |
+| GB252 | Can predicative possession be expressed with an S-like possessum and a locative-coded possessor? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
+| GB253 | Can predicative possession be expressed with an S-like possessum and a dative-coded possessor? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
+| GB254 | Can predicative possession be expressed with an S-like possessum and a possessor that is coded like an adnominal possessor? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
+| GB256 | Can predicative possession be expressed with an S-like possessor and a possessum that is coded like a comitative argument? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
 | GB257 | Can polar interrogation be marked by intonation only? | assente | 0 | [realize.js](../src/syntax/realize.js), [local.js](../src/syntax/local.js) | facile | Nessuna marca segmentale: basta omettere la particella e spiegarlo. |
 | GB260 | Can polar interrogation be indicated by a special word order? | assente | 0 | [realize.js](../src/syntax/realize.js), [local.js](../src/syntax/local.js) | facile |  |
 | GB262 | Is there a clause-initial polar interrogative particle? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Sempre legata all'ordine VO. |

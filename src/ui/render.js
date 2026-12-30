@@ -18,6 +18,7 @@ import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable } from '../morphology/demonstratives.js';
+import { possessionExamples, tokenText } from '../syntax/realize.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -262,7 +263,7 @@ export function samplesHtml(lang) {
     const it = s.informationText, noteInfo = it ? `<div class="morph-note">Demonstratives: ${esc(it.demonstratives)} · reflexive: ${esc(it.reflexive)} · topic: ${esc(it.topic)} · focus: ${esc(it.focus)}</div>` : '';
     const st = s.subordinationText, noteSub = st ? `<div class="morph-note">Complement: ${esc(st.complement)} · adverbial: ${esc(st.adverbial)} · converb: ${esc(st.converb)} · reported speech: ${esc(st.reported)} · quotative: ${esc(st.quotative)}</div>` : '';
     const lt = s.localText, noteLocal = lt ? `<div class="morph-note">Prohibitive: ${esc(lt.prohibitive)} · question words: ${esc(lt.wh)} · evidentiality: ${esc(lt.evidentiality)} · tense sequence: ${esc(lt.tenseSequence)} · politeness: ${esc(lt.register)}</div>` : '';
-    return `<div class="sample-frame"><div class="morph-note">${note}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
+    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
 }
 
 import { historyStory } from '../history/story.js';
@@ -366,10 +367,17 @@ function demonstrativesHtml(lang) {
     return `<div class="card demonstratives"><h3>Demonstratives</h3>${lang.syntax.demonstrativesText.map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="table-scroll"><table class="names-table full-table"><thead><tr><th>Term</th>${cases.map(c => `<th>${esc(c ?? 'Form')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
+// Predicative possession (src/syntax/possession.js): how the language says "I have a dog".
+function possessionHtml(lang) {
+    const rows = possessionExamples(lang);
+    if (!rows.length) return '';
+    return `<div class="card having"><h3>Saying “I have”</h3><div class="morph-note">${esc(lang.syntax.possessionText)}</div><div class="table-scroll"><table class="names-table full-table"><thead><tr><th>English</th><th>Sentence</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.english)}</td><td>${esc(tokenText(r.tokens))}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${possessionHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

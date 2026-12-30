@@ -11,6 +11,7 @@ import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
+import { possessionExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -131,12 +132,15 @@ function pickAdjective(lang) {
     return e ?? null;
 }
 
-const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR' };
-const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more' };
+const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP' };
+const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for' };
 // a realised universal sentence, first alternative of every group, glossed word by word
 function sentenceExample(lang, re) {
     const s = lang.samples?.find(x => re.test(x.english));
-    if (!s) return null;
+    return s ? glossSentence(lang, s) : null;
+}
+// a realised sentence { english, tokens } with its glosses
+function glossSentence(lang, s) {
     const flat = t => t.kind === 'alts' ? t.options[0].flatMap(flat) : [t];
     const byId = new Map(lang.lexicon.map(e => [e.id, e]));
     const words = flat({ kind: 'alts', options: [s.tokens] }).map(t => {
@@ -148,7 +152,7 @@ function sentenceExample(lang, re) {
         const stem = p => ['stem', 'stem-alt'].includes(p.kind);
         if (code) { gloss = parts.map(p => stem(p) ? code : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? CODE_CALQUE[code] : calqueOf([p], e)).join('-'); }
         else if (!e && parts.length > 1) { gloss = parts.map(p => stem(p) ? t.lemma : glossOf(p, { pos: 'numeral' })).join('-'); calque = parts.map(p => stem(p) ? t.lemma : calqueOf([p], { lemma: t.lemma })).join('-'); }
-        else if (e?.pos === 'pronoun' && e.features?.person) { gloss = pronounGloss(e); calque = e.lemma; }
+        else if (e?.pos === 'pronoun' && e.features?.person) { gloss = parts.map(p => stem(p) ? pronounGloss(e) : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? e.lemma : calqueOf([p], e)).filter(Boolean).join('-'); }
         else if (e) { gloss = parts.map(p => glossOf(p, e)).join('-'); calque = calqueOf(parts, e); }
         else { gloss = t.gloss ?? t.id; calque = gloss; }
         return { form: t.form, seg: parts.map(p => p.text).join('-'), gloss, calque };
@@ -496,6 +500,9 @@ function syntaxTopics(lang) {
     };
     add('word-order', 'Word order', 'word-order', [/^I eat/, /^I give you/], [`Basic order: ${L.order}. ${syntaxProdrop(lang)}`]);
     add('noun-phrase', 'Noun phrase', 'noun-phrase', [/^The \[?good|^The (good|small|old)/, /^I give you/], [`Adjectives stand ${L.adjectivePosition} the noun; the language has ${L.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}; articles: ${L.articles}. ${L.determinersText.article}`.trim()]);
+    const own = add('having', 'Saying “I have”', `having.${L.possession}`, [], [L.possessionText]);
+    own.examples.push(...possessionExamples(lang).map(s => glossSentence(lang, s)));
+    if (own.examples.length) own.box = { lines: ['Word for word, in the order the language puts them.'], calque: own.examples[0].calque, note: NOTE };
     add('questions', 'Questions', 'questions', [/^Who are you/, /^Where is/, /^Do you understand/], [cap(lang.syntax.localText.wh) + '.']);
     add('prohibition', 'Prohibition', 'prohibition', [/^Do not/, /^I do not know/], [`Prohibition: ${L.localText.prohibitive}.`]);
     add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);

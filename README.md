@@ -148,6 +148,17 @@ A suffix whose second form would be confused with another suffix does not altern
 - The new words and endings are made after all the others, so they do not change them.
 - Limits: the percentages are estimates, not typological data; the endings of the inclusive are the same in every verb class; the suffix inside a dual pronoun or a feminine *you* does not follow vowel harmony; the feminine *you* is only in the tables and the guide, the sentences address a man; there is no gender in the first person; only agglutinative languages have dual possessives; *mine, ours* do not distinguish inclusive and exclusive.
 
+## Predicative possession
+`src/syntax/possession.js`. How the language says *I have a dog*: one strategy, drawn from the seed; there is no control to force it. Shares in per cent for isolating / agglutinative / fusional languages:
+- **have** (30 / 20 / 40): a transitive verb.
+- **dative** (5 / 15 / 25) *to me exists a dog*, **locative** (5 / 15 / 15) *at me exists a dog*: the possessor has the case, or the adposition *to* or *at*, and stands in the place of the subject.
+- **genitive** (0 / 20 / 5) *my dog exists*: one noun phrase, the subject.
+- **comitative** (25 / 20 / 15) *I exist with a dog*: the thing possessed has the instrumental, or *with*, and stands in the place of the object.
+- **topic** (35 / 10 / 0) *I, a dog exists*: the possessor comes first, in the base case, followed by the topic marker if the language has one.
+- The verb of all but the first is *exist*, never the copula. It agrees with the thing possessed; in the comitative, with the possessor. *Have* is then not in the lexicon; it is taken out at the end, so that no other word moves.
+- The sentences, the stories and the idioms are written with *have*; the realiser puts the clause of the language in its place (`possessiveClause`).
+- Limits: the shares by type are estimates (the mean over the genres was compared with chapter 117 of WALS); one strategy for each language, whatever is possessed; a definite thing possessed (*I have the purse*) is not natural with a verb of existence, but is not avoided; *me* and *you* take the adposition in languages with cases too; in SOV languages without agreement, cases or a topic marker, the topic strategy differs from *have* only in the verb; the genitive does not show the dual of the possessor.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 

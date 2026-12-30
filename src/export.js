@@ -14,7 +14,7 @@ import { pronounTable } from './morphology/pronouns.js';
 import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
-import { tokenText } from './syntax/realize.js';
+import { tokenText, possessionExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -67,6 +67,8 @@ function paradigmSections(lang) {
     const dem = demonstrativeTable(lang);
     if (dem.rows.length) out.push({ title: 'Demonstratives', blocks: [{ type: 'para', text: `${lang.syntax.demonstrativesText.join(' ')} The table gives the forms of a demonstrative that stands alone.` }, { type: 'table', head: ['Term', ...dem.cases.map(c => c ?? 'Form')], rows: dem.rows.map(r => [r.label, ...r.cells.map(c => `${plain(c.parts)}${c.tail ? ` ${c.tail}` : ''}`)]) }] });
     const pronouns = pronounTable(lang);
+    const having = possessionExamples(lang);
+    if (having.length) out.push({ title: 'Predicative possession', blocks: [{ type: 'para', text: lang.syntax.possessionText }, { type: 'table', head: ['English', 'Sentence'], rows: having.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
@@ -121,6 +123,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
+        ['Predicative possession', lang.syntax.possessionText],
         ...(lang.syntax.valencyText ? Object.entries(lang.syntax.valencyText).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]) : []),
         ...(lang.syntax.subordinationText ? [['Complement', lang.syntax.subordinationText.complement], ['Adverbial', lang.syntax.subordinationText.adverbial], ['Converb', lang.syntax.subordinationText.converb], ['Reported speech', lang.syntax.subordinationText.reported], ['Quotative', lang.syntax.subordinationText.quotative]] : []),
         ...(lang.syntax.localText ? [['Prohibitive', lang.syntax.localText.prohibitive], ['Question words', lang.syntax.localText.wh], ['Evidentiality', lang.syntax.localText.evidentiality], ['Tense sequence', lang.syntax.localText.tenseSequence], ['Politeness', lang.syntax.localText.register]] : []),

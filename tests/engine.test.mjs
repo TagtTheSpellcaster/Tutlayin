@@ -40,6 +40,7 @@ test('lexicon: unique non-empty forms, at most 600 + the derivation extra (40%),
     assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length);
     assert.ok(L.lexicon.every(e => e.form && e.form.length >= 1));
     const ids = new Set(L.lexicon.map(e => e.id));
+    if (L.syntax.possession !== 'have') { assert.ok(!ids.has('verb.have')); ids.add('verb.have'); }   // "have" is there only where possession is expressed with it (possession.js)
     for (const e of vocabulary.filter(e => e.tier === 'core' && !(e.pos === 'determiner' && ['the', 'a'].includes(e.lemma)))) assert.ok(ids.has(e.id), e.id);
 });
 

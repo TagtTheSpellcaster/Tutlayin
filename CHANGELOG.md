@@ -4,6 +4,16 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.51.0
+- **Inalienable possession** (`src/syntax/alienability.js`): in 45% of the isolating languages and 55% of the agglutinative ones *my hand* and *my mother* are not built like *my dog*. The seed decides; fusional languages make no distinction.
+  - **Which nouns**: kinship terms and body parts (60% of those languages), only kinship terms (25%), only body parts (15%). The lists are closed: *friend, name, soul, clan, blood* are alienable.
+  - **Isolating**: possessor and inalienable noun stand side by side, *I hand*, *man hand*; the others keep *my dog*, *dog of man*.
+  - **Agglutinative**: the possessor suffixes are only on inalienable nouns, *hand-my*, also when the possessor is a noun, *man hand-his*, which then has no genitive; the others take the word *my* or the genitive.
+- Where the alternatives of one sentence belong to different classes (*my [friend|mother]*) each alternative is a whole phrase. No sentence was added.
+- The *Possession* topic of the Grammar guide is now there for isolating languages too, with a text for each construction; new card *Saying “my”* among the tables, facts in the Description, new section *Possessors* in the exports.
+- Consequence for existing seeds: words and endings are unchanged. In the languages with the distinction the sentences, texts and idioms with a possessor change.
+- Tests: `alienability.test.mjs`.
+
 ## 1.50.0
 - **Copula** (`src/syntax/copula.js`): how a language says *you are my friend, I am hungry, the water is here*. One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
   - **always** (25 / 50 / 60): the verb *be* in every sentence, the only system until now;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
 import { resolveSpec } from '../src/spec.js';
+import { chooseAlienability } from '../src/syntax/alienability.js';
 import { choosePossession, availablePossession, possessiveClause, POSSESSION_SHARES, HAVE } from '../src/syntax/possession.js';
 import { buildIndex, possessionExamples, realize } from '../src/syntax/realize.js';
 import { buildGuide } from '../src/grammar/guide.js';
@@ -46,7 +47,7 @@ test('"have" is in the lexicon, the history and the irregular verbs only where i
 });
 
 test('agglutinative languages: marks, agreement and order of each strategy', () => {
-    const dative = find('dative', AGG), locative = find('locative', AGG), genitive = find('genitive', AGG), comitative = find('comitative', AGG), have = find('have', AGG);
+    const dative = find('dative', AGG), locative = find('locative', AGG), genitive = find('genitive', AGG, x => chooseAlienability(resolveSpec(x).spec) === 'none'), comitative = find('comitative', AGG), have = find('have', AGG);
     for (const [L, c, adp] of [[dative, 'dative', 'to'], [locative, 'locative', 'at']]) {
         assert.deepEqual(lemmas(L, example(L, 0)), [adp, 'me', 'exist', DOG]);           // where "have" has subject, verb and object
         assert.deepEqual(lemmas(L, example(L, 1)), ['man', 'exist', DOG]);

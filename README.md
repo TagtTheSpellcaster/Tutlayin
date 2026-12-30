@@ -170,13 +170,22 @@ A suffix whose second form would be confused with another suffix does not altern
 - The sentences, the stories and the idioms are written with *have*; the realiser puts the clause of the language in its place (`possessiveClause`).
 - Limits: the shares by type are estimates (the mean over the genres was compared with chapter 117 of WALS); one strategy for each language, whatever is possessed; a definite thing possessed (*I have the purse*) is not natural with a verb of existence, but is not avoided; *me* and *you* take the adposition in languages with cases too; in SOV languages without agreement, cases or a topic marker, the topic strategy differs from *have* only in the verb; the genitive does not show the dual of the possessor.
 
+## Inalienable possession
+`src/syntax/alienability.js`. Whether *my hand* and *my mother* are built like *my dog*; drawn from the seed, there is no control to force it.
+- **Share**: 45% of the isolating languages, 55% of the agglutinative ones, no fusional one.
+- **Which nouns** in those languages: kinship terms and body parts (60%), only kinship terms (25%), only body parts (15%). The lists are closed: the groups `kinship` and `body_parts` of the dictionary and a few more words (*mother-in-law, grandchild, eyebrow*…). *Friend, name, soul, clan, blood, ancestor* are alienable. Words added to those two groups by the user follow them.
+- **Isolating**: juxtaposition, *I hand* and *man hand*, against *my dog* and *dog of man*. The order is the usual one.
+- **Agglutinative**: the possessor suffix is only on inalienable nouns, *hand-my*. With a noun as possessor the suffix is that of the third person and the possessor stays in the base case, *man hand-his*. The others take the word *my*, or the genitive (or *of*).
+- Alternatives of different classes in one sentence (*my [friend|mother]*) become a whole phrase each (`mixedPossession` in `realize.js`).
+- Limits: the shares are estimates (the mean over the genres was compared with chapter 59 of WALS); two classes at most; no obligatory possessor (*a mother* is possible) and no possessive classifiers; in isolating languages without articles *I hand* can be ambiguous, above all where possession is expressed with a topic (*I, a hand exists*).
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 
 ## Phonology and morphology
 - Consonant clusters: separate sets for onsets and codas, plus a maximum cluster length (2 or 3). Nothing selected keeps the default of the consonant model.
 - Agglutinative and fusional languages have verbal morphology: tense (present / past / future), person and number agreement with the subject, imperative. Agglutinative verbs chain suffixes in the order stem – ability – negation – tense – agreement; negation and ability ("can") are suffixes there. Fusional verbs have one portmanteau ending per tense × person × number; negation and ability stay separate words and the imperative is the bare stem.
-- Possessors are suffixes on the noun (agglutinative languages only): stem – number – possessor – case.
+- Possessors are suffixes on the noun (agglutinative languages only; in about half of them only on inalienable nouns): stem – number – possessor – case.
 - Isolating languages do not mark tense: past, present and future are the same sentence, and words such as *yesterday* or the context tell them apart. Aspect and negation are separate words.
 - In fusional languages with genders *he, she, it* and their reflexives take the case endings of their gender, the other pronouns those of the first gender.
 - A personal-pronoun subject is dropped when the verb carries person and number (pro-drop). Isolating languages keep it.

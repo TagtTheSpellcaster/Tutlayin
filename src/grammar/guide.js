@@ -11,7 +11,8 @@ import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
-import { possessionExamples, copulaExamples } from '../syntax/realize.js';
+import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
+import { possessionExamples, copulaExamples, possessorExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -116,6 +117,8 @@ function pickNoun(lang) {
     }
     return NOUNS.map(l => entryOf(lang, l, 'noun')).find(Boolean) ?? null;
 }
+// The noun for an example with these features: one that takes possessor suffixes, where not every noun does (syntax/alienability.js).
+const nounFor = (lang, noun, f) => f.possessor ? suffixedNoun(noun, lang.lexicon, lang.syntax.alienability) ?? noun : noun;
 function pickVerb(lang) {
     const m = morphOf(lang);
     for (const lemma of Object.keys(VERBS)) {
@@ -179,11 +182,11 @@ function morphTypeTopic(lang, noun) {
     const plan = fus ? [{ number: 'singular' }, { number: 'plural' }, c2 ? { number: 'singular', case: c2 } : null, c2 ? { number: 'plural', case: c2 } : null, c2 ? { number: 'plural', case: c2, additive: true } : { number: 'plural', additive: true }].filter(Boolean) : [{ number: 'singular' }, spec.numbers.includes('plural') ? { number: 'plural' } : null, c2 ? { number: 'singular', case: c2 } : null, c2 && aff.possessive ? { number: 'singular', case: c2, possessor: '1.singular' } : null, c2 && aff.possessive ? { number: 'singular', case: c2, possessor: '1.singular', additive: true } : { number: 'singular', additive: true }].filter(Boolean);
     let last = null;
     for (const f of plan) {
-        const r = word(lang, noun, f);
-        t.examples.push(single(r, nounEnglish(noun.lemma, f)));
+        const n = nounFor(lang, noun, f), r = word(lang, n, f);
+        t.examples.push(single(r, nounEnglish(n.lemma, f)));
         last = r;
     }
-    t.local.push(spec.morphology === 'agglutinative' ? `${cap(lang.name)} is agglutinative: the endings of ${noun.lemma} are added one after the other.` : `${cap(lang.name)} is fusional: one ending carries gender, number and case together.`);
+    t.local.push(spec.morphology === 'agglutinative' ? `${cap(lang.name)} is agglutinative: the endings of ${nounFor(lang, noun, plan.at(-1)) === noun ? noun.lemma : 'a noun'} are added one after the other.` : `${cap(lang.name)} is fusional: one ending carries gender, number and case together.`);
     const parts = last.g.parts.filter(p => p.kind !== 'stem').map(p => p.kind === 'fused' ? 'gender + number + case in one ending' : p.kind).join(' + ');
     t.box = { lines: [`The longest form is built as stem${parts ? ` + ${parts}` : ''}.`], calque: last.calque, note: NOTE };
     return t;
@@ -227,7 +230,8 @@ function harmonyTopic(lang) {
     const last = (e, f) => word(lang, e, f).g.parts.at(-1).text;
     // the first ending that shows the alternation on two nouns whose other endings are regular
     for (const f of endings) {
-        const plain = nouns.slice(0, 40).filter(e => word(lang, e, f).g.parts.length === 2 && !word(lang, e, f).g.irregular);
+        const able = f.possessor && lang.syntax.alienability !== 'none' ? nouns.filter(e => isInalienable(e, lang.syntax.alienability)) : nouns;
+        const plain = able.slice(0, 40).filter(e => word(lang, e, f).g.parts.length === 2 && !word(lang, e, f).g.irregular);
         const pair = plain.slice(0, 8).map(a => [a, plain.find(e => affixForms(last(a, f), h).length > 1 && last(e, f) !== last(a, f) && affixForms(last(a, f), h).includes(last(e, f)))]).find(x => x[1]);
         if (!pair) continue;
         for (const e of pair) t.examples.push(single(word(lang, e, f), nounEnglish(e.lemma, f)));
@@ -280,21 +284,23 @@ function caseTopic(lang, noun) {
 }
 
 function possessionTopic(lang, noun) {
-    const { spec, model } = morphOf(lang), aff = lang.morphology.affixes;
-    if (spec.morphology === 'isolating' || !noun) return null;
-    if (!aff.possessive) {
-        const t = topic('possession', 'Possession', 'possession.word');
-        const ex = sentenceExample(lang, /^My /);
-        if (ex) t.examples.push(ex);
+    const { spec, model } = morphOf(lang), aff = lang.morphology.affixes, which = lang.syntax.alienability;
+    const t = topic('possession', 'Possession', which !== 'none' ? `possession.${aff.possessive ? 'split' : 'juxtaposed'}` : `possession.${aff.possessive ? 'suffix' : 'word'}`);
+    t.local.push(lang.syntax.alienabilityText);
+    const phrases = possessorExamples(lang).map(s => glossSentence(lang, s));
+    noun = noun && aff.possessive ? suffixedNoun(noun, lang.lexicon, which) : null;
+    if (!noun) {
+        t.examples.push(...phrases);
+        if (phrases.length) t.box = { lines: ['Word for word, in the order the language puts them.'], calque: phrases[0].calque, note: NOTE };
         return t;
     }
-    const t = topic('possession', 'Possession', 'possession.suffix');
     const c = model.cases.find(x => x === 'locative') ?? model.cases[1];
     const cells = personCells(spec, aff).filter(c => !c.includes('dual'));
     for (const cell of cells) { const f = { number: 'singular', possessor: cell }; const r = word(lang, noun, f); t.examples.push(single(r, nounEnglish(noun.lemma, f))); }
     let last;
     if (c) { const f = { number: 'singular', possessor: '1.singular', case: c }; last = word(lang, noun, f); t.examples.push(single(last, nounEnglish(noun.lemma, f))); }
-    t.local.push('Order of the endings: stem, number, possessor, case.');
+    t.examples.push(...phrases);
+    t.local.push(`Order of the endings: stem, number, possessor, case.${which === 'none' ? '' : ` The possessor suffixes are only on ${inalienableNouns(which)}.`}`);
     if (last) t.box = { lines: ['The possessor suffix stands inside the case ending.'], calque: last.calque, note: NOTE };
     return t;
 }
@@ -336,7 +342,8 @@ function additiveTopic(lang, noun) {
     const c = model.cases.find(x => x === 'locative') ?? model.cases[1];
     let last;
     for (const f of [{ number: 'singular', additive: true }, c ? { number: 'singular', case: c, additive: true } : null, c && aff.possessive ? { number: 'singular', case: c, possessor: '1.singular', additive: true } : null].filter(Boolean)) {
-        last = word(lang, noun, f); t.examples.push(single(last, nounEnglish(noun.lemma, f)));
+        const n = nounFor(lang, noun, f);
+        last = word(lang, n, f); t.examples.push(single(last, nounEnglish(n.lemma, f)));
     }
     t.local.push('The additive clitic follows every other ending of the word.');
     t.box = { lines: ['The clitic closes the word; nothing follows it.'], calque: last.calque, note: NOTE };

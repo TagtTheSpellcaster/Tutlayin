@@ -55,15 +55,16 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Dimostrativi (1.48.0, `src/morphology/demonstratives.js`): un termine 5%, due 50%, tre 30%, due + altezza 7%, due + visibilità 8%; mai più di una dimensione aggiuntiva. Terzo termine: metà delle volte vicino a chi ascolta, metà molto lontano. Altezza: *that* + *up/down*, *that* semplice per lo stesso livello. Visibilità: radice propria per ciò che non si vede. Da solo prende sempre il caso; dove i dimostrativi si accordano è neutro (maschile se manca il neutro) e l'aggettivo del predicato concorda. Lingue a un termine: niente *that* nel lessico, nei confronti *this* + *there*; *here* e *there* restano due. Decide il seed, senza selettore.
 - Possesso predicativo (1.49.0, `src/syntax/possession.js`): una strategia per lingua. Percentuali (isolanti / agglutinanti / flessive): *have* 30/20/40, dativo 5/15/25, locativo 5/15/15, genitivo 0/20/5, comitativo 25/20/15, topic 35/10/0. Verbo sempre *exist*, mai la copula; *have* esce dal lessico dove non si usa. Possessore al posto del soggetto e cosa posseduta al posto dell'oggetto; il topic sta sempre in testa. Frasi e testi si scrivono con *have*: la costruzione la mette `possessiveClause()`. Decide il seed, senza selettore.
 - Copula (1.50.0, `src/syntax/copula.js`): percentuali (isolanti / agglutinanti / flessive): sempre presente 25/50/60, solo con i nomi 35/0/0, assente al presente 0/50/40, sempre assente 40/0/0. Mai la copula con gli aggettivi e non con i nomi. Nelle ultime due i luoghi usano *exist* in ogni tempo (70%) o seguono i nomi (30%). Senza copula il pronome soggetto resta; la copula ricompare dove un suffisso ha bisogno di un verbo. *Be* esce dal lessico solo dove è sempre assente. Frasi e testi si scrivono con *be*. Decide il seed, senza selettore.
+- Possesso inalienabile (1.51.0, `src/syntax/alienability.js`): percentuali (isolanti / agglutinanti / flessive) 45/55/0. Parentela e corpo 60%, solo parentela 25%, solo corpo 15%; elenco chiuso (gruppi `kinship` e `body_parts` più poche parole), *friend, name, soul, clan, blood* alienabili. Isolanti: giustapposizione, "I hand", "man hand". Agglutinanti: suffisso solo sugli inalienabili, "hand-my" e "man hand-his" senza genitivo; gli altri con la parola *my* o il genitivo. La strategia genitivo di *have* segue la classe del nome. Alternative di classi diverse: una frase nominale intera per ciascuna. Decide il seed, senza selettore.
 
-## Stato: 1.50.0
-Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50).
+## Stato: 1.51.0
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50), possesso inalienabile (1.51).
 
-Controlli fatti sulla 1.50.0: suite completa (346 test); 95 lingue confrontate campo per campo con la 1.49.0, dove cambiano solo la presenza di *be* e le frasi e i testi con *be*; scheda e guida nel browser integrato, anche a 390 px.
+Controlli fatti sulla 1.51.0: suite completa (354 test); 152 lingue confrontate campo per campo con la 1.50.0, dove cambiano solo frasi, testi e modi di dire con un possessore, nelle lingue con la distinzione; scheda e guida nel browser integrato, anche a 390 px.
 
 Da verificare (autore):
 - Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
-- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`, i due `pronouns.*`, i sei `demonstratives.*`, i sei `having.*` e i quattro `copula.*`.
+- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`, i due `pronouns.*`, i sei `demonstratives.*`, i sei `having.*`, i quattro `copula.*`, `possession.split` e `possession.juxtaposed`.
 - Gli elenchi di parole maschili e femminili in `src/morphology/gender.js`.
 - Le percentuali dei determinanti e la soglia di 5 nomi per i campi semantici: sono stime.
 - La lunghezza dell'articolo suffisso: usa la forma intera di *the*, anche di due sillabe.
@@ -75,6 +76,9 @@ Da verificare (autore):
 - "I have the purse" e "The queen has the brood": posseduto definito, poco naturale con *exist*.
 - Le percentuali della copula per tipo morfologico: sono stime (la media sui generi è stata confrontata con WALS 120, *exist* con WALS 119).
 - "The heist is tonight": i predicati di tempo seguono i nomi, scelta fatta durante l'implementazione.
+- Le percentuali del possesso inalienabile e delle classi di nomi: sono stime (solo la media sui generi è stata confrontata con WALS 59).
+- L'elenco dei nomi inalienabili in `src/syntax/alienability.js`: *ancestor*, *descendant*, *kinswoman*, i parenti adottivi e affidatari e *co-wife* sono alienabili.
+- L'ambiguità di "I hand" nelle isolanti senza articoli, soprattutto con il topic come possessore ("I, hand exists").
 - I casi dubbi (⚠) di `docs/grambank.md`.
 
 ### Piano: GramBank
@@ -83,10 +87,8 @@ Da verificare (autore):
 1. Correzioni: fatto (1.45.1).
 2. Accordo dei determinanti e articolo posposto: fatto (1.46.0).
 3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
-4. Possesso predicativo (GB250, 252, 253, 254, 256): fatto (1.49.0). Copula (GB117): fatto (1.50.0). **Prossimo:** possesso inalienabile (GB059). Proposta, **non ancora approvata**:
-   - **1.51, possesso inalienabile** (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`. Da decidere: quale costruzione e percentuali.
-   - `nounPhrase()` in `src/syntax/realize.js` è già divisa in una funzione per passo (nessuna lingua cambiata, nessuna nuova versione). Il possesso inalienabile entra in `choosePossessor()` (possessivi) e `withGenitive()` (possessore nominale).
-5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
+4. Possesso predicativo (GB250, 252, 253, 254, 256): fatto (1.49.0). Copula (GB117): fatto (1.50.0). Possesso inalienabile (GB059): fatto (1.51.0).
+5. **Prossimo:** numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
 6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
 7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
 8. Frase complessa (GB118, 150, 151, 167, 330).

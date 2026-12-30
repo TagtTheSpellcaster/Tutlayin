@@ -14,7 +14,8 @@ import { pronounTable } from './morphology/pronouns.js';
 import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
-import { tokenText, possessionExamples, copulaExamples } from './syntax/realize.js';
+import { inalienableNouns } from './syntax/alienability.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -69,6 +70,8 @@ function paradigmSections(lang) {
     const pronouns = pronounTable(lang);
     const being = copulaExamples(lang);
     if (being.length) out.push({ title: 'Copula', blocks: [{ type: 'para', text: lang.syntax.copulaText }, { type: 'table', head: ['English', 'Sentence'], rows: being.map(r => [r.english, tokenText(r.tokens)]) }] });
+    const possessors = possessorExamples(lang);
+    if (possessors.length) out.push({ title: 'Possessors', blocks: [{ type: 'para', text: lang.syntax.alienabilityText }, { type: 'table', head: ['English', 'Phrase'], rows: possessors.map(r => [r.english, tokenText(r.tokens)]) }] });
     const having = possessionExamples(lang);
     if (having.length) out.push({ title: 'Predicative possession', blocks: [{ type: 'para', text: lang.syntax.possessionText }, { type: 'table', head: ['English', 'Sentence'], rows: having.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
@@ -87,7 +90,7 @@ function paradigmSections(lang) {
             if (affixes.local?.prohibitive || Object.keys(affixes.local?.evidential ?? {}).length) blocks.push({ type: 'para', text: `${affixes.local.prohibitive ? `Prohibitive suffix (replaces the negation in the imperative): ${affixes.local.prohibitive}. ` : ''}${Object.keys(affixes.local.evidential).length ? `Evidential suffixes (after the agreement): ${Object.entries(affixes.local.evidential).map(([k, a]) => `${k} ${a}`).join(' · ')}.` : ''}` });
             if (affixes.voice && Object.keys(affixes.voice).length) blocks.push({ type: 'para', text: `Voice suffixes (right after the stem): ${Object.entries(affixes.voice).map(([k, a]) => `${k} ${a}`).join(', ')}.` });
             blocks.push({ type: 'para', text: `Comparative suffix on adjectives: ${affixes.comparative} (stem – comparative – gender – number – case).` });
-            if (affixes.possessive) blocks.push({ type: 'para', text: `Possessor suffixes (between number and case): ${Object.entries(affixes.possessive).map(([cell, a]) => `${cellLabel(cell)} ${a}`).join(', ')}.` });
+            if (affixes.possessive) blocks.push({ type: 'para', text: `Possessor suffixes (between number and case${lang.syntax.alienability === 'none' ? '' : `; only on ${inalienableNouns(lang.syntax.alienability)}`}): ${Object.entries(affixes.possessive).map(([cell, a]) => `${cellLabel(cell)} ${a}`).join(', ')}.` });
         } else blocks.push({ type: 'para', text: 'Fusional verbs: one portmanteau ending per tense, person and number. Negation, ability, aspect and the optative are separate words; the imperative is the bare stem.' });
         out.push({ title: 'Verbs', blocks });
     }
@@ -126,6 +129,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
         ['Copula', lang.syntax.copulaText],
+        ['Possessors', lang.syntax.alienabilityText],
         ['Predicative possession', lang.syntax.possessionText],
         ...(lang.syntax.valencyText ? Object.entries(lang.syntax.valencyText).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]) : []),
         ...(lang.syntax.subordinationText ? [['Complement', lang.syntax.subordinationText.complement], ['Adverbial', lang.syntax.subordinationText.adverbial], ['Converb', lang.syntax.subordinationText.converb], ['Reported speech', lang.syntax.subordinationText.reported], ['Quotative', lang.syntax.subordinationText.quotative]] : []),

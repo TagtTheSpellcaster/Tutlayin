@@ -10,6 +10,7 @@ import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
 import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
 import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE } from './possession.js';
 import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
+import { chooseAlienability, isInalienable, pronounFor } from './alienability.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -71,7 +72,7 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -99,13 +100,28 @@ function chooseDeterminer(np, ctx) {
     return { entry: article, kind: np.det, place: np.det === 'definite' ? ctx.morph.affixes.determiners?.article ?? 'before' : 'before' };
 }
 
-// "My", "your"...: { cell } where the language has a possessor suffix on the noun (agglutinative languages), otherwise { word }.
+// Person and number of a possessor that is a noun phrase, for the suffix on the thing possessed.
+function ownerCell(np, owner) {
+    const { person, number } = owner.head?.features ?? {};
+    return cellOf(np.and ? 3 : person, np.and ? 'plural' : person ? number : owner.number);
+}
+
+// The possessor, "my" or a noun phrase: { cell } where it is a suffix on the noun (agglutinative languages), { word } where it is a word,
+// { owner } for a noun phrase that nothing joins to the noun. A noun phrase with a genitive or with "of" is left to withGenitive().
+// The heads are all alienable or all inalienable (alienability.js): nounPhrase() has seen to it.
 function choosePossessor(np, heads, ctx) {
-    if (!np.poss) return {};
+    const distinct = ctx.alienability !== 'none', close = distinct && isInalienable(heads[0], ctx.alienability), suffixes = ctx.morph.affixes.possessive;
+    if (!np.poss) {
+        if (!np.gen || !close) return {};
+        const owner = nounPhrase(np.gen, { case: ctx.model.baseCase }, ctx);
+        return { owner: owner.tokens, ...(suffixes ? { cell: ownerCell(np.gen, owner) } : {}) };
+    }
     const entry = ctx.need(np.ourInclusive && ctx.index.byId.has(PRONOUN_IDS.ourInclusive) ? PRONOUN_IDS.ourInclusive : np.poss);
     const { person, number } = entry.features;
     if (entry.lemma === 'our') ctx.used.we ??= number;
-    return ctx.morph.affixes.possessive && person && heads.every(h => h.pos === 'noun') ? { cell: cellOf(person, number) } : { word: ctx.word(entry) };
+    if (suffixes && person && heads.every(h => h.pos === 'noun') && (close || !distinct)) return { cell: cellOf(person, number) };
+    const pronoun = close && !suffixes ? ctx.index.byId.get(pronounFor(entry)) : null;         // "I hand"
+    return { word: ctx.word(pronoun ?? entry) };
 }
 
 // The numerals of a counted noun that the language has; the others are reported.
@@ -206,8 +222,9 @@ function placeDeterminer(phrases, { determiner, determiners }) {
 
 // genitive: "the dog of the man" / "the man's dog": the possessor before the head in head-final languages, after it otherwise;
 // a case ending where the language has a genitive, otherwise the adposition "of"
-function withGenitive(tokens, gen, ctx, adpPos) {
-    const g = prepositionalPhrase({ adp: 'of:adposition', case: 'genitive', np: gen }, ctx, adpPos).tokens;
+// (nothing with an inalienable noun: `owner` is then the possessor)
+function withGenitive(tokens, gen, owner, ctx, adpPos) {
+    const g = owner ?? prepositionalPhrase({ adp: 'of:adposition', case: 'genitive', np: gen }, ctx, adpPos).tokens;
     return adpPos === 'after' ? [...g, ...tokens] : [...tokens, ...g];
 }
 
@@ -217,14 +234,25 @@ function withRelative(tokens, rel, number, ctx, adpPos) {
     return adpPos === 'after' ? [...inner, relativiser, ...tokens] : [...tokens, relativiser, ...inner];
 }
 
+// "My [friend|mother]" where the two nouns do not have the same construction: a whole phrase for each alternative.
+function mixedPossession(np, role, ctx) {
+    if (ctx.alienability === 'none' || !(np.poss || np.gen) || asList(np.head).length < 2) return null;
+    const known = asList(np.head).map(ref => ctx.index.resolve(ref)).filter(Boolean), close = known.filter(h => isInalienable(h, ctx.alienability)).length;
+    if (!close || close === known.length) return null;
+    const heads = ctx.alternatives(np.head), phrases = heads.map(h => nounPhrase({ ...np, head: h.id }, role, ctx));
+    return { tokens: [{ kind: 'alts', options: phrases.map(p => p.tokens) }], head: null, heads, number: phrases[0].number };
+}
+
 // Realises a noun phrase, or an adjective as predicate. role: { case, agree: { gender, genders, number } }
 // The order of the steps matters: the first word that is missing is the one reported.
 function nounPhrase(np, role, ctx) {
     np = whichDemonstrative(np, ctx);
+    const mixed = np.and ? null : mixedPossession(np, role, ctx);
+    if (mixed) return mixed;
     const p = analysePhrase(np, role, ctx), { heads } = p, adpPos = adpositionPosition(ctx.spec.order);
     const { before, core, after } = placeDeterminer(heads.map(h => headPhrase(h, p, ctx)), p);
     let tokens = core;
-    if (np.gen) tokens = withGenitive(tokens, np.gen, ctx, adpPos);
+    if (np.gen) tokens = withGenitive(tokens, np.gen, p.possessor.owner, ctx, adpPos);
     if (np.rel) tokens = withRelative(tokens, np.rel, p.number, ctx, adpPos);
     tokens = [...before, ...(p.possessor.word ? [p.possessor.word] : []), ...tokens, ...after];
     // coordination: "A and B"
@@ -524,10 +552,23 @@ export function realize(template, lang) {
     }
 }
 
+// What realize() needs of a finished language.
+function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability };
+}
+
+// "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.
+export function possessorExamples(lang) {
+    const own = parts(lang), man = { head: 'man:noun', det: 'definite' };
+    return ['mother', 'hand', 'dog'].flatMap(n => [
+        { en: `my ${n}`, initial: [{ head: `${n}:noun`, poss: 'my:determiner' }] },
+        { en: `the ${n} of the man`, initial: [{ head: `${n}:noun`, det: 'definite', gen: man }] }
+    ]).map((t, i) => realize({ id: `possessor${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.
 export function possessionExamples(lang) {
-    const { spec, morphology: { model, affixes }, syntax: s, lexicon, numerals } = lang;
-    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula };
+    const own = parts(lang);
     const I = { head: 'pronoun.first_person_singular' }, man = { head: 'man:noun', det: 'definite' }, dog = { head: 'dog:noun', det: 'indefinite' }, V = { head: 'have:verb' };
     return [{ en: 'I have a dog.', S: I, V, O: dog }, { en: 'The man has a dog.', S: man, V, O: dog }, { en: 'The man does not have a dog.', S: man, V: { ...V, neg: true }, O: dog }]
         .map((t, i) => realize({ id: `having${i + 1}`, ...t }, own)).filter(r => !r.skipped);
@@ -535,12 +576,11 @@ export function possessionExamples(lang) {
 
 // "You are my friend" and the like, for the guide and the tables; with the past where the language marks it.
 export function copulaExamples(lang) {
-    const { spec, morphology: { model, affixes }, syntax: s, lexicon, numerals } = lang;
-    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula };
+    const own = parts(lang);
     const I = { head: 'pronoun.first_person_singular' }, you = { head: 'pronoun.second_person_singular' }, V = { head: 'be:verb' };
     const friend = { head: 'friend:noun', poss: 'my:determiner' }, hungry = { head: 'hungry:adjective' }, dog = { head: 'dog:noun', det: 'definite' };
     return [{ en: 'You are my friend.', S: you, V, O: friend }, { en: 'You are not my friend.', S: you, V: { ...V, neg: true }, O: friend }, { en: 'I am hungry.', S: I, V, O: hungry },
-        ...(affixes.verb ? [{ en: 'I was hungry.', S: I, V, O: hungry, tense: 'past' }] : []), { en: 'The dog is here.', S: dog, V, O: { head: 'here:adverb' } }]
+        ...(own.affixes.verb ? [{ en: 'I was hungry.', S: I, V, O: hungry, tense: 'past' }] : []), { en: 'The dog is here.', S: dog, V, O: { head: 'here:adverb' } }]
         .map((t, i) => realize({ id: `copula${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 

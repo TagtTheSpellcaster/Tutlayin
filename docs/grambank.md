@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale. Identificativi e domande: © autori di GramBank (Skirgård et al. 2023, [doi:10.1126/sciadv.adg6175](https://doi.org/10.1126/sciadv.adg6175)), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); stato, note e analisi sono aggiunte di Tutlayin.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 109 | – |
+| generata | 110 | – |
 | in parte | 11 | 7 facili, 4 medie |
-| assente | 75 | 28 facili, 43 medie, 4 difficili |
+| assente | 74 | 28 facili, 42 medie, 4 difficili |
 
 Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -62,7 +62,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 3b | Dimostrativi (fatto, 1.48.0) | GB035, 036, 037 | Come sopra. |
 | 4a | Possesso predicativo (fatto, 1.49.0) | GB252, 253, 254, 256; valore 0 per GB250 | Fino alla 1.48.0 ogni lingua diceva "I have" come l'inglese. |
 | 4b | Copula (fatto, 1.50.0) | valore 0 per GB117 | Fino alla 1.49.0 ogni lingua diceva "X is Y" come l'inglese. |
-| 4c | Possesso inalienabile | GB059 | Il dizionario ha già i domini `body` e `family`. |
+| 4c | Possesso inalienabile (fatto, 1.51.0) | valore 0 per GB059 | Fino alla 1.50.0 ogni nome aveva la stessa costruzione. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
 | 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
@@ -105,7 +105,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB054 | Is there a gender/noun class system where plant status is a factor in class assignment? | generata | 0/1 | [gender.js](../src/morphology/gender.js) | – | Dalla 1.45.1: il campo `plants` appartiene a un genere in circa il 15% dei sistemi semantici. |
 | GB057 | Are there numeral classifiers? | generata | 0/1 | [choose.js](../src/numerals/choose.js), [system.js](../src/numerals/system.js) | – |  |
 | GB058 | Are there possessive classifiers? | assente | 0 | [realize.js](../src/syntax/realize.js), [system.js](../src/numerals/system.js) | media | Riutilizzabile l'impianto dei classificatori numerali. |
-| GB059 | Is the adnominal possessive construction different for alienable and inalienable nouns? | assente | 0 | [realize.js](../src/syntax/realize.js), [affixes.js](../src/morphology/affixes.js) | media | Il dizionario ha già i domini `body` e `family`. |
+| GB059 | Is the adnominal possessive construction different for alienable and inalienable nouns? | generata | 0/1 | [alienability.js](../src/syntax/alienability.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.51.0. Isolanti e agglutinanti; mai nelle flessive. |
 | GB065 | What is the pragmatically unmarked order of adnominal possessor noun and possessed noun? | generata | 1/2 | [realize.js](../src/syntax/realize.js) | – | ⚠ Il possessore nominale segue l'ordine VO/OV, ma *my, your…* precedono sempre: nelle lingue VO non agglutinanti il valore corretto potrebbe essere 3. |
 | GB068 | Do core adjectives (defined semantically as property concepts such as value, shape, age, dimension) act like verbs in predicative position? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | media | ⚠ Dalla 1.50.0 l'aggettivo predicativo può stare senza copula, in alcune isolanti a differenza del nome, ma non prende morfologia verbale. |
 | GB069 | Do core adjectives (defined semantically as property concepts; value, shape, age, dimension) used attributively require the same morphological treatment as verbs? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | Dipende da GB068. |
@@ -265,7 +265,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB430 | Can adnominal possession be marked by a prefix on the possessor? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | facile | I casi sono solo suffissi. |
 | GB431 | Can adnominal possession be marked by a prefix on the possessed noun? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | facile | I possessivi sono solo suffissi. |
 | GB432 | Can adnominal possession be marked by a suffix on the possessor? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [realize.js](../src/syntax/realize.js) | – | Genitivo. |
-| GB433 | Can adnominal possession be marked by a suffix on the possessed noun? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – | Solo possessore pronominale, solo agglutinanti. |
+| GB433 | Can adnominal possession be marked by a suffix on the possessed noun? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – | Solo agglutinanti. Dalla 1.51.0 anche con possessore nominale, nelle lingue con nomi inalienabili. |
 | GB519 | Can mood be marked by a non-inflecting word ("auxiliary particle")? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Particella ottativa *may*. |
 | GB520 | Can aspect be marked by a non-inflecting word ("auxiliary particle")? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Progressivo e perfetto. |
 | GB521 | Can tense be marked by a non-inflecting word ("auxiliary particle")? | assente | 0 | [realize.js](../src/syntax/realize.js), [vocabulary.json](../data/vocabulary.json) | facile | Nelle isolanti il tempo non è marcato e resta al contesto. |

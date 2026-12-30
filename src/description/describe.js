@@ -144,7 +144,7 @@ function grammarSection(lang, id, r) {
     const syn = [];
     if (sb) syn.push(`Subordination — complement clauses: ${sb.complement}; adverbial clauses: ${sb.adverbial}; ${T('Converb', 'converbs')}: ${sb.converb}. ${T('Reported speech')}: ${sb.reported}; quotation: ${sb.quotative}.`);
     if (loc) syn.push(`Questions: ${loc.wh} (${T('Wh-movement', 'wh-words')}). ${cap(loc.tenseSequence)}.`);
-    syn.push(syntax.copulaText, syntax.possessionText);
+    syn.push(syntax.copulaText, syntax.possessionText, syntax.alienabilityText);
     if (inf) syn.push(`${syntax.demonstrativesText.join(' ')} Demonstratives stand ${syntax.information.demonstrative.position} the noun and replace the article. Reflexives: ${inf.reflexive}. Topic: ${inf.topic}. Focus: ${inf.focus}.`);
     return { id, title: 'Grammar', paragraphs: [intro], subsections: [{ title: 'Nouns', paragraphs: nouns }, { title: 'Verbs', paragraphs: verbs }, { title: 'Syntax', paragraphs: syn }] };
 }

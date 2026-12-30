@@ -1,12 +1,15 @@
 // Pure engine: generateLanguage(input, vocabulary, templates) -> everything the UI needs.
 // No DOM, no globals, no I/O. Same input + same seed => identical output.
 import { VERSION } from './version.js';
-import { normalizeInput } from './code.js';
+import { normalizeInput, vocabularyPrint } from './code.js';
 import { resolveSpec } from './spec.js';
 import { selectEntries, assignForms } from './lexicon/select.js';
 import { describePhonology, createWordFactory } from './phonology/words.js';
 import { buildMorphologyModel, generateAffixes } from './morphology/affixes.js';
 import { assignClasses, buildSuppletion } from './morphology/classes.js';
+import { assignGenders } from './morphology/gender.js';
+import { breakPlurals, describeRoots } from './morphology/rootpattern.js';
+import { chooseHarmony, describeHarmony } from './morphology/harmony.js';
 import { buildNumerals } from './numerals/system.js';
 import { resolveCalendar, calendarLemmas } from './calendar/plan.js';
 import { deriveDaughter } from './history/changes.js';
@@ -19,7 +22,7 @@ function sisterLoanContrast(spec, loans, sisterForms, motherLexicon, mateIds = n
     const donor = id => loans.donors.find(d => d.id === id)?.name ?? id;
     return loans.items.filter(x => !mateIds.has(x.id) && sisterForms.has(x.id) && sisterForms.get(x.id) !== x.form && mother.has(x.id))
         .map(x => [r(), x]).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, x]) => ({ id: x.id, lemma: x.lemma, mother: mother.get(x.id), sister: sisterForms.get(x.id), daughter: x.form, source: x.source, donor: donor(x.donor), years: x.years, replaced: x.replaced }))
-        .sort((a, b) => a.lemma.localeCompare(b.lemma));
+        .sort((a, b) => a.lemma.localeCompare(b.lemma, 'en'));
 }
 import { chooseStories, realizeStories } from './discourse/texts.js';
 import { chooseIdioms, realizeIdioms } from './semantics/idioms.js';
@@ -38,7 +41,7 @@ import { stressSystemFor } from './ipa.js';
 function usedLetters(lexicon, spec, phonology) {
     const vowelLetters = new Set([...phonology.vowels, ...phonology.extraVowels, ...'aeiouyøæ']);
     const seen = new Set(lexicon.flatMap(e => [...e.form.replace(/ /g, '')]));
-    const sorted = list => [...list].sort((a, b) => a.localeCompare(b));
+    const sorted = list => [...list].sort((a, b) => a.localeCompare(b, 'en'));
     return { vowels: sorted([...seen].filter(c => vowelLetters.has(c))), consonants: sorted([...seen].filter(c => !vowelLetters.has(c))) };
 }
 
@@ -99,11 +102,13 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         // the first language's own loans are needed: the sister borrows some of the same words from the same donors
         const first = deriveDaughter(spec, motherCore, derivationAffixes, numerals, 'daughter');
         const firstFixed = [...Object.values(first.numerals.roots), ...Object.values(first.numerals.words), ...(first.numerals.classifiers ?? []).map(c => c.form), ...Object.values(first.derivationAffixes).map(a => a.form)];
-        mate = applyLoans(spec, first.lexicon, first.history, first.later, firstFixed).loans;
+        mate = applyLoans(spec, first.lexicon, first.history, first.later, firstFixed, first.phonotactics).loans;
     }
-    const borrowed = applyLoans(spec, daughter.lexicon, daughter.history, daughter.later, numeralFixed, mate);
+    const borrowed = applyLoans(spec, daughter.lexicon, daughter.history, daughter.later, numeralFixed, daughter.phonotactics, mate);
     const sem = reattach(borrowed.lexicon, motherLexicon, semanticPlan, colex.applied);
-    const lexicon = sem.lexicon, derivationStats = mother.stats;
+    const gendered = assignGenders(sem.lexicon, motherLexicon, spec);
+    const plurals = breakPlurals(gendered.lexicon, spec, daughter.convertWord, numeralFixed);
+    const lexicon = plurals.lexicon, derivationStats = mother.stats;
     const loanById = new Map(borrowed.loans.items.map(x => [x.id, x]));
     const history = { ...daughter.history, sister: { ...daughter.history.sister, examples: daughter.sisterExamples(14, new Set(borrowed.loans.items.map(x => x.id))), loanContrast: sisterLoanContrast(spec, borrowed.loans, daughter.sisterForms, motherLexicon, new Set((mate?.items ?? []).map(x => x.id))) }, loans: borrowed.loans, lexicon: daughter.history.lexicon.map(w => { const x = loanById.has(w.id) ? { ...w, daughter: loanById.get(w.id).form, loan: loanById.get(w.id) } : w; return x; }).concat(colex.applied.map(p => { const w = daughter.history.lexicon.find(h => h.id === p.original), x = loanById.has(p.original) ? { ...w, daughter: loanById.get(p.original).form } : w; const B = motherLexicon.find(e => e.id === p.extended); return { ...x, id: B.id, lemma: B.lemma, shift: { from: p.original, kind: p.kind } }; })) };
     // Inflectional affixes must not collide with any root form or derivational affix; they undergo the same changes.
@@ -111,9 +116,12 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const converted = daughter.convertAffixes(protoAffixes, lexicon.map(e => e.form));   // loans entered after the history was built
     // Inflection classes follow the mother's stems; irregular forms come from running the sound changes over whole words (inflect.js).
     const affixes = { ...converted, classMap: assignClasses(lexicon, converted.classOverlays, spec), suppletion: buildSuppletion(lexicon, spec, !!converted.verb) };
-    Object.defineProperty(affixes, 'history', { value: { proto: protoAffixes, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
+    Object.defineProperty(affixes, 'history', { value: { proto: protoAffixes, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
+    // vowel harmony of the suffixes, a trait of the language of today
+    const harmony = chooseHarmony(spec, converted, lexicon.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form));
+    Object.defineProperty(affixes, 'harmony', { value: harmony, enumerable: false });
     Object.freeze(affixes);
-    const lang = { spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local };
+    const lang = { spec: daughter.spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local };
     const calendar = buildCalendar(calendarPlan, lang);
     const generated = generateSamples(templates, lang);
     const { samples } = generated;
@@ -123,12 +131,13 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const skipped = generated.skipped.filter(x => !notApplicable.includes(x));
     return Object.freeze({
         version: VERSION,
+        vocabularyPrint: vocabularyPrint(vocabulary),
         input: Object.freeze(normalizeInput({ ...input, seed: spec.seed })),
         name: branch === 'sister' ? sisterName(spec) : languageName(spec),
         family: Object.freeze({ branch, name: branch === 'sister' ? sisterName(spec) : languageName(spec), sister: branch === 'sister' ? languageName(spec) : sisterName(spec), proto: `Proto-${languageName(spec).replace(/^./, c => c.toUpperCase())}` }),
         genre: spec.genre ? { id: spec.genre, label: GENRES[spec.genre].label, summary: GENRES[spec.genre].summary } : null,
-        spec, notes, phonology: Object.freeze({ ...phonology, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
-        morphology: { model, affixes },
+        spec: daughter.spec, notes, phonology: Object.freeze({ ...phonology, today: daughter.phonotactics.today, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
+        morphology: { model, affixes, gender: gendered.info, harmony, harmonyText: describeHarmony(harmony), roots: plurals.info, rootsText: describeRoots(plurals.info) },
         syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, information: Object.freeze({ ...info }), informationText: describeInformation(info), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local) },
         numerals: daughter.numerals, calendar, history, texts: realizeStories(lang, storyPick.ids, storyPick.planned), semantics: { ...sem.semantics, idioms: realizeIdioms(lang, idiomPick.ids) }, derivation: { affixes: daughter.derivationAffixes, stats: derivationStats, phonology: derivationPhon }, lexicon, samples, skippedSamples: skipped, notApplicableSamples: notApplicable
     });

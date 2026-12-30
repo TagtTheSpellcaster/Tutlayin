@@ -2,6 +2,7 @@
 // can be saved in a text file and recreated later. Format:  TUT1.<version>.<branch>.<payload>.<check>
 //   branch  D = the first daughter, S = its sister (generated from the same mother)
 //   payload base64url of a compact JSON object {key: value} (empty options are left out)
+//           plus, under the key "voc", the fingerprint of the vocabulary the language was made with (since 1.41.1)
 //   check   six hex digits over the other parts: a mistyped or truncated code is detected, not silently turned into another language
 // Pure functions, no DOM.
 import { VERSION } from './version.js';
@@ -18,6 +19,14 @@ function check(text) {
     return h.toString(16).padStart(8, '0').slice(0, 6);
 }
 
+// Fingerprint of a vocabulary (order included, since the order takes part in the choice of the words). The language depends on the dictionary
+// as much as on the options, and the dictionary can be edited in the vocabulary manager.
+const prints = new WeakMap();
+export function vocabularyPrint(vocabulary) {
+    if (!prints.has(vocabulary)) prints.set(vocabulary, check(JSON.stringify(vocabulary)));
+    return prints.get(vocabulary);
+}
+
 // Keeps only what the generator reads, drops empty values.
 export function normalizeInput(input = {}) {
     const out = {};
@@ -31,13 +40,14 @@ export function normalizeInput(input = {}) {
     return out;
 }
 
-export function encodeLanguageCode(input, branch = 'daughter', version = VERSION) {
-    const body = `${PREFIX}.${version}.${branch === 'sister' ? 'S' : 'D'}.${b64(JSON.stringify(normalizeInput(input)))}`;
+export function encodeLanguageCode(input, branch = 'daughter', version = VERSION, vocabulary = '') {
+    const body = `${PREFIX}.${version}.${branch === 'sister' ? 'S' : 'D'}.${b64(JSON.stringify({ ...normalizeInput(input), ...(vocabulary ? { voc: vocabulary } : {}) }))}`;
     return `${body}.${check(body)}`;
 }
 
-// -> { ok, error?, input, branch, version, versionMatch, warning? }
-export function decodeLanguageCode(text, current = VERSION) {
+// currentVocabulary: fingerprint of the vocabulary in use; a different one gives a warning (codes made before 1.41.1 carry none).
+// -> { ok, error?, input, branch, version, versionMatch, vocabularyMatch, warning? }
+export function decodeLanguageCode(text, current = VERSION, currentVocabulary = '') {
     const fail = error => ({ ok: false, error });
     const raw = String(text ?? '').replace(/\s+/g, '');
     if (!raw) return fail('The code is empty.');
@@ -54,8 +64,13 @@ export function decodeLanguageCode(text, current = VERSION) {
     const input = normalizeInput(data);
     if (!input.seed) return fail('The code contains no seed.');
     const versionMatch = version === current;
+    const vocabularyMatch = !data.voc || !currentVocabulary || data.voc === currentVocabulary;
+    const warnings = [];
+    if (!versionMatch) warnings.push(`This code was made with version ${version}; this program is version ${current}. The language may differ from the original.`);
+    // another version normally has another dictionary: there the first warning is enough
+    else if (!vocabularyMatch) warnings.push('This code was made with a different vocabulary (words edited in the vocabulary manager, here or there). The language may differ from the original.');
     return {
-        ok: true, input, branch: branchCode === 'S' ? 'sister' : 'daughter', version, versionMatch,
-        ...(versionMatch ? {} : { warning: `This code was made with version ${version}; this program is version ${current}. The language may differ from the original.` })
+        ok: true, input, branch: branchCode === 'S' ? 'sister' : 'daughter', version, versionMatch, vocabularyMatch,
+        ...(warnings.length ? { warning: warnings.join(' ') } : {})
     };
 }

@@ -2,6 +2,7 @@
 import { norm } from '../core/text.js';
 import { hash } from '../core/rng.js';
 import { createWordFactory } from '../phonology/words.js';
+import { hasRoots, createRootFactory } from '../morphology/rootpattern.js';
 import { numeralBeyondSystem } from '../numerals/system.js';
 
 const GROUP_OF = {
@@ -129,7 +130,11 @@ export const isShort = e => SHORT_POS.has(e.pos) || SHORT_LEMMAS.has(norm(e.lemm
 export function assignForms(entries, spec) {
     const make = createWordFactory(spec);
     const seen = new Set();
+    // root-and-pattern languages: verbs, adjectives and most nouns are a pattern applied to a root
+    const rooted = hasRoots(spec) ? createRootFactory(spec, seen) : null;
     return entries.map(e => {
+        const word = rooted && !isShort(e) ? rooted(e) : null;
+        if (word) return { ...e, ...word };
         let form = make({ short: isShort(e) });
         for (let i = 0; seen.has(form) && i < 50; i++) form = make({ short: isShort(e) });
         seen.add(form);

@@ -89,17 +89,20 @@ export function generateNames(lang, { kind = 'person', count = 12, salt = 0, sch
     const custom = kind === 'person' && scheme !== 'genre' ? scheme : null;
     const base = `${seedKey}|names|${kind}|${custom ? `${custom}|` : ''}${salt}`;
     const r = rng(`${base}|choice`);
-    const sounds = (mean, tag) => createWordFactory({
+    // invented names are as old as the mother language: they go through its sound changes like every other word
+    const change = (lang.morphology?.affixes ?? lang.affixes)?.history?.convert ?? (w => w);
+    const aged = make => () => change(make());
+    const sounds = (mean, tag) => aged(createWordFactory({
         consonants: spec.consonants, vowels: spec.vowels, mean: Math.max(1, Math.min(4, mean)), seed: `${base}|${tag}`,
         onsetClusters: spec.onsetClusters, codaClusters: spec.codaClusters, maxCluster: spec.maxCluster, soundBias: spec.soundBias,
         extraVowels: spec.extraVowels, extraConsonants: spec.extraConsonants
-    });
+    }));
     // words that belong to the language's naming custom (markers, day names, clan lists) do not change with the salt
-    const fixedSounds = (mean, tag) => createWordFactory({
+    const fixedSounds = (mean, tag) => aged(createWordFactory({
         consonants: spec.consonants, vowels: spec.vowels, mean: Math.max(1, Math.min(4, mean)), seed: `${seedKey}|names|fixed|${tag}`,
         onsetClusters: spec.onsetClusters, codaClusters: spec.codaClusters, maxCluster: spec.maxCluster, soundBias: spec.soundBias,
         extraVowels: spec.extraVowels, extraConsonants: spec.extraConsonants
-    });
+    }));
     // names are shorter than ordinary words: one to three syllables, never the long profile
     const given = sounds(P.style.mean <= 1.8 ? 1.4 : 2.0, 'given'), family = sounds(2.0, 'family');
     const wordPart = (e, role) => ({ text: cap(e.form), role, meaning: e.lemma });

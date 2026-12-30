@@ -93,7 +93,7 @@ function attemptGraphics(ctx, attempt) {
     const baseSet = new Map();      // letter -> [base letter, diacritics]
     for (const l of [...consonants, ...vowels]) baseSet.set(l, baseOf(l));
     const consBases = [...new Set(consonants.map(c => baseSet.get(c)[0]))];
-    const vowBases = [...new Set(vowels.map(v => baseSet.get(v)[0]))].sort((a, b) => (VOWEL_ORDER.indexOf(a) + 1 || 99) - (VOWEL_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+    const vowBases = [...new Set(vowels.map(v => baseSet.get(v)[0]))].sort((a, b) => (VOWEL_ORDER.indexOf(a) + 1 || 99) - (VOWEL_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b, 'en'));
     const famRadical = {}, famZone = {}, famSide = {};
     const pool = shuffle(type === 'syllabary' ? ASYM : SYM, r);
     const zones = shuffle(['x', 'x', 'x', 'asc', 'asc', 'desc', 'desc'], r);
@@ -101,7 +101,7 @@ function attemptGraphics(ctx, attempt) {
     const members = {};
     for (const c of consBases) (members[consonantClass(c)] ??= []).push(c);
     const memberIdx = new Map();
-    for (const list of Object.values(members)) list.sort((a, b) => voiced(a) - voiced(b) || a.localeCompare(b)).forEach((c, i) => memberIdx.set(c, i));
+    for (const list of Object.values(members)) list.sort((a, b) => voiced(a) - voiced(b) || a.localeCompare(b, 'en')).forEach((c, i) => memberIdx.set(c, i));
     const vowelRadicals = shuffle(['bowl', 'stem', 'cupU', 'capN', 'arcR', 'arcL', 'vee', 'tri', 'bar'].filter(n => !ASYM.includes(n) || type !== 'syllabary'), r);
     const vowIdx = new Map(vowBases.map((v, i) => [v, i]));
 
@@ -156,7 +156,7 @@ function attemptGraphics(ctx, attempt) {
     const markShape = new Map(), markPos = new Map();
     {
         const sh = shuffle(SHAPES.map((s, i) => i), r), used = {};
-        const order = [...markVowels].sort((a, b) => (VOWEL_ORDER.indexOf(baseOf(a)[0]) + 1 || 99) - (VOWEL_ORDER.indexOf(baseOf(b)[0]) + 1 || 99) || a.localeCompare(b));
+        const order = [...markVowels].sort((a, b) => (VOWEL_ORDER.indexOf(baseOf(a)[0]) + 1 || 99) - (VOWEL_ORDER.indexOf(baseOf(b)[0]) + 1 || 99) || a.localeCompare(b, 'en'));
         for (const v of order) {
             const [bs, dia] = baseOf(v);
             let pos = type === 'abjad' ? (['front', 'open'].includes(vowelClass(v)) ? 'above' : 'below') : POS[vowelClass(v)];
@@ -187,7 +187,7 @@ function attemptGraphics(ctx, attempt) {
     ];
     const appSlots = new Map();
     {
-        const order = [...markVowels].sort((a, b) => (VOWEL_ORDER.indexOf(baseOf(a)[0]) + 1 || 99) - (VOWEL_ORDER.indexOf(baseOf(b)[0]) + 1 || 99) || a.localeCompare(b));
+        const order = [...markVowels].sort((a, b) => (VOWEL_ORDER.indexOf(baseOf(a)[0]) + 1 || 99) - (VOWEL_ORDER.indexOf(baseOf(b)[0]) + 1 || 99) || a.localeCompare(b, 'en'));
         const sl = shuffle(APP.map((s, i) => i), r);
         order.forEach((v, i) => appSlots.set(v, i < sl.length ? [sl[i]] : [sl[i % sl.length], sl[(i + 3) % sl.length]]));
     }
@@ -325,7 +325,7 @@ function attemptGraphics(ctx, attempt) {
     // ---- syllabary ----------------------------------------------------------------------------------------------------------------
     const model = type === 'syllabary' ? (r() < 0.5 ? 'orientation' : 'block') : null;
     const ORIENT = [{}, { rot: 1 }, { rot: 2 }, { rot: 3 }, { mirror: true }, { mirror: true, rot: 1 }, { mirror: true, rot: 2 }, { mirror: true, rot: 3 }];
-    const syllabaryVowels = [...new Set(vowels.map(v => baseOf(v)[0]))].sort((a, b) => (VOWEL_ORDER.indexOf(a) + 1 || 99) - (VOWEL_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+    const syllabaryVowels = [...new Set(vowels.map(v => baseOf(v)[0]))].sort((a, b) => (VOWEL_ORDER.indexOf(a) + 1 || 99) - (VOWEL_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b, 'en'));
     const sylVowelIdx = new Map(syllabaryVowels.map((v, i) => [v, i]));
     const BLOCK = { w: W(13), h: 14, y: 9 };
     const nullRadical = ASYM.find(n => !Object.values(famRadical).includes(n)) ?? 'hook';

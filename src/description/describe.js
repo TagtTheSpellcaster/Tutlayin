@@ -84,8 +84,9 @@ function phonologySection(lang, id, r) {
         `The spelling distinguishes ${used.consonants.length} consonants (${used.consonants.join(' ')}) and ${used.vowels.length} vowels (${used.vowels.join(' ')}).`,
         `The sound system is written with ${used.consonants.length} consonants (${used.consonants.join(' ')}) and ${used.vowels.length} vowels (${used.vowels.join(' ')}).`
     ]));
-    const clusters = [...(ph.clusters ?? []), ...(ph.codaClusters ?? [])];
-    paras.push(`Syllables have the shapes ${ph.patterns.join(', ')}; ${ph.clusters?.length ? `word-initial clusters such as ${ph.clusters.slice(0, 4).join(', ')} are allowed` : 'there are no word-initial clusters'}${ph.codaClusters?.length ? ` and so are final clusters such as ${ph.codaClusters.slice(0, 3).join(', ')}` : clusters.length ? '' : ', and no final clusters'}. Words average about ${ph.meanSyllables} syllables (${ph.lengthProfile} words). Phonotactics follow the ${ph.name} pattern.`);
+    const t = ph.today, some = (a, n) => a.slice(0, n).join(', ');
+    paras.push(`${t.onsets.length ? `Words may begin with clusters such as ${some(t.onsets, 4)}` : 'No word begins with a cluster'}; ${t.closed < 0.02 ? 'nearly all words end in a vowel' : `about ${Math.round(t.closed * 100)}% of words end in a consonant${t.codas.length ? `, some in clusters such as ${some(t.codas, 3)}` : ''}`}. Words average about ${ph.meanSyllables} syllables (${ph.lengthProfile} words). The earlier language followed the ${ph.name} pattern.`);
+    if (lang.morphology.harmony) paras.push(lang.morphology.harmonyText.slice(0, 2).join(' '));
     paras.push(V(r, [`Word stress: ${stress}.`, `Stress is regular: ${stress}.`]));
     if (inv.gained.length || inv.lost.length) paras.push(`Compared with the earlier language, the sound system ${inv.gained.length ? `gained ${inv.gained.join(' ')}` : ''}${inv.gained.length && inv.lost.length ? ' and ' : ''}${inv.lost.length ? `lost ${inv.lost.join(' ')}` : ''}. See ${S('history', 'Classification and history')}.`);
     return { id, title: 'Phonology', paragraphs: paras };
@@ -126,10 +127,11 @@ function grammarSection(lang, id, r) {
     ]);
     const nouns = [];
     nouns.push(spec.numbers.length > 1 ? `Nouns are marked for ${T('Grammatical number', 'number')} (${spec.numbers.join(', ')})${spec.plural === 'prefix' ? ', the plural by a prefix' : spec.plural === 'suffix' ? ', the plural by a suffix' : ''}.` : 'Nouns are not marked for number.');
-    nouns.push(spec.genders.length ? `There are ${spec.genders.length} ${T('Grammatical gender', 'genders')}: ${spec.genders.join(', ')}.` : 'There is no grammatical gender.');
+    nouns.push(spec.genders.length ? `There are ${spec.genders.length} ${T('Grammatical gender', 'genders')}: ${spec.genders.join(', ')}.${lang.morphology.gender ? ` ${lang.morphology.gender.system === 'semantic' ? 'Gender follows the meaning of the noun' : 'Gender follows sex for people and animals and the ending of the stem for other nouns'}.` : ''}` : 'There is no grammatical gender.');
     nouns.push({ none: 'There are no articles.', both: 'Definite and indefinite articles are used.', definite: 'There is a definite article only.', indefinite: 'There is an indefinite article only.', partitive: 'There are definite, indefinite and partitive articles.' }[spec.articles]);
     if (m.cases.length) nouns.push(`Relations are expressed by ${T('Grammatical case', 'case')} (${m.cases.join(', ')}) in ${an(ALIGN[m.alignment] ?? m.alignment, T(m.alignment === 'ergative-absolutive' ? 'Ergative–absolutive alignment' : 'Nominative–accusative alignment', ALIGN[m.alignment] ?? m.alignment))} pattern.`);
     else nouns.push(`Relations are expressed by ${syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}; nouns do not take case endings.`);
+    if (lang.morphology.roots) nouns.push(`Most words are built on roots of three consonants with vowel patterns${lang.morphology.roots.broken ? ', and many nouns have a broken plural' : ''}.`);
     if (aff.additive) nouns.push(spec.morphology === 'isolating' ? `The additive “also” is a separate particle, ${aff.additive}, placed after the word it applies to.` : `The additive clitic “also”, -${aff.additive}, closes the word after every other ending.`);
     const verbs = [];
     const v = aff.verb;

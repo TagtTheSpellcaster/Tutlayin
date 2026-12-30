@@ -13,6 +13,9 @@ import { esc } from '../core/text.js';
 import { encodeLanguageCode } from '../code.js';
 import { label } from '../lexicon/schema.js';
 import { inflect, genderOf, classOf } from '../morphology/inflect.js';
+import { describeGender, posText } from '../morphology/gender.js';
+import { affixForms } from '../morphology/harmony.js';
+import { patternText, rootText } from '../morphology/rootpattern.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective } from '../morphology/examples.js';
 
@@ -25,9 +28,11 @@ export const PHONOTACTIC_INFO = {
     semitic: { title: 'Semitic Root-and-Pattern Model (Arabic-type)', description: 'Uses a rigid alternation that prevents both consonant and vowel accumulation.', pattern: 'CV(C)' }
 };
 
+// What the words of the language show today; the clusters of the settings describe the mother.
 export function clusterSummaryHtml(phonology) {
-    const list = a => a.length ? a.map(x => `<code>${esc(x)}</code>`).join(' ') : 'none';
-    return `<div class="phon-clusters"><div><strong>Onset clusters:</strong> ${list(phonology.clusters)}</div><div><strong>Coda clusters:</strong> ${list(phonology.codaClusters)}</div></div>`;
+    const list = (a, n = 30) => a.length ? a.slice(0, n).map(x => `<code>${esc(x)}</code>`).join(' ') + (a.length > n ? ` and ${a.length - n} more` : '') : 'none';
+    const t = phonology.today;
+    return `<div class="phon-clusters"><div><strong>Clusters at the beginning of a word:</strong> ${list(t.onsets)}</div><div><strong>Clusters inside a word:</strong> ${list(t.medials)}</div><div><strong>Final consonants:</strong> ${list(t.finals)}</div><div><strong>Final clusters:</strong> ${list(t.codas)}</div><div class="sub">Read off the words of the language as it is today, the most frequent first (loanwords left out). They can differ from those of the mother language, because sound changes create clusters and endings and take others away. In the mother: onset clusters ${phonology.clusters.length ? esc(phonology.clusters.join(' ')) : 'none'}; coda clusters ${phonology.codaClusters.length ? esc(phonology.codaClusters.join(' ')) : 'none'}.</div></div>`;
 }
 
 // Letter values in IPA for the letters of the language; the stress system is a property of the language.
@@ -40,7 +45,7 @@ function ipaChartHtml(p) {
 export function phonologyHtml(lang) {
     const p = lang.phonology;
     const list = a => a.map(x => `<code>${esc(x)}</code>`).join(' ');
-    return `<div class="card phonology-card"><h3>Phonology</h3><div class="sub">${esc(p.name)} · ${esc(p.lengthProfile)} words · the sounds of the language as it is spoken</div><div class="phon-clusters"><div><strong>Vowels:</strong> ${list(p.used.vowels)}</div><div><strong>Consonants:</strong> ${list(p.used.consonants)}</div></div>${clusterSummaryHtml(p)}<div class="phon-clusters"><div><strong>Syllable patterns:</strong> ${list(p.patterns)}</div></div>${ipaChartHtml(p)}</div>`;
+    return `<div class="card phonology-card"><h3>Phonology</h3><div class="sub">${esc(p.name)} · ${esc(p.lengthProfile)} words · the sounds of the language as it is spoken</div><div class="phon-clusters"><div><strong>Vowels:</strong> ${list(p.used.vowels)}</div><div><strong>Consonants:</strong> ${list(p.used.consonants)}</div></div>${clusterSummaryHtml(p)}<div class="phon-clusters"><div><strong>Syllable patterns of the mother language:</strong> ${list(p.patterns)}</div></div>${ipaChartHtml(p)}</div>`;
 }
 
 export function synthesisIndex(mean) {
@@ -65,7 +70,7 @@ const gloss = (c, noun, number) => `${(CASE_FRAMES[c] || (n => n))(noun)}${numbe
 
 // parts -> html: stem plain, every affix highlighted; an empty ending is shown as ∅ when the paradigm has endings.
 export function formHtml(parts, showZero) {
-    const html = parts.map(p => p.kind === 'stem' ? esc(p.text) : p.kind === 'stem-alt' ? `<span class="morph-alt" title="stem alternation (regular stem ${esc(p.regular)})">${esc(p.text)}</span>` : p.kind === 'suppletive' ? `<span class="morph-supp" title="suppletive stem">${esc(p.text)}</span>` : `<span class="morph-ending">${esc(p.text)}</span>`).join('');
+    const html = parts.map(p => p.kind === 'stem' ? esc(p.text) : p.kind === 'stem-alt' ? `<span class="morph-alt" title="stem alternation (regular stem ${esc(p.regular)})">${esc(p.text)}</span>` : p.kind === 'broken' ? `<span class="morph-alt" title="broken plural: another pattern of the same root">${esc(p.text)}</span>` : p.kind === 'suppletive' ? `<span class="morph-supp" title="suppletive stem">${esc(p.text)}</span>` : `<span class="morph-ending">${esc(p.text)}</span>`).join('');
     return parts.length === 1 && showZero ? `${html}<span class="morph-empty">∅</span>` : html;
 }
 
@@ -89,8 +94,9 @@ export function morphemeInventoryHtml(lang) {
     const notes = [];
     if (spec.morphology === 'isolating') notes.push('Isolating morphology: nouns are not inflected; relations are expressed with adpositions.');
     if (affixes.fused) notes.push('Fusional morphology: each gender, number and case combination has one portmanteau ending.');
-    else if (markers.plural) notes.push(`Plural marker: <span class="morph-ending">${esc(markers.plural)}</span> (${esc(markers.mode)})${markers.dual ? `, dual marker: <span class="morph-ending">${esc(markers.dual)}</span>` : ''}`);
+    else if (markers.plural) { const both = x => esc((markers.mode === 'prefix' ? [x] : affixForms(x, affixes.harmony)).join(' / ')); notes.push(`Plural marker: <span class="morph-ending">${both(markers.plural)}</span> (${esc(markers.mode)})${markers.dual ? `, dual marker: <span class="morph-ending">${both(markers.dual)}</span>` : ''}`); }
     else if (spec.morphology !== 'isolating') notes.push('No productive plural marker.');
+    notes.push(...lang.morphology.harmonyText.map(esc));
     notes.push(affixes.fused ? 'Case endings attach directly to the lexical stem.' : 'Suffix order on nouns: stem – number – possessor – case. Affixes attach to the stem in a fixed order; a linking vowel is inserted where the consonants would otherwise clash.');
     return `<div class="card morph-inventory"><h3>Grammatical morphemes</h3><div class="sub morph-noun-label">Example noun: <strong>${esc(label(noun))}</strong> — <span class="morph-stem">${esc(noun.form)}</span>${gender ? ` · gender: ${esc(gender)}` : ''}</div>${spec.morphology === 'isolating' ? '' : blocks}${notes.map(n => `<div class="morph-note">${n}</div>`).join('')}</div>`;
 }
@@ -190,7 +196,7 @@ export function verbMorphologyHtml(lang) {
         const cols = tenses.map(tense => `<span class="morph-form">${formHtml(inflect(verb, { tense, person: Number(person), number }, morph).parts, true)}</span>`).join('');
         return `<div class="morph-verb-row"><span class="morph-case">${esc(cellLabel(cell))}</span>${cols}</div>`;
     }).join('');
-    const sfx = x => `<span class="morph-ending">${esc(x)}</span>`;
+    const sfx = x => `<span class="morph-ending">${esc(affixForms(x, affixes.harmony).join(' / '))}</span>`;
     const notes = [];
     if (v.mode === 'agglutinative') {
         notes.push('Verb structure: stem – voice – ability – negation – aspect – tense – subject agreement – evidential – subordinator. Present tense and third person singular are unmarked.');
@@ -259,8 +265,9 @@ export function samplesHtml(lang) {
 
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
-export const structureOf = e => e.colex ? `same word as “${e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : '';
-export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${e.pos}`, structure: structureOf(e) }));
+const wordStructure = e => e.colex ? `same word as “${e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
+const structureOf = e => [wordStructure(e), e.plural ? `plural ${e.plural.form}` : ''].filter(Boolean).join(' · ');
+export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
 
 // The lexicon is arranged by topic (a vocabulary lists words alphabetically: that is the Dictionary tab).
 export const LEXICON_TOPICS = Object.freeze([
@@ -285,7 +292,7 @@ export function lexiconHtml(lexicon) {
     }).filter(x => x.entries.length);
     const rows = entries => entries.map(e => {
         const d = e.derivation;
-        return `<div class="lex-row"><span class="word">${esc(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(e.pos)}${structureOf(e) ? `<br><span class="structure">${esc(structureOf(e))}</span>` : ''}</span></div>`;
+        return `<div class="lex-row"><span class="word">${esc(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(posText(e))}${structureOf(e) ? `<br><span class="structure">${esc(structureOf(e))}</span>` : ''}</span></div>`;
     }).join('');
     return `<h3>Generated lexicon</h3>
 <div class="lex-toolbar"><span class="sub">${lexicon.length} words in ${sections.length} topics</span><span><button type="button" class="btn ghost" data-lex-toggle="open">Open all</button> <button type="button" class="btn ghost" data-lex-toggle="close">Close all</button></span></div>
@@ -315,19 +322,31 @@ export function leadHtml(lang) {
 export function resultHtml(lang) {
     const s = lang.spec;
     const chips = [s.culture[0], s.biome[0], s.era[0], s.order].filter(Boolean);
-    return `<div class="hero"><div><div class="lang-name">Name of language: ${esc(lang.name)}</div>${lang.genre ? `<div class="sub genre-line"><strong>Genre:</strong> ${esc(lang.genre.label)} — ${esc(lang.genre.summary)}</div>` : ''}<div class="chips">${chips.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div><div class="sub">Seed: <code id="used-seed">${esc(s.seed)}</code> <button type="button" class="btn ghost" id="keep-seed">Use this seed</button></div><div class="code-line"><label class="sub" for="language-code">Language code (seed, options and version):</label><div class="code-row"><input id="language-code" type="text" readonly value="${esc(encodeLanguageCode(lang.input, lang.family.branch))}"><button type="button" class="btn ghost" id="copy-code">Copy code</button></div></div><div class="family-line sub">${lang.family.branch === 'sister' ? `This is the <strong>sister language</strong> of ${esc(lang.family.sister)}; both descend from ${esc(lang.family.proto)}. <button type="button" class="btn ghost" id="make-first">Show the first language (${esc(lang.family.sister)})</button>` : `Its sister language, ${esc(lang.family.sister)}, descends from the same mother. <button type="button" class="btn" id="make-sister">Generate sister language</button>`}</div></div><div class="status">${lang.lexicon.length} lexical entries</div></div><div class="export-bar" role="group" aria-label="Export"><span class="sub">Export:</span><button type="button" class="btn ghost" data-export="html">Language sheet (HTML)</button><button type="button" class="btn ghost" data-export="md">Markdown</button><button type="button" class="btn ghost" data-export="csv">Lexicon (CSV)</button><button type="button" class="btn ghost" data-export="json">Language (JSON)</button></div>${leadHtml(lang)}`;
+    return `<div class="hero"><div><div class="lang-name">Name of language: ${esc(lang.name)}</div>${lang.genre ? `<div class="sub genre-line"><strong>Genre:</strong> ${esc(lang.genre.label)} — ${esc(lang.genre.summary)}</div>` : ''}<div class="chips">${chips.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div><div class="sub">Seed: <code id="used-seed">${esc(s.seed)}</code> <button type="button" class="btn ghost" id="keep-seed">Use this seed</button></div><div class="code-line"><label class="sub" for="language-code">Language code (seed, options and version):</label><div class="code-row"><input id="language-code" type="text" readonly value="${esc(encodeLanguageCode(lang.input, lang.family.branch, undefined, lang.vocabularyPrint))}"><button type="button" class="btn ghost" id="copy-code">Copy code</button></div></div><div class="family-line sub">${lang.family.branch === 'sister' ? `This is the <strong>sister language</strong> of ${esc(lang.family.sister)}; both descend from ${esc(lang.family.proto)}. <button type="button" class="btn ghost" id="make-first">Show the first language (${esc(lang.family.sister)})</button>` : `Its sister language, ${esc(lang.family.sister)}, descends from the same mother. <button type="button" class="btn" id="make-sister">Generate sister language</button>`}</div></div><div class="status">${lang.lexicon.length} lexical entries</div></div><div class="export-bar" role="group" aria-label="Export"><span class="sub">Export:</span><button type="button" class="btn ghost" data-export="html">Language sheet (HTML)</button><button type="button" class="btn ghost" data-export="md">Markdown</button><button type="button" class="btn ghost" data-export="csv">Lexicon (CSV)</button><button type="button" class="btn ghost" data-export="json">Language (JSON)</button></div>${leadHtml(lang)}`;
+}
+
+// How nouns get their gender (src/morphology/gender.js).
+function genderHtml(lang) {
+    const g = lang.morphology.gender;
+    if (!g) return '';
+    const pct = x => `${Math.round(100 * x)}%`;
+    const mother = g.endings ? [...new Set(g.endings.map(x => x.gender))].map(k => [k, g.endings.filter(x => x.gender === k).map(x => `*-${x.sound}`).join(' ')]) : [];
+    const detail = g.system === 'formal' ? `<h4>Last sound of the stem in the mother language</h4><div class="table-scroll">${tbl(['Gender', 'Endings'], mother)}</div>
+<h4>Last sound today (native nouns not decided by meaning)</h4><div class="table-scroll">${tbl(['Ending', 'Usual gender', 'Share', 'Nouns'], g.today.slice(0, 14).map(x => [`-${x.sound}`, x.gender, pct(x.share), String(x.words)]))}</div>
+${g.exceptions.length ? `<h4>Some exceptions</h4><div class="table-scroll">${tbl(['Word', 'Mother', 'English', 'Gender', 'Expected'], g.exceptions.map(x => [x.form, `*${x.proto}`, x.lemma, x.gender, x.expected]))}</div>` : ''}` : '';
+    return `<div class="card"><h3>Gender assignment</h3>${describeGender(g).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}${detail}</div>`;
 }
 
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----
 const igtHtml = e => `<div class="igt"><div class="igt-words">${e.words.map(w => `<span class="igt-w"><span class="igt-f">${esc(w.form)}</span><span class="igt-s">${esc(w.seg)}</span><span class="igt-g">${esc(w.gloss)}</span></span>`).join('')}</div><div class="igt-tr">‘${esc(e.translation)}’</div></div>`;
 // consecutive one-word examples (a paradigm) form one table, sentences keep their own card
-const igtRowsHtml = list => `<table class="igt igt-table"><thead><tr><th>Form</th><th>Segmented</th><th>Gloss</th><th>Translation</th></tr></thead><tbody>${list.map(e => `<tr><td class="igt-f">${esc(e.words[0].form)}</td><td class="igt-s">${esc(e.words[0].seg)}</td><td class="igt-g">${esc(e.words[0].gloss)}</td><td>‘${esc(e.translation)}’</td></tr>`).join('')}</tbody></table>`;
+const igtRowsHtml = list => `<div class="table-scroll"><table class="igt igt-table"><thead><tr><th>Form</th><th>Segmented</th><th>Gloss</th><th>Translation</th></tr></thead><tbody>${list.map(e => `<tr><td class="igt-f">${esc(e.words[0].form)}</td><td class="igt-s">${esc(e.words[0].seg)}</td><td class="igt-g">${esc(e.words[0].gloss)}</td><td>‘${esc(e.translation)}’</td></tr>`).join('')}</tbody></table></div>`;
 function examplesHtml(examples) {
     const out = []; let run = [];
     const flush = () => { if (run.length > 1) out.push(igtRowsHtml(run)); else if (run.length === 1) out.push(igtHtml(run[0])); run = []; };
@@ -403,19 +422,19 @@ export function calendarHtml(lang) {
     if (!c) return '<div class="empty">No calendar.</div>';
     const card = (title, body) => `<div class="card"><h3>${esc(title)}</h3>${body}</div>`;
     const parts = [];
-    parts.push(card('Logic table', tbl(['Dimension', 'Choice', 'Rule'], c.logic.map(x => [x.dimension, x.choice, x.rule]))));
+    parts.push(card('Logic table', scrollTbl(['Dimension', 'Choice', 'Rule'], c.logic.map(x => [x.dimension, x.choice, x.rule]))));
     parts.push(card('Year', `<p>${esc(c.yearLength ?? '')}</p>`));
-    if (c.seasons.length) parts.push(card('Seasons', tbl(['Name', 'English', 'Begins when'], c.seasons.map(x => [x.name, x.gloss, x.begins]))));
-    if (c.months.length) parts.push(card('Months', tbl(['Name', 'English', 'Days'], c.months.map(x => [x.name, x.gloss, x.days != null ? String(x.days) : '']))));
+    if (c.seasons.length) parts.push(card('Seasons', scrollTbl(['Name', 'English', 'Begins when'], c.seasons.map(x => [x.name, x.gloss, x.begins]))));
+    if (c.months.length) parts.push(card('Months', scrollTbl(['Name', 'English', 'Days'], c.months.map(x => [x.name, x.gloss, x.days != null ? String(x.days) : '']))));
     else parts.push(card('Months', '<p class="sub">This language has no months: the year is counted in seasons and moons.</p>'));
-    if (c.week.length) parts.push(card(`Week (${c.weekDays} days)`, tbl(['Name', 'English', 'Note'], c.week.map(x => [x.name, x.gloss, x.note ?? '']))));
-    if (c.day.length) parts.push(card('Division of the day', `<p>${esc(c.dayNote)}</p>${tbl(['Name', 'English', 'Time'], c.day.map(x => [x.name, x.gloss, x.time ?? '']))}`));
+    if (c.week.length) parts.push(card(`Week (${c.weekDays} days)`, scrollTbl(['Name', 'English', 'Note'], c.week.map(x => [x.name, x.gloss, x.note ?? '']))));
+    if (c.day.length) parts.push(card('Division of the day', `<p>${esc(c.dayNote)}</p>${scrollTbl(['Name', 'English', 'Time'], c.day.map(x => [x.name, x.gloss, x.time ?? '']))}`));
     else parts.push(card('Division of the day', `<p>${esc(c.dayNote)}</p>`));
-    if (c.secondary.length) parts.push(card('Further day marks', tbl(['Name', 'English', 'Time'], c.secondary.map(x => [x.name, x.gloss, x.time ?? '']))));
-    if (c.small.length) parts.push(card('Short durations', tbl(['Name', 'English', 'Length'], c.small.map(x => [x.name, x.gloss, x.time ?? '']))));
-    if (c.instruments.length) parts.push(card('Time-keeping instruments', tbl(['Name', 'English', 'Use'], c.instruments.map(x => [x.name, x.gloss, x.use ?? '']))));
+    if (c.secondary.length) parts.push(card('Further day marks', scrollTbl(['Name', 'English', 'Time'], c.secondary.map(x => [x.name, x.gloss, x.time ?? '']))));
+    if (c.small.length) parts.push(card('Short durations', scrollTbl(['Name', 'English', 'Length'], c.small.map(x => [x.name, x.gloss, x.time ?? '']))));
+    if (c.instruments.length) parts.push(card('Time-keeping instruments', scrollTbl(['Name', 'English', 'Use'], c.instruments.map(x => [x.name, x.gloss, x.use ?? '']))));
     const cats = [...new Set(c.vocabulary.map(v => v.category))];
-    parts.push(card('Time vocabulary', cats.map(k => `<h4>${esc(k)}</h4>${tbl(['Word', 'English', 'Part of speech'], c.vocabulary.filter(v => v.category === k).map(v => [v.word, v.english, v.pos]))}`).join('')));
+    parts.push(card('Time vocabulary', cats.map(k => `<h4>${esc(k)}</h4>${scrollTbl(['Word', 'English', 'Part of speech'], c.vocabulary.filter(v => v.category === k).map(v => [v.word, v.english, v.pos]))}`).join('')));
     return parts.join('');
 }
 
@@ -447,11 +466,14 @@ export function derivationHtml(lang) {
     const shown = new Set();
     const rows = Object.entries(d.affixes).filter(([t, a]) => !a.sharedWith && (d.stats.byType[t] || a.shares.some(x => d.stats.byType[x]))).map(([t, a]) => {
         const types = [t, ...a.shares];
-        const ex = derived.filter(e => types.includes(e.derivation.type)).slice(0, 3).map(e => `${e.form} = ${e.derivation.text} (${e.lemma})`);
+        const ex = derived.filter(e => types.includes(e.derivation.type) && e.derivation.position !== 'pattern').slice(0, 3).map(e => `${e.form} = ${e.derivation.text} (${e.lemma})`);
         types.forEach(x => shown.add(x));
         const does = types.map(x => DERIVATION_TYPES[x][1]).join('; ');
         return [`${a.position === 'prefix' ? `${a.form}-` : `-${a.form}`}`, types.map(x => DERIVATION_TYPES[x][0]).join(' / '), does, ex.join(' · ')];
     });
+    const R = lang.morphology.roots;
+    const patternRows = R ? Object.entries(R.patterns.derived).map(([t, p]) => { const ex = derived.filter(e => e.derivation.type === t && e.derivation.position === 'pattern'); return [patternText(p), DERIVATION_TYPES[t][0], String(ex.length), ex.slice(0, 3).map(e => `${e.form} = ${e.derivation.text} (${e.lemma})`).join(' · ')]; }) : [];
+    const patterns = R ? `<h4>Patterns</h4>${lang.morphology.rootsText.map(x => `<p class="sub">${esc(x)}</p>`).join('')}${scrollTbl(['Pattern', 'Type', 'Words', 'Examples'], patternRows, 'names-table full-table')}<h4>Affixes</h4><p class="sub">Used for the other types, and where the base has no root or the pattern gives a form the language does not allow.</p>` : '';
     const compounds = derived.filter(e => e.derivation.type === 'compound');
     const order = lang.spec.adjPosition === 'before' ? 'modifier + head' : 'head + modifier';
     const compoundRows = compounds.slice(0, 6).map(e => `${e.form} = ${e.derivation.text} (${e.lemma})`);
@@ -459,9 +481,12 @@ export function derivationHtml(lang) {
     const joining = ph ? `Joining: vowel hiatus ${{ keep: 'is kept', elide: 'is resolved by dropping the first vowel', glide: `is broken by "${ph.glide}"` }[ph.hiatus]}; ${ph.linker ? `compounds take the linking vowel "${ph.linker}" between consonants` : 'compounds have no linking vowel'}.` : '';
     return `<div class="card"><h3>Word formation</h3>
 <p class="sub">${d.stats.applied} of the ${lang.lexicon.length} words are built from other words of the language (${d.stats.available} possible with the words present). Related words share their root; the others keep an independent root. Each row of the lexicon below shows the structure of derived words, given in the forms of the mother language (see the History tab). ${esc(joining)}</p>
-${tbl(['Affix', 'Type', 'Meaning', 'Examples'], rows, 'names-table full-table')}
+${patterns}${scrollTbl(['Affix', 'Type', 'Meaning', 'Examples'], rows, 'names-table full-table')}
 <h4>Compounds (${compounds.length}, ${order})</h4><p>${compoundRows.length ? compoundRows.map(esc).join('<br>') : '<span class="sub">none in this lexicon</span>'}</p></div>`;
 }
+
+// A table that scrolls sideways inside its card on a narrow screen.
+const scrollTbl = (...args) => `<div class="table-scroll">${tbl(...args)}</div>`;
 
 // History tab: the mother language (the one generated) and the sound changes that lead to the language returned (its daughter).
 export function historyHtml(lang) {
@@ -482,11 +507,11 @@ export function historyHtml(lang) {
     return `${storyHtml}<div class="card"><h3>Mother language and sound changes</h3>
 <p class="sub">The language shown in every other tab is the <strong>${lang.family.branch === 'sister' ? 'sister language' : 'daughter'}</strong>. The generator first builds its mother (the proto-language, whose sound system is the one chosen in the Phonology settings) and then applies ${st.rules} ordered sound changes to every word, to the derivational and inflectional affixes and to the numerals. Forms marked * are the mother's. Derived words change as wholes, so related words come to differ in their roots. ${st.unchanged} of ${st.words} words (${pct(st.unchanged)}) are unchanged. A rule never makes a word identical to another word: where it would, that word keeps its older shape (${st.blocked} words${st.repaired ? `; ${st.repaired} more repaired after the numerals were recomposed` : ''})${h.attempts > 1 ? `; ${h.attempts} rule sets were tried` : ''}.${invText ? ` Sounds of the daughter against the mother — ${esc(invText)}.` : ''} Sentences, names and the calendar are built from the daughter's words, so inflected forms are made of changed stems and changed affixes (no further rule applies to them).</p>
 <h4>Sound changes, oldest first</h4>
-${tbl(['#', 'When', 'Change', 'Words affected', 'Example'], rules)}
+${scrollTbl(['#', 'When', 'Change', 'Words affected', 'Example'], rules)}
 <h4>Examples: daughter against mother</h4>
-${tbl(['Daughter', 'Mother', 'English', 'Changes', 'Etymology', 'Note'], examples.map(row))}
-${h.alternations.length ? `<h4>Related words whose root has diverged (${st.alternations})</h4>${tbl(['Base', 'Derived', 'Mother: base → derived', 'Relation'], h.alternations.map(a => [a.base, a.derived, `*${a.baseProto} → *${a.derivedProto}`, `${a.lemmas} (${a.type})`]))}` : ''}
-${h.affixes.length ? `<h4>Derivational affixes</h4>${tbl(['Type', 'Mother', 'Daughter'], h.affixes.map(a => [a.type, a.position === 'prefix' ? `*${a.proto}-` : `*-${a.proto}`, a.position === 'prefix' ? `${a.daughter}-` : `-${a.daughter}`]))}` : ''}
+${scrollTbl(['Daughter', 'Mother', 'English', 'Changes', 'Etymology', 'Note'], examples.map(row))}
+${h.alternations.length ? `<h4>Related words whose root has diverged (${st.alternations})</h4>${scrollTbl(['Base', 'Derived', 'Mother: base → derived', 'Relation'], h.alternations.map(a => [a.base, a.derived, `*${a.baseProto} → *${a.derivedProto}`, `${a.lemmas} (${a.type})`]))}` : ''}
+${h.affixes.length ? `<h4>Derivational affixes</h4>${scrollTbl(['Type', 'Mother', 'Daughter'], h.affixes.map(a => [a.type, a.position === 'prefix' ? `*${a.proto}-` : `*-${a.proto}`, a.position === 'prefix' ? `${a.daughter}-` : `-${a.daughter}`]))}` : ''}
 ${sisterHtml(h, lang.family)}
 ${loansHtml(h)}
 <h4>All words (${sorted.length})</h4>
@@ -502,7 +527,7 @@ function loansHtml(h) {
     const rows = [...lo.items].sort((a, b) => a.lemma.localeCompare(b.lemma)).map(x => [x.form, `*${x.source}*`, x.lemma, lo.donors.find(d => d.id === x.donor)?.name ?? x.donor, `c. ${x.years} years ago`, x.replaced]);
     return `<h4>Loanwords (${lo.items.length}, ${Math.round(lo.share * 100)}% of the words)</h4>
 <p class="sub">Words entered the daughter after the split from the mother, from other languages; they do not derive from the mother, are adapted to the daughter's sounds and only undergo the changes that follow their date (so a word may be a loan while its derivatives keep the native root). How readily a language borrows depends on its kind and on chance (here ${Math.round(lo.absorbency * 100)}% of the lexicon before the draw of words); each donor favours some fields.</p>
-${tbl(['Donor language', 'Kind', 'Sound system', 'Contact', 'Favoured fields'], donors)}
+${scrollTbl(['Donor language', 'Kind', 'Sound system', 'Contact', 'Favoured fields'], donors)}
 <div class="table-scroll history-scroll">${tbl(['Word', 'Donor form', 'English', 'Donor', 'Entered', 'Replaces (native)'], rows)}</div>`;
 }
 
@@ -548,7 +573,7 @@ function sisterHtml(h, fam) {
     const s = h.sister;
     if (!s?.examples?.length) return '';
     const cards = s.examples.map(e => `<div class="graph-card"><div class="graph-title"><strong>${esc(e.lemma)}</strong>${e.etymology ? ` <span class="sub">${esc(e.etymology)}</span>` : ''}</div>${wordGraphSvg(e)}<div class="graph-legend"><span>top: ${esc(fam.name)} (this language) <strong>${esc(e.daughter)}</strong></span><span>bottom: ${esc(fam.sister)} <strong>${esc(e.sister)}</strong></span></div></div>`).join('');
-    const ruleTable = (rules) => tbl(['When', 'Change'], rules.map(r => [`c. ${r.years} years ago`, r.label]));
+    const ruleTable = (rules) => scrollTbl(['When', 'Change'], rules.map(r => [`c. ${r.years} years ago`, r.label]));
     return `<h4>${fam.branch === 'sister' ? `Comparison with ${esc(fam.sister)}, the first language` : `Sister language ${esc(fam.sister)} (examples)`}</h4>${fam.branch === 'sister' ? '' : '<p class="sub">The sister is a complete language of its own: press <strong>Generate sister language</strong> at the top of the Generator tab to have it with its own lexicon, grammar, loanwords and texts.</p>'}
 <p class="sub">A sister descends from the same mother through other changes (${s.stats.rules} here; the two languages may share some innovations). Only examples are shown: ${s.stats.same} of ${s.stats.words} words come out identical in both. Each graph follows one word from the mother to the daughter (this language) and to the sister, with every intermediate form and the change that produced it.</p>
 ${familyTreeSvg(h, fam)}
@@ -560,7 +585,7 @@ function contrastHtml(s, fam) {
     if (!c.length) return '';
     return `<h4>Loanwords this language took and ${esc(fam.sister)} did not</h4>
 <p class="sub">The mother’s word survives in the sister (as with Italian <em>cane</em> from Latin <em>canis</em> against Spanish <em>perro</em>, a loan); in this language it was replaced by a word from another language.</p>
-${tbl(['English', 'Mother', `${fam.sister} (inherited)`, 'This language (loan)', 'Donor', 'Entered'], c.map(x => [x.lemma, `*${x.mother}`, x.sister, x.daughter, `${x.donor} *${x.source}*`, `c. ${x.years} years ago`]))}`;
+${scrollTbl(['English', 'Mother', `${fam.sister} (inherited)`, 'This language (loan)', 'Donor', 'Entered'], c.map(x => [x.lemma, `*${x.mother}`, x.sister, x.daughter, `${x.donor} *${x.source}*`, `c. ${x.years} years ago`]))}`;
 }
 
 // ---- Writing tab ---------------------------------------------------------------------------------------------------

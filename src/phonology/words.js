@@ -60,7 +60,7 @@ export function resolvePhonotactics(c = {}) {
         closed: Number.isFinite(bias?.closed) ? bias.closed : 1,
         onsetSet: new Set(onset), codaSet: new Set(coda),
         // models without clusters keep their strict "no consonant run" rule unless the user picked clusters
-        strictSingle: !onsetChosen && !codaChosen && ['isolated', 'japanese', 'semitic'].includes(modelKey)
+        strictSingle: !onsetChosen && !codaChosen && ['isolated', 'japanese'].includes(modelKey)
     };
 }
 
@@ -110,6 +110,7 @@ function consonantRuns(w, vowels) {
 // A medial run is valid if it can be split into coda + onset, each a single consonant or a chosen cluster.
 export function medialRunOk(run, ph) {
     if (run.length === 1) return true;
+    if (ph.attested) return ph.attested(run);
     for (let i = 0; i < run.length; i++) {
         const coda = run.slice(0, i), onset = run.slice(i);
         const onsetOk = onset.length === 1 || ph.onsetSet.has(onset);
@@ -255,4 +256,31 @@ export function describePhonology(c = {}) {
         meanSyllables: Number(c.mean) || 2.2,
         lengthProfile: lengthProfile(c.mean)
     };
+}
+
+// The phonotactics of a language as its words show them. The sound changes give the daughter clusters and final consonants its mother did not
+// allow (and take others away), so what it accepts today is read off its own words: a sequence counts when more than a stray word has it.
+// Same shape as resolvePhonotactics(); `attested` decides on the consonants in the middle of a word, `today` is what the pages show.
+export function observePhonotactics(forms, spec) {
+    const mother = resolvePhonotactics(spec);
+    const vowels = [...new Set([...mother.vowels, ...'aeiouyøæ'])];
+    const tokens = forms.flatMap(f => f.split(' ')).filter(Boolean);
+    const initial = new Map(), final = new Map(), medial = new Map();
+    const add = (m, x) => m.set(x, (m.get(x) ?? 0) + 1);
+    for (const w of tokens) for (const { text, start, end } of consonantRuns(w, vowels)) add(start === 0 ? initial : end === w.length ? final : medial, text);
+    const least = Math.max(2, Math.round(tokens.length * 0.002));
+    const frequent = (m, test) => [...m].filter(([x, n]) => test(x) && n >= least).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([x]) => x);
+    const cluster = x => x.length > 1, single = x => x.length === 1;
+    const onset = frequent(initial, cluster), coda = frequent(final, cluster), middle = new Set(frequent(medial, cluster));
+    const closing = new Set(frequent(final, single)), onsetSet = new Set(onset), codaSet = new Set(coda);
+    const attested = run => {
+        if (run.length === 1 || middle.has(run)) return true;
+        for (let i = 1; i < run.length; i++) {
+            const c = run.slice(0, i), o = run.slice(i);
+            if ((c.length === 1 ? closing.has(c) : codaSet.has(c)) && (o.length === 1 || onsetSet.has(o)) && c.at(-1) !== o[0]) return true;
+        }
+        return onsetSet.has(run);
+    };
+    const closed = tokens.filter(w => !vowels.includes(w.at(-1))).length / tokens.length;
+    return { ...mother, vowels, onset, coda, onsetSet, codaSet, closing, attested, today: Object.freeze({ onsets: onset, finals: [...closing].sort(), codas: coda, medials: [...middle], closed }) };
 }

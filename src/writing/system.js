@@ -31,9 +31,9 @@ function conservativeRules(history, isV) {
     };
     for (const rule of history?.rules ?? []) {
         let m;
-        if (rule.id === 'palatalization' && (m = rule.label.match(/^k → (\S+) before i, e$/))) {
-            const to = m[1];
-            out.push({ id: rule.id, text: `k before i or e is pronounced ${to}`, read: s => s.replace(/k(?=[ie])/g, to), write: s => s.replace(new RegExp(`${to}(?=[ie])`, 'g'), 'k') });
+        if (rule.id === 'palatalization' && (m = rule.label.match(/^k(?:, sk)? → (\S+) before i, e$/))) {
+            const to = m[1], sk = rule.label.startsWith('k, sk');
+            out.push({ id: rule.id, text: sk ? `k and sk before i or e are pronounced ${to}` : `k before i or e is pronounced ${to}`, read: s => s.replace(sk ? /s?k(?=[ie])/g : /k(?=[ie])/g, to), write: s => s.replace(new RegExp(`${to}(?=[ie])`, 'g'), 'k') });
         } else if (rule.id === 'lenition' && (m = rule.label.match(/^(.+) → (.+) between vowels$/))) out.push(mapRule(rule, m[2].split(' '), m[1].split(' '), 'between vowels'));
         else if (rule.id === 'spirantization' && (m = rule.label.match(/^(.+) → (.+) between vowels$/))) out.push(mapRule(rule, m[2].split(' '), m[1].split(' '), 'between vowels'));
         else if (rule.id === 'rhotacism') out.push(mapRule(rule, ['r'], ['s'], 'between vowels'));
@@ -150,7 +150,7 @@ export function buildWriting(lang, choice = 'auto', directionMode = 'auto') {
     }
     const limit = type === 'abugida' ? 14 : type === 'alphabet' && ligRoll < 0.75 ? 6 : 0;
     const minCount = Math.max(type === 'abugida' ? 6 : 8, Math.ceil(lexWords.length * (type === 'abugida' ? 0.012 : 0.006)));
-    const ligPairs = new Set([...pairCount].filter(([, n]) => n >= minCount).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([k]) => k));
+    const ligPairs = new Set([...pairCount].filter(([, n]) => n >= minCount).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en')).slice(0, limit).map(([k]) => k));
     const ligMode = type === 'abugida' ? 'half' : 'fused';
     
     // glyphs

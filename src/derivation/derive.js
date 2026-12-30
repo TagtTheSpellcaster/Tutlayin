@@ -5,6 +5,7 @@
 import { rng } from '../core/rng.js';
 import { createAffixFactory, resolvePhonotactics } from '../phonology/words.js';
 import { join } from '../numerals/system.js';
+import { derivePattern, patternText, rootText } from '../morphology/rootpattern.js';
 
 // type -> [label, what the affix does]
 export const DERIVATION_TYPES = Object.freeze({
@@ -82,6 +83,8 @@ export function applyDerivation(lexicon, derivations, spec, affixes, taken = new
     for (const f of [...forms.values(), ...taken]) used.set(f, (used.get(f) ?? 0) + 1);
     const state = new Map();  // id -> 'busy' | 'done' | 'skipped'
     const info = new Map();
+    // a word derived by pattern has the root of its base: it can be the base of another one
+    const rooted = new Map(lexicon.filter(e => e.root).map(e => [e.id, e]));
     const compoundFirst = spec.adjPosition === 'before';
     const build = id => {
         if (state.get(id) === 'done') return true;
@@ -101,6 +104,14 @@ export function applyDerivation(lexicon, derivations, spec, affixes, taken = new
         } else {
             const a = affixes[rule.type];
             if (!a) { state.set(id, 'skipped'); return false; }
+            const byPattern = derivePattern(rooted.get(rule.bases[0]), baseForms[0], rule.type, spec);
+            if (byPattern && !(used.get(byPattern.form) > (byPattern.form === forms.get(id) ? 1 : 0))) {
+                form = byPattern.form;
+                detail = { type: rule.type, bases: rule.bases, affix: patternText(byPattern.pattern), position: 'pattern', root: byPattern.root, pattern: byPattern.pattern, parts: [{ id: rule.bases[0], form: baseForms[0] }, { affix: rule.type, form: patternText(byPattern.pattern) }] };
+            }
+        }
+        if (!form) {
+            const a = affixes[rule.type];
             form = joinMorphs(a.position === 'prefix' ? [a.form, baseForms[0]] : [baseForms[0], a.form], spec, phon, false);
             const base = { id: rule.bases[0], form: baseForms[0] }, affix = { affix: rule.type, form: a.form };
             detail = { type: rule.type, bases: rule.bases, affix: a.form, position: a.position, parts: a.position === 'prefix' ? [affix, base] : [base, affix] };
@@ -112,6 +123,7 @@ export function applyDerivation(lexicon, derivations, spec, affixes, taken = new
         used.set(form, (used.get(form) ?? 0) + 1);
         forms.set(id, form);
         info.set(id, detail);
+        if (detail.pattern) rooted.set(id, { root: detail.root, pattern: detail.pattern }); else rooted.delete(id);
         state.set(id, 'done');
         return true;
     };
@@ -122,8 +134,9 @@ export function applyDerivation(lexicon, derivations, spec, affixes, taken = new
         const d = info.get(e.id);
         if (!d) return e;
         // parts in the order they stand in the word; forms are the final forms of the bases
-        const parts = d.parts.map(p => (p.affix ? { ...p, text: d.position === 'prefix' ? `${p.form}-` : `-${p.form}`, gloss: DERIVATION_TYPES[p.affix][0].toUpperCase() } : { ...p, form: forms.get(p.id), text: forms.get(p.id), gloss: byId.get(p.id).lemma }));
-        return { ...e, form: forms.get(e.id), derivation: { type: d.type, bases: d.bases, baseLemmas: d.bases.map(b => byId.get(b).lemma), baseForms: d.bases.map(b => forms.get(b)), affix: d.affix, position: d.position, parts, text: parts.map(p => p.text).join(' + '), gloss: parts.map(p => p.gloss).join(' + ') } };
+        const parts = d.parts.map(p => (p.affix ? { ...p, text: d.position === 'pattern' ? p.form : d.position === 'prefix' ? `${p.form}-` : `-${p.form}`, gloss: DERIVATION_TYPES[p.affix][0].toUpperCase() } : { ...p, form: forms.get(p.id), text: d.position === 'pattern' ? rootText(d.root) : forms.get(p.id), gloss: byId.get(p.id).lemma }));
+        const { root, pattern, ...plain } = e;
+        return { ...plain, ...(d.pattern ? { root: d.root, pattern: d.pattern } : {}), form: forms.get(e.id), derivation: { type: d.type, bases: d.bases, baseLemmas: d.bases.map(b => byId.get(b).lemma), baseForms: d.bases.map(b => forms.get(b)), affix: d.affix, position: d.position, ...(d.pattern ? { root: d.root, pattern: d.pattern } : {}), parts, text: parts.map(p => p.text).join(' + '), gloss: parts.map(p => p.gloss).join(' + ') } };
     });
     return { lexicon: out, stats };
 }

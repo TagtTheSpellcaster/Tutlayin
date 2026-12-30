@@ -4,19 +4,24 @@
 //   adjectives: stem - GENDER - NUMBER - CASE
 //   an additive clitic (features.additive) closes the word of a noun, pronoun or adjective: stem - ... - CASE - ADD
 //   verbs:      stem - POTENTIAL - NEGATION - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
-import { hash } from '../core/rng.js';
+import { hash, hashIndex } from '../core/rng.js';
 import { FUSED_NO_GENDER, cellOf } from './affixes.js';
+import { harmonize } from './harmony.js';
 import { resolvePhonotactics, medialRunOk } from '../phonology/words.js';
 
-// Grammatical gender of a noun: deterministic from (seed, id), never stored in the dictionary.
+// Grammatical gender of a noun: given to the entries of a generated lexicon by gender.js, never stored in the dictionary.
+// An entry that did not go through it (a bare dictionary entry) gets an arbitrary but fixed gender.
 export function genderOf(entry, spec) {
     if (!spec.genders.length) return null;
-    return spec.genders[hash(`${spec.seed}|gender|${entry.id}`) % spec.genders.length];
+    if (spec.genders.includes(entry.gender)) return entry.gender;
+    return spec.genders[hashIndex(`${spec.seed}|gender|${entry.id}`, spec.genders.length)];
 }
 
 const INFLECTS = new Set(['noun', 'adjective', 'pronoun', 'verb']);
 
 const phonCache = new WeakMap();
+// A copy of the options whose words obey other phonotactics: the daughter language (observePhonotactics) next to its mother.
+export function withPhonotactics(spec, ph) { const copy = Object.freeze({ ...spec }); phonCache.set(copy, ph); return copy; }
 const phonFor = spec => { if (!phonCache.has(spec)) phonCache.set(spec, resolvePhonotactics(spec)); return phonCache.get(spec); };
 
 const isVowel = (ch, vowels) => vowels.includes(ch);
@@ -53,10 +58,10 @@ export function classOf(entry, affixes, spec) {
     if (count < 2) return 0;
     const map = affixes.classMap?.[group];
     const exceptions = affixes.classMap?.exceptions ?? 0;
-    const h = hash(`${spec.seed}|class|${entry.id}`);
-    if (!map || h % 100 < exceptions * 100) return h % count;
+    const any = () => hashIndex(`${spec.seed}|class|${entry.id}`, count);
+    if (!map || hashIndex(`${spec.seed}|class exception|${entry.id}`, 100) < exceptions * 100) return any();
     const last = (entry.protoForm ?? entry.form).slice(-1);
-    return map[last] ?? h % count;
+    return map[last] ?? any();
 }
 function paradigm(affixes, k, group) {
     const ov = affixes.classOverlays?.[group]?.[k];
@@ -72,11 +77,32 @@ function paradigm(affixes, k, group) {
 // The mother's stem and mother's endings were joined first and the whole word went through the sound changes, so a change can
 // reach across the boundary (umlaut, lenition, palatalisation…): that is where irregular and alternating forms come from.
 export function inflect(entry, features = {}, morph) {
+    const r = historical(entry, features, morph), h = morph.affixes.harmony;
+    return h && r.parts.length > 1 ? harmonized(r, h) : r;
+}
+
+// Vowel harmony comes last: every suffix takes the form that suits the vowel before it. A linking vowel copies the stem and stays.
+function harmonized(r, h) {
+    let form = '', regular = r.irregular ? r.parts[0].regular ?? '' : null;
+    const parts = r.parts.map((p, i) => {
+        let q = p;
+        if (p.raw && i) {
+            const link = p.text.slice(0, p.text.length - p.raw.length), text = link + harmonize(form + link, p.raw, h);
+            if (regular !== null) regular += link + harmonize(regular + link, p.raw, h);
+            if (text !== p.text) q = { ...p, text };
+        }
+        form += q.text;
+        return q;
+    });
+    return { ...r, parts, form, ...(r.irregular ? { irregular: { ...r.irregular, regular } } : {}) };
+}
+
+function historical(entry, features, morph) {
     const r = inflectCore(entry, features, morph);
     const H = morph.affixes.history;
     if (!H || entry.loan || entry.protoForm === undefined || r.parts.length < 2 || r.parts[0].kind !== 'stem') return r;
     if (H.convert(entry.protoForm) !== entry.form) return r;                       // stem blocked or repaired: keep the regular form
-    const p = inflectCore({ ...entry, form: entry.protoForm }, features, { spec: morph.spec, model: morph.model, affixes: H.proto });
+    const p = inflectCore({ ...entry, form: entry.protoForm }, features, { spec: H.spec ?? morph.spec, model: morph.model, affixes: H.proto });
     if (p.parts.length < 2) return r;
     const form = H.convert(p.form);
     if (form === r.form || !form) return r;
@@ -111,10 +137,17 @@ function inflectCore(entry, features = {}, morph) {
     if (entry.pos === 'adjective' && features.degree === 'comparative' && supp?.comparative) return { stem, parts: [{ text: supp.comparative, kind: 'suppletive', meaning: 'more' }], form: supp.comparative };
     const parts = [{ text: stem, kind: 'stem' }];
     const built = () => parts.map(p => p.text).join('');
+    // broken plural: another pattern of the same root; it replaces the plural marker, in fusional languages the endings are added to it
+    const broken = entry.pos === 'noun' && features.number === 'plural' && spec.morphology !== 'isolating' ? entry.plural : null;
+    if (broken) parts[0] = { text: broken.form, kind: 'broken', meaning: 'plural' };
     const add = (text, kind, meaning, at = parts.length) => {
         if (!text) return;
         if (at === 0) parts.unshift({ text, kind, meaning });
-        else parts.splice(at, 0, { text: attach(parts.slice(0, at).map(p => p.text).join(''), text, spec), kind, meaning });
+        else {
+            const part = { text: attach(parts.slice(0, at).map(p => p.text).join(''), text, spec), kind, meaning };
+            Object.defineProperty(part, 'raw', { value: text });          // the ending itself, without the linking vowel
+            parts.splice(at, 0, part);
+        }
     };
     const finish = () => ({ stem, parts, form: built() });
     if (!INFLECTS.has(entry.pos) || spec.morphology === 'isolating') return finish();       // (the isolating particle is a separate word, see the grammar guide)
@@ -143,7 +176,7 @@ function inflectCore(entry, features = {}, morph) {
     // Gender agreement is shown on adjectives; nouns carry it only as a class.
     if (entry.pos === 'adjective' && features.degree === 'comparative' && affixes.comparative) add(affixes.comparative, 'degree', 'more');
     if (entry.pos === 'adjective' && gender) add(affixes.genderEndings[gender], 'gender', gender);
-    if (marker && entry.pos !== 'pronoun') {
+    if (marker && entry.pos !== 'pronoun' && !broken) {
         if (markers.mode === 'prefix') add(marker, 'number', number, 0);
         else add(marker, 'number', number);
     }

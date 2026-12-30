@@ -1,7 +1,7 @@
 // Which inflection class a word belongs to, and which words have an irregular stem.
 // Classes follow the last sound of the stem in the mother language (its "theme"), as in Latin or Russian, with a few
 // words that belong to another class for no reason the form shows. Suppletion (go ~ went) comes from two old paradigms that merged.
-import { hash, rng } from '../core/rng.js';
+import { hashIndex, rng } from '../core/rng.js';
 import { createWordFactory } from '../phonology/words.js';
 
 const GROUP = { noun: ['noun', 'adjective'], verb: ['verb'] };
@@ -14,13 +14,13 @@ export function assignClasses(lexicon, overlays, spec) {
         const tally = new Map();
         let total = 0;
         for (const e of lexicon) if (pos.includes(e.pos) && !e.loan && e.protoForm) { const l = e.protoForm.slice(-1); tally.set(l, (tally.get(l) ?? 0) + 1); total++; }
-        const letters = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        const letters = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'));
         // class 0 takes about half of the words, the others share the rest
         const target = Array.from({ length: count }, (_, k) => (k === 0 ? 0.5 : 0.5 / (count - 1)) * total);
         const filled = Array(count).fill(0);
         const map = {};
         for (const [l, n] of letters) {
-            if (n < total * 0.01) { map[l] = hash(`${spec.seed}|class letter|${l}`) % count; continue; }
+            if (n < total * 0.01) { map[l] = hashIndex(`${spec.seed}|class letter|${l}`, count); continue; }
             let best = 0;
             for (let k = 1; k < count; k++) if (target[k] - filled[k] > target[best] - filled[best]) best = k;
             map[l] = best; filled[best] += n;

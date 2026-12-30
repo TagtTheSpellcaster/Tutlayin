@@ -16,6 +16,18 @@ export function rng(seed) {
     };
 }
 
+// Index 0..n-1 decided by a text. Never use hash(text) % n for this: the low bits of FNV-1a are nearly linear (the lowest one is a plain
+// parity of the characters), so with an even n the seed could only leave all the choices as they are or flip them together.
+export const hashIndex = (text, n) => Math.floor(rng(text)() * n);
+
+// Seeded shuffle (Fisher-Yates), returns a new list. A random comparator in sort() is not an alternative: the result would depend on the
+// sorting algorithm of the browser.
+export function shuffle(list, r) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+}
+
 export const pick = (list, r) => list[Math.floor(r() * list.length)];
 
 // Fresh seed for "auto". Uses Web Crypto when available (browser and Node >= 19).

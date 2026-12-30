@@ -93,7 +93,7 @@ export function colexifyRoots(lexicon, plan, derived = new Set()) {
         taken.add(A.id); taken.add(B.id); applied.push(p);
     }
     const ext = new Map(applied.map(p => [p.extended, p]));
-    return { lexicon: lexicon.map(e => ext.has(e.id) ? { ...e, form: byId.get(ext.get(e.id).original).form } : e), applied, extended: new Set(ext.keys()) };
+    return { lexicon: lexicon.map(e => ext.has(e.id) ? { ...e, ...(({ form, root, pattern }) => ({ form, root, pattern }))(byId.get(ext.get(e.id).original)) } : e), applied, extended: new Set(ext.keys()) };
 }
 
 // Step 2, after the sound changes and the loans: the extended senses (kept out of the history so that its forms stay unique)
@@ -106,7 +106,7 @@ export function reattach(finalLexicon, motherLexicon, plan, applied) {
         const p = ext.get(m.id);
         if (!p) { const e = final.get(m.id); return e && heads.has(e.id) ? { ...e, colexHeads: heads.get(e.id) } : e; }
         const A = final.get(p.original);
-        return { ...m, form: A.form, protoForm: A.protoForm, ...(A.loan ? { loan: A.loan } : {}), colex: { with: p.original, kind: p.kind, note: p.note, group: p.group } };
+        return { ...m, form: A.form, protoForm: A.protoForm, ...(A.root ? { root: A.root, pattern: A.pattern } : {}), ...(A.loan ? { loan: A.loan } : {}), colex: { with: p.original, kind: p.kind, note: p.note, group: p.group } };
     }).filter(Boolean);
     const mergedColours = applied.filter(p => p.group === 'colour').length;
     return {

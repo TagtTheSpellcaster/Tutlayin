@@ -20,7 +20,7 @@ export function historyStory(lang) {
     for (const d of lo?.donors ?? []) {
         const items = lo.items.filter(x => x.donor === d.id);
         const fields = Object.entries(items.reduce((m, x) => (m[x.domain] = (m[x.domain] ?? 0) + 1, m), {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => FIELD[k] ?? k);
-        const ex = [...items].sort((a, b) => a.lemma.localeCompare(b.lemma)).slice(0, 4).map(x => `“${x.lemma}” (${x.form}, from ${x.source}, which replaced ${x.replaced})`);
+        const ex = [...items].sort((a, b) => a.lemma.localeCompare(b.lemma, 'en')).slice(0, 4).map(x => `“${x.lemma}” (${x.form}, from ${x.source}, which replaced ${x.replaced})`);
         const what = items.length ? `${items.length} loanwords, above all words of ${joinList(fields)}` : 'few words';
         events.push({ years: d.years, kind: 'contact', text: `${ROLE_TEXT[d.role](d.name, what)}${ex.length ? ` For instance ${joinList(ex)}.` : ''}` });
     }

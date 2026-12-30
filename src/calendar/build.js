@@ -152,7 +152,7 @@ export function buildCalendar(plan, lang) {
 
     // ---- vocabulary table: every time word of the dictionary
     const vocabulary = lexicon.filter(e => e.domain === 'time' || e.tags?.includes('calendar')).map(e => ({ category: categoryOf(e), english: e.lemma, word: e.form, pos: e.pos }))
-        .sort((a, b) => a.category.localeCompare(b.category) || a.english.localeCompare(b.english));
+        .sort((a, b) => a.category.localeCompare(b.category, 'en') || a.english.localeCompare(b.english, 'en'));
 
     // ---- logic table: each decision and the rule behind it
     const yearRule = c.archetype === 'pastoral' && ['lunar'].includes(c.year) ? 'herders do not depend on the harvest, so a pure lunar year is acceptable' : ['agrarian', 'monsoon', 'urban'].includes(c.archetype) ? 'intensive farming needs the seasons to stay in step: solar, lunisolar or star-timed year' : 'no crop to time: observation decides';

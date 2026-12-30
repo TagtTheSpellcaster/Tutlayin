@@ -1,7 +1,7 @@
 // Loanwords. They enter the daughter language after the mother has split from the rest of the family, so they come
 // from other languages (not from the mother), are adapted to the sounds of the daughter, and only undergo the sound changes
 // that happen after their date: *bellum -> bellico, but guerra from Frankish.
-import { rng } from '../core/rng.js';
+import { rng, shuffle } from '../core/rng.js';
 import { createWordFactory } from '../phonology/words.js';
 import { MODEL, VOWELS } from '../phonology/models.js';
 import { attach } from '../morphology/inflect.js';
@@ -27,28 +27,31 @@ const NEVER = new Set(['grammar', 'number', 'need']);
 const NEAREST = { ʃ: 'sʃ', θ: 'ts', ŋ: 'nm', ħ: 'hk', ʕ: 'h', ø: 'eo', æ: 'ae', y: 'iu', z: 'sd', v: 'bfw', w: 'vu', j: 'i', f: 'ph', g: 'kb', b: 'pv', d: 'tz', p: 'bf', k: 'gh', h: 'kx', s: 'tz', r: 'l', l: 'r', m: 'n', n: 'm', t: 'ds', i: 'e', e: 'i', o: 'u', u: 'o', a: 'e' };
 
 function nativize(word, ctx, r) {
-    const { consonants, vowels, commonVowel, maxRun, openEnding, isV } = ctx;
+    const { consonants, vowels, commonVowel, phon, isV } = ctx;
     let out = '';
     for (const ch of word) {
         if (isV(ch) ? vowels.has(ch) : consonants.has(ch)) { out += ch; continue; }
         const alt = [...(NEAREST[ch] ?? '')].find(x => (isV(ch) ? vowels : consonants).has(x));
         if (alt) out += alt; else if (isV(ch)) out += commonVowel;      // an unknown consonant is dropped
     }
-    // consonant runs the daughter does not allow are broken by a vowel; vowel runs are cut to two
-    let fixed = '', run = 0, vr = 0;
-    for (const ch of out) {
-        if (isV(ch)) { vr++; run = 0; if (vr > 2) continue; fixed += ch; }
-        else { vr = 0; run++; if (run > maxRun) { fixed += commonVowel; run = 1; } fixed += ch; }
+    // vowel runs are cut to two; consonants the daughter does not allow at the beginning, in the middle or at the end of a word get a vowel
+    let fixed = '', vr = 0;
+    for (const ch of out) { vr = isV(ch) ? vr + 1 : 0; if (vr <= 2 && !(ch === fixed.at(-1) && !isV(ch))) fixed += ch; }
+    for (let guard = 0; guard < 8; guard++) {
+        const runs = [...fixed.matchAll(/./gu)].reduce((acc, { 0: ch, index }) => { if (isV(ch)) return acc; const last = acc.at(-1); if (last && last.end === index) { last.text += ch; last.end++; } else acc.push({ text: ch, start: index, end: index + 1 }); return acc; }, []);
+        const bad = runs.find(({ text, start, end }) => end === fixed.length ? !(text.length === 1 ? phon.closing.has(text) : phon.codaSet.has(text)) : text.length > 1 && !(start === 0 ? phon.onsetSet.has(text) : phon.attested(text)));
+        if (!bad) break;
+        const at = bad.end === fixed.length ? bad.end : bad.start + 1;      // spraka -> soparaka, stark -> starku
+        fixed = fixed.slice(0, at) + commonVowel + fixed.slice(at);
     }
-    if (openEnding && !isV(fixed[fixed.length - 1])) fixed += commonVowel;
     return fixed.length >= 2 && [...fixed].some(isV) ? fixed : null;
 }
 
-// lexicon: the daughter's lexicon (forms already changed); history: from deriveDaughter; later(word, year)
+// lexicon: the daughter's lexicon (forms already changed); history: from deriveDaughter; later(word, year); phon: her phonotactics
 // sister (optional): { items } = the loans of the language this one is the sister of. The sister keeps the same donor languages
 // (their sound systems are the same, their words are not drawn again), may have one donor of its own, takes its own words in its own
 // fields, and takes some of the same words from the same donors (Italian caffè, French café), adapted to its own sounds.
-export function applyLoans(spec, lexicon, history, later, fixedForms, sister = null) {
+export function applyLoans(spec, lexicon, history, later, fixedForms, phon, sister = null) {
     let r = rng(`${spec.seed}|loans`);
     const rSister = rng(`${spec.seed}|loans|sister`);
     const genre = spec.genre;
@@ -64,13 +67,10 @@ export function applyLoans(spec, lexicon, history, later, fixedForms, sister = n
     const count = new Map();
     for (const f of forms) for (const ch of f) if (isV(ch)) count.set(ch, (count.get(ch) ?? 0) + 1);
     const commonVowel = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'a';
-    const runs = f => Math.max(0, ...f.split(/[aeiouyøæ ]+/).map(x => x.length));
-    const maxRun = Math.max(2, Math.min(3, Math.max(...forms.map(runs))));
-    const openEnding = forms.filter(f => isV(f.at(-1))).length / forms.length > 0.8;
-    const ctx = { vowels, consonants, commonVowel, maxRun, openEnding, isV };
+    const ctx = { vowels, consonants, commonVowel, phon, isV };
 
     // donors: one to three languages, each of a kind and with a sound system of its own
-    const order = ROLE_ORDER[genre] ?? Object.keys(DONOR_ROLES).sort(() => r() - 0.5);
+    const order = ROLE_ORDER[genre] ?? shuffle(Object.keys(DONOR_ROLES), r);
     const n = Math.min(order.length, 1 + (absorbency > 0.1 ? 1 : 0) + (r() < 0.4 ? 1 : 0));
     const modelKeys = Object.keys(MODEL).filter(k => k !== spec.consonants);
     const vowelKeys = Object.keys(VOWELS);

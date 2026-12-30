@@ -1,34 +1,35 @@
-// Generator page controller: reads the form, calls the pure engine, renders the result.
+// Generator page controller: reads the form, asks the session (session.js, in a worker) for the language and for the parts of the page.
+// The parts are made when they are first looked at, not when the language is generated.
 import { VERSION } from '../version.js';
-import { generateNames, NAME_KINDS, PERSON_SCHEMES } from '../names.js';
-import { languageDocument, toHtml, toMarkdown, lexiconCsv, languageJson, safeName } from '../export.js';
+import { NAME_KINDS, PERSON_SCHEMES } from '../names.js';
 import { loadVocabulary } from './vocabulary-store.js';
-import { generateLanguage } from '../engine.js';
-import { decodeLanguageCode, encodeLanguageCode } from '../code.js';
+import { createClient } from './client.js';
+import { decodeLanguageCode } from '../code.js';
 import { esc, uniq } from '../core/text.js';
-import { CLUSTER_SETS, CLUSTER_LABELS } from '../phonology/models.js';
+import { CLUSTER_SETS, CLUSTER_LABELS, EXPANSIONS, EXPANSION_KEYS } from '../phonology/models.js';
 import { GENRES, GENRE_IDS } from '../genres.js';
-import { stressOf } from '../ipa.js';
 import { initTheme } from './theme.js';
 import { addIcons } from './icons.js';
-import { describeLanguage } from '../description/describe.js';
-import { descriptionHtml, descriptionMarkdown, descriptionWikitext } from '../description/render.js';
-import { setStress, setShowIpa, writingHtml, writeTextHtml, historyHtml, derivationHtml, semanticsHtml, calendarHtml, numeralsHtml, numberResultHtml, namesHtml, resultHtml, grammarTablesHtml, grammarGuideHtml, grammarTocHtml, abbreviationsHtml, samplesHtml, textsHtml, lexiconHtml, dictionaryHtml, lexiconRows, phonotacticInfoHtml } from './render.js';
+import { phonotacticInfoHtml } from './render.js';
 
 const $ = id => document.getElementById(id);
 const FILTERS = ['culture', 'biome', 'era'];
 const say = text => { if ($('message')) $('message').textContent = text; };
 
+const { call } = createClient();
 let vocabulary = [];
-let templates = [];
-let derivations = [];
-let current = null;          // last generated language
+let print = '';              // fingerprint of the vocabulary
+let current = null;          // summary of the last generated language: { seed, input, branch, name, entries }
 
 const selected = id => { const e = $(id); return e ? [...e.selectedOptions].map(o => o.value).filter(Boolean) : []; };
 
 // Nothing checked = model default; "none" = no clusters; otherwise the checked sets.
 const checkedClusters = position => [...document.querySelectorAll(`input[name="${position}-clusters"]:checked`)].map(i => i.value);
 
+// Expanded letters: the boxes show the genre's choice, so nothing checked means "no expanded letters", not "ask the genre".
+const scriptBoxes = () => [...document.querySelectorAll('input[name="script"]')];
+const checkedScript = () => { const on = scriptBoxes().filter(b => b.checked).map(b => b.value); return on.length ? on : ['none']; };
+const setScript = (groups = []) => { for (const b of scriptBoxes()) b.checked = groups.includes(b.value); };
 
 function readInput() {
     const v = id => $(id)?.value;
@@ -39,7 +40,8 @@ function readInput() {
         gender: v('gender'), relations: v('relations'), caseSystem: v('case-system'), adjPosition: v('adj-position'),
         genre: v('genre'),
         numerals: v('numeral-system'), numeralVariant: v('numeral-variant'), classifiers: v('classifiers'), numeralPosition: v('numeral-position'),
-        onsetClusters: checkedClusters('onset'), codaClusters: checkedClusters('coda'), maxCluster: v('max-cluster')
+        onsetClusters: checkedClusters('onset'), codaClusters: checkedClusters('coda'), maxCluster: v('max-cluster'),
+        script: checkedScript()
     };
 }
 
@@ -52,74 +54,95 @@ function populateFilters() {
     }
 }
 
-function renderDictionary() {
-    if (!current) return;
-    $('dictionary-output').innerHTML = dictionaryHtml(current.lexicon, $('dictionary-direction')?.value || 'conlang-en', $('dictionary-search')?.value);
-}
-
 // the writing system chosen in the Writing tab is the one that is saved
 const numeralOptions = () => ({ system: $('writing-numerals')?.value ?? 'auto', orientation: $('writing-stave')?.value ?? 'auto' });
 const writingOptions = () => ({ writing: $('writing-type')?.value ?? 'auto', direction: $('writing-direction')?.value ?? 'auto', numerals: numeralOptions() });
-const EXPORTS = {
-    html: [l => toHtml(languageDocument(l, VERSION, writingOptions())), 'html', 'text/html'],
-    md: [l => toMarkdown(languageDocument(l, VERSION, writingOptions())), 'md', 'text/markdown'],
-    csv: [l => lexiconCsv(l), 'csv', 'text/csv'],
-    json: [l => languageJson(l, VERSION, writingOptions()), 'json', 'application/json']
-};
+const descOptions = () => ({ pageLinks: $('desc-page-links')?.checked, termLinks: $('desc-term-links')?.checked, infobox: $('desc-template')?.checked ? 'template' : 'table' });
 
-function exportLanguage(lang, kind) {
-    const [build, ext, type] = EXPORTS[kind];
-    const url = URL.createObjectURL(new Blob([build(lang)], { type: `${type};charset=utf-8` }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${safeName(lang)}.${ext}` });
+function download({ text, type, name }) {
+    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say(`Exported ${safeName(lang)}.${ext}.`);
+    say(`Exported ${name}.`);
 }
-
-const descOptions = () => ({ pageLinks: $('desc-page-links')?.checked, termLinks: $('desc-term-links')?.checked, infobox: $('desc-template')?.checked ? 'template' : 'table' });
-function renderDescription() {
-    if (!current) return;
-    const out = $('description-output');
-    out.className = '';
-    out.innerHTML = descriptionHtml(describeLanguage(current, writingOptions()), { ipa: $('show-ipa')?.checked, termLinks: $('desc-term-links')?.checked });
-}
-function exportDescription(kind) {
+async function exportAs(kind) {
     if (!current) return say('Generate a language first.');
-    const d = describeLanguage(current, writingOptions());
-    const text = kind === 'wiki' ? descriptionWikitext(d, descOptions()) : descriptionMarkdown(d);
-    const ext = kind === 'wiki' ? 'wiki.txt' : 'description.md';
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${safeName(current)}.${ext}` });
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say(`Exported ${safeName(current)}.${ext}.`);
-}
-
-function renderNumerals() {
-    if (!current) return;
-    const out = $('numerals-output');
-    out.className = '';
-    out.innerHTML = numeralsHtml(current);
-    updateNumberResult();
-}
-function updateNumberResult() {
-    const box = $('numeral-result');
-    if (box && current) box.innerHTML = numberResultHtml(current, Number($('numeral-input').value));
+    try { download(await call('export', { kind, options: { writing: writingOptions(), description: descOptions() } })); } catch (e) { say('Export error: ' + e.message); }
 }
 
 let nameSalt = 0;
-function renderNames() {
-    if (!current) return;
-    const kind = $('names-kind').value, count = Number($('names-count').value) || 20;
-    $('names-output').className = '';
-    $('names-output').innerHTML = namesHtml(generateNames(current, { kind, count, salt: nameSalt, scheme: $('names-scheme').value }), kind);
+// The parts of the page that show the language. panel: the tab or sub-tab they are in; options: what the session needs to know.
+const PARTS = [
+    { id: 'description-output', panel: 'description', view: 'description', options: () => ({ writing: writingOptions(), termLinks: $('desc-term-links')?.checked }) },
+    { id: 'grammar-toc', panel: 'grammar', view: 'grammar-toc', keepClass: true },
+    { id: 'grammar-output', panel: 'grammar', view: 'grammar' },
+    { id: 'numerals-output', panel: 'grammar', view: 'numerals', after: () => updateNumberResult() },
+    { id: 'calendar-output', panel: 'grammar', view: 'calendar' },
+    { id: 'grammar-abbreviations', panel: 'grammar', view: 'abbreviations', className: 'gram-section' },
+    { id: 'lexicon-output', panel: 'lex-words', view: 'lexicon' },
+    { id: 'dictionary-output', panel: 'lex-dictionary', view: 'dictionary', options: () => ({ direction: $('dictionary-direction')?.value, query: $('dictionary-search')?.value }) },
+    { id: 'names-output', panel: 'lex-names', view: 'names', options: () => ({ kind: $('names-kind').value, count: Number($('names-count').value) || 20, salt: nameSalt, scheme: $('names-scheme').value }) },
+    { id: 'semantics-output', panel: 'lex-semantics', view: 'semantics' },
+    { id: 'derivation-output', panel: 'lex-derivation', view: 'derivation' },
+    { id: 'sample-sentences-output', panel: 'texts', view: 'texts' },
+    { id: 'writing-output', panel: 'writing', view: 'writing', options: () => ({ writing: writingOptions() }), after: () => { if ($('write-output')?.innerHTML) renderWrittenText(); } },
+    { id: 'history-output', panel: 'history', view: 'history' }
+];
+const partOf = id => PARTS.find(p => p.id === id);
+const ready = new Set();       // ids of the parts that show the current language with the current options
+const asked = new Map();       // element id -> number of the last request; an older answer that arrives late is dropped
+
+// Asks for a piece of HTML and puts it into the element, unless something newer was asked for the same element meanwhile.
+async function fill(id, view, options = {}) {
+    const n = (asked.get(id) ?? 0) + 1;
+    asked.set(id, n);
+    let html;
+    try { html = await call('view', { name: view, options: { ipa: $('show-ipa')?.checked, ...options } }); } catch (e) { html = `<div class="error">${esc(e.message)}</div>`; }
+    if (asked.get(id) !== n || !$(id)) return false;
+    $(id).innerHTML = html;
+    return true;
+}
+const isShown = panel => { const p = $(panel); return !!p?.classList.contains('active') && (!p.classList.contains('sub-panel') || !!p.closest('.tab-panel')?.classList.contains('active')); };
+async function show(part) {
+    if (!current || ready.has(part.id)) return;
+    ready.add(part.id);
+    if (await fill(part.id, part.view, part.options?.())) {
+        if (!part.keepClass) $(part.id).className = part.className ?? '';
+        part.after?.();
+    }
+}
+const showParts = () => PARTS.filter(p => isShown(p.panel)).forEach(show);
+// An option of a part changed: made again now if it is on screen, otherwise when it is opened.
+function refresh(...ids) {
+    for (const id of ids) ready.delete(id);
+    showParts();
+}
+// A new language (or another transcription): nothing on the page is valid any more.
+function invalidate(waitText = 'Preparing…') {
+    ready.clear();
+    for (const p of PARTS) {
+        asked.set(p.id, (asked.get(p.id) ?? 0) + 1);
+        if (p.keepClass) { $(p.id).innerHTML = ''; continue; }
+        $(p.id).className = 'empty'; $(p.id).textContent = waitText;
+    }
+}
+
+function updateNumberResult() {
+    if (current && $('numeral-result')) fill('numeral-result', 'number', { number: Number($('numeral-input').value) });
+}
+function renderWrittenText() {
+    const out = $('write-output');
+    if (!out) return;
+    if (!current) { out.innerHTML = '<p class="sub">Generate a language first.</p>'; return; }
+    fill('write-output', 'written', { text: $('write-input').value, writing: writingOptions(), pointed: $('write-pointed').checked, lookup: $('write-lookup').checked });
 }
 
 function render(lang) {
     nameSalt = 0;
-    setStress(stressOf(lang));
     const box = $('generation-output');
     box.className = 'result';
-    box.innerHTML = resultHtml(lang);
+    box.innerHTML = lang.html;
     $('copy-code')?.addEventListener('click', async () => {
         const text = $('language-code').value;
         try { await navigator.clipboard.writeText(text); say('Language code copied.'); } catch { $('language-code').select(); say('Select the code and copy it (Ctrl+C).'); }
@@ -127,51 +150,10 @@ function render(lang) {
     $('language-code')?.addEventListener('focus', ev => ev.target.select());
     $('make-sister')?.addEventListener('click', () => otherBranch('sister'));
     $('make-first')?.addEventListener('click', () => otherBranch('daughter'));
-    $('keep-seed')?.addEventListener('click', () => { $('seed').value = lang.spec.seed; say('Seed copied into the Seed field.'); });
-    box.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => exportLanguage(lang, b.dataset.export)));
-    const samples = $('sample-sentences-output');
-    samples.className = '';
-    samples.innerHTML = samplesHtml(lang) + textsHtml(lang);
-    const gram = $('grammar-output');
-    gram.className = '';
-    gram.innerHTML = grammarGuideHtml(lang) + grammarTablesHtml(lang);
-    $('grammar-toc').innerHTML = grammarTocHtml(lang);
-    const abbr = $('grammar-abbreviations');
-    abbr.className = 'gram-section';
-    abbr.innerHTML = abbreviationsHtml(lang);
-    const lex = $('lexicon-output');
-    lex.className = '';
-    lex.onclick = ev => { const b = ev.target.closest('[data-lex-toggle]'); if (b) lex.querySelectorAll('.lex-section').forEach(d => { d.open = b.dataset.lexToggle === 'open'; }); };
-    lex.innerHTML = `<div class="card">${lexiconHtml(lang.lexicon)}</div>`;
-    for (const [id, html] of [['semantics-output', semanticsHtml(lang)], ['derivation-output', derivationHtml(lang)]]) { $(id).className = ''; $(id).innerHTML = html; }
-    renderDescription();
-    renderDictionary();
-    renderNumerals();
-    renderNames();
-    const cal = $('calendar-output');
-    cal.className = '';
-    cal.innerHTML = calendarHtml(lang);
-    const hist = $('history-output');
-    hist.className = '';
-    hist.innerHTML = historyHtml(lang);
-    lastLang = lang;
-    renderWriting();
-}
-
-let lastLang = null;
-function renderWriting() {
-    const out = $('writing-output');
-    if (!out || !lastLang) return;
-    out.className = '';
-    out.innerHTML = writingHtml(lastLang, $('writing-type')?.value ?? 'auto', $('writing-direction')?.value ?? 'auto', numeralOptions());
-    if ($('write-output')?.innerHTML) renderWrittenText();
-}
-
-function renderWrittenText() {
-    const out = $('write-output');
-    if (!out) return;
-    if (!lastLang) { out.innerHTML = '<p class="sub">Generate a language first.</p>'; return; }
-    out.innerHTML = writeTextHtml(lastLang, $('write-input').value, { choice: $('writing-type')?.value ?? 'auto', direction: $('writing-direction')?.value ?? 'auto', pointed: $('write-pointed').checked, lookup: $('write-lookup').checked, numerals: numeralOptions() });
+    $('keep-seed')?.addEventListener('click', () => { $('seed').value = lang.seed; say('Seed copied into the Seed field.'); });
+    box.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => exportAs(b.dataset.export)));
+    invalidate();
+    showParts();
 }
 
 // Form controls by input key (the keys of the language code); used to put a code back into the form.
@@ -187,25 +169,42 @@ function applyInput(input) {
         const wanted = input[`${position}Clusters`] ?? [];
         for (const box of document.querySelectorAll(`input[name="${position}-clusters"]`)) box.checked = wanted.includes(box.value);
     }
+    setScript(input.script ?? GENRES[genre]?.sound.script);   // a code without the option (before 1.41.1) means the genre's choice
     if ($('seed')) $('seed').value = input.seed ?? 'auto';
 }
 
-let currentBranch = 'daughter';
-function generate(keepSeed = false, branch = 'daughter') {
-    try {
-        const input = readInput();
-        if (keepSeed === true && current) input.seed = current.spec.seed;   // same language, another numeral choice
-        currentBranch = branch;
-        current = generateLanguage(input, vocabulary, templates, derivations, { branch });
-        render(current);
-        say(`Generated ${current.lexicon.length} entries.`);
-    } catch (e) {
-        console.error(e);
-        say('Generation error: ' + e.message);
-        const box = $('generation-output');
-        box.className = 'result';
-        box.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+// One language at a time: what is asked while another is being made waits, and only the last request counts.
+let busy = false, queued = null;
+function setBusy(on) {
+    busy = on;
+    for (const id of ['generate', 'regenerate', 'load-code', 'make-sister', 'make-first']) if ($(id)) $(id).disabled = on;
+    document.body.setAttribute('aria-busy', String(on));
+}
+async function generate(keepSeed = false, branch = 'daughter') {
+    const input = readInput();
+    if (keepSeed === true && current) input.seed = current.seed;   // same language, another numeral choice
+    if (busy) { queued = { input, branch }; return; }
+    let job = { input, branch };
+    setBusy(true);
+    say('Generating…');
+    while (job) {
+        try {
+            const lang = await call('generate', job);
+            if (!queued) {
+                current = lang;
+                render(lang);
+                say(`Generated ${lang.entries} entries.`);
+            }
+        } catch (e) {
+            console.error(e);
+            say('Generation error: ' + e.message);
+            const box = $('generation-output');
+            box.className = 'result';
+            box.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+        }
+        job = queued; queued = null;
     }
+    setBusy(false);
 }
 
 // The sister (or the first language again) of the language on screen: same seed and options, the form is put back as they were.
@@ -215,12 +214,13 @@ function otherBranch(branch) {
     generate(false, branch);
 }
 
-function loadCode() {
+async function loadCode() {
     const msg = $('code-message');
-    const result = decodeLanguageCode($('code-input')?.value);
+    const result = decodeLanguageCode($('code-input')?.value, VERSION, print);
     if (!result.ok) { if (msg) msg.textContent = result.error; return; }
     applyInput(result.input);
-    generate(false, result.branch);
+    if (msg) msg.textContent = '';
+    await generate(false, result.branch);
     if (msg) msg.textContent = result.warning ?? `Code loaded (${result.branch === 'sister' ? 'sister language' : 'first language'}).`;
 }
 
@@ -300,11 +300,11 @@ function installClusterControls() {
         const items = [['none', 'None'], ...Object.keys(CLUSTER_SETS[position]).map(k => [k, CLUSTER_LABELS[k] ?? k])];
         return `<fieldset class="cluster-group" data-position="${position}"><legend>${title}</legend>${items.map(([value, text]) => `<label class="cluster-option"><input type="checkbox" name="${position}-clusters" value="${esc(value)}"> ${esc(text)}</label>`).join('')}</fieldset>`;
     };
-    box.innerHTML = `${group('onset', 'Onset clusters (word-initial)')}${group('coda', 'Coda clusters (word-final)')}<div class="field"><label for="max-cluster">Maximum cluster length</label><select id="max-cluster"><option value="3" selected>3 consonants</option><option value="2">2 consonants</option></select></div><div class="sub cluster-hint">Nothing checked = default of the consonant model. Sets that use consonants outside the model are skipped.</div>`;
+    box.innerHTML = `${group('onset', 'Onset clusters (word-initial)')}${group('coda', 'Coda clusters (word-final)')}<div class="field"><label for="max-cluster">Maximum cluster length</label><select id="max-cluster"><option value="3" selected>3 consonants</option><option value="2">2 consonants</option></select></div><div class="sub cluster-hint">Nothing checked = default of the consonant model. Sets that use consonants outside the model are skipped.</div><fieldset class="script-controls"><legend>Expanded letters</legend><div class="script-options">${EXPANSION_KEYS.map(k => `<label class="cluster-option"><input type="checkbox" name="script" value="${esc(k)}"> ${esc(EXPANSIONS[k].label)}</label>`).join('')}</div></fieldset><div class="sub cluster-hint">Two or three letters of each checked group join the alphabet, if the language has their base letter. Nothing checked = no expanded letters.</div>`;
     seed.insertAdjacentElement('afterend', box);
     box.addEventListener('change', ev => {
         const input = ev.target;
-        if (input.type !== 'checkbox') return;
+        if (input.type !== 'checkbox' || input.name === 'script') return;
         const same = [...box.querySelectorAll(`input[name="${input.name}"]`)];
         if (input.checked && input.value === 'none') same.forEach(i => { if (i !== input) i.checked = false; });
         else if (input.checked) same.find(i => i.value === 'none').checked = false;
@@ -337,6 +337,7 @@ function applyGenre(id) {
     for (const [position, list] of [['onset', g.sound.onsetClusters], ['coda', g.sound.codaClusters]]) {
         for (const box of document.querySelectorAll(`input[name="${position}-clusters"]`)) box.checked = !!list?.includes(box.value);
     }
+    setScript(g.sound.script);
     $('consonants')?.dispatchEvent(new Event('change'));
 }
 
@@ -373,6 +374,7 @@ function installRelationControls() {
 function showTab(name) {
     document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.tab === name; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === name));
+    showParts();
 }
 
 function installTabs() {
@@ -383,6 +385,7 @@ function installTabs() {
         if (!b) return;
         bar.querySelectorAll('.subtab').forEach(t => { t.classList.toggle('active', t === b); t.setAttribute('aria-selected', String(t === b)); });
         bar.parentElement.querySelectorAll(':scope > .sub-panel').forEach(p => p.classList.toggle('active', p.id === b.dataset.sub));
+        showParts();
     }));
     // links to another tab, and in-page anchors of the Grammar tab (the page has no routing of its own)
     document.addEventListener('click', ev => {
@@ -398,15 +401,18 @@ function installTabs() {
 function installVocabularyTools() {
     $('open-vocabulary')?.addEventListener('click', () => { window.location.href = 'vocabulary.html'; });
     $('copy-vocabulary')?.addEventListener('click', async () => {
-        const r = current ? lexiconRows(current.lexicon) : [];
-        if (!r.length) return say('Generate a language before copying its lexicon.');
-        const text = r.map(x => [x.word, x.english, x.meta].filter(Boolean).join('\t')).join('\n');
-        try { await navigator.clipboard.writeText(text); } catch {
-            const area = Object.assign(document.createElement('textarea'), { value: text });
+        if (!current) return say('Generate a language before copying its lexicon.');
+        const answer = call('copy', { ipa: $('show-ipa')?.checked });
+        try {
+            // the clipboard is asked at once, while the click still counts as the user's; the text follows
+            if (navigator.clipboard?.write && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': answer.then(x => new Blob([x.text], { type: 'text/plain' })) })]);
+            else await navigator.clipboard.writeText((await answer).text);
+        } catch {
+            const area = Object.assign(document.createElement('textarea'), { value: (await answer).text });
             area.style.cssText = 'position:fixed;opacity:0';
             document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove();
         }
-        say(`Copied ${r.length} lexicon entries to the clipboard.`);
+        say(`Copied ${(await answer).count} lexicon entries to the clipboard.`);
         const b = $('copy-vocabulary'), label = b.lastChild; const old = label.textContent; label.textContent = 'Copied'; setTimeout(() => { label.textContent = old; }, 1200);
     });
 }
@@ -419,23 +425,20 @@ async function loadJson(path) {
 
 async function start() {
     if ($('app-version')) $('app-version').textContent = `v${VERSION}`;
-    $('desc-export-wiki')?.addEventListener('click', () => exportDescription('wiki'));
-    $('desc-export-md')?.addEventListener('click', () => exportDescription('md'));
-    $('desc-term-links')?.addEventListener('change', renderDescription);
-    for (const id of ['writing-type', 'writing-direction']) $(id)?.addEventListener('change', renderDescription);
+    $('desc-export-wiki')?.addEventListener('click', () => exportAs('description-wiki'));
+    $('desc-export-md')?.addEventListener('click', () => exportAs('description-md'));
+    $('desc-term-links')?.addEventListener('change', () => refresh('description-output'));
+    $('lexicon-output')?.addEventListener('click', ev => { const b = ev.target.closest('[data-lex-toggle]'); if (b) document.querySelectorAll('#lexicon-output .lex-section').forEach(d => { d.open = b.dataset.lexToggle === 'open'; }); });
     installTabs(); installRelationControls(); installVocabularyTools(); installMeanSlider(); installPhonotacticInfo(); installClusterControls(); installGenreControls();
     $('generate')?.addEventListener('click', () => generate());
     $('load-code')?.addEventListener('click', loadCode);
     $('code-input')?.addEventListener('keydown', ev => { if (ev.key === 'Enter') loadCode(); });
-    $('writing-type')?.addEventListener('change', renderWriting);
-    $('writing-direction')?.addEventListener('change', renderWriting);
-    $('writing-numerals')?.addEventListener('change', renderWriting);
-    $('writing-stave')?.addEventListener('change', renderWriting);
+    for (const id of ['writing-type', 'writing-direction', 'writing-numerals', 'writing-stave']) $(id)?.addEventListener('change', () => refresh('writing-output', 'description-output'));
     $('write-go')?.addEventListener('click', renderWrittenText);
     $('write-lookup')?.addEventListener('change', renderWrittenText);
     $('write-pointed')?.addEventListener('change', renderWrittenText);
     $('write-input')?.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); renderWrittenText(); } });
-    $('show-ipa')?.addEventListener('change', () => { setShowIpa($('show-ipa').checked); if (current) render(current); });
+    $('show-ipa')?.addEventListener('change', () => { if (current) { invalidate(); showParts(); } });
     $('regenerate')?.addEventListener('click', () => { randomize(); generate(); });
     $('randomize')?.addEventListener('click', randomize);
     $('clear-filters')?.addEventListener('click', () => FILTERS.forEach(id => { if ($(id)) $(id).value = ''; }));
@@ -453,19 +456,19 @@ async function start() {
         $('names-kind').innerHTML = NAME_KINDS.map(k => `<option value="${k.id}">${esc(k.label)}</option>`).join('');
         $('names-scheme').innerHTML = PERSON_SCHEMES.map(k => `<option value="${k.id}">${esc(k.label)}</option>`).join('');
         const syncScheme = () => { $('names-scheme').disabled = $('names-kind').value !== 'person'; };
-        $('names-scheme').addEventListener('change', () => { nameSalt = 0; renderNames(); });
-        $('names-kind').addEventListener('change', () => { nameSalt = 0; syncScheme(); renderNames(); });
-        $('names-count').addEventListener('change', renderNames);
-        $('names-more').addEventListener('click', () => { nameSalt++; renderNames(); });
+        $('names-scheme').addEventListener('change', () => { nameSalt = 0; refresh('names-output'); });
+        $('names-kind').addEventListener('change', () => { nameSalt = 0; syncScheme(); refresh('names-output'); });
+        $('names-count').addEventListener('change', () => refresh('names-output'));
+        $('names-more').addEventListener('click', () => { nameSalt++; refresh('names-output'); });
     }
-    $('dictionary-direction')?.addEventListener('change', renderDictionary);
-    $('dictionary-search')?.addEventListener('input', renderDictionary);
+    $('dictionary-direction')?.addEventListener('change', () => refresh('dictionary-output'));
+    $('dictionary-search')?.addEventListener('input', () => refresh('dictionary-output'));
     try {
         const loaded = await loadVocabulary();
         vocabulary = loaded.vocabulary;
-        templates = await loadJson('data/sentence-templates.json');
-        derivations = (await loadJson('data/derivations.json').catch(() => ({ derivations: [] }))).derivations;
+        const [templates, { derivations }] = await Promise.all([loadJson('data/sentence-templates.json'), loadJson('data/derivations.json').catch(() => ({ derivations: [] }))]);
         populateFilters();
+        print = (await call('load', { vocabulary, templates, derivations })).vocabularyPrint;
         if ($('db-status')) $('db-status').textContent = `Vocabulary loaded: ${vocabulary.length} entries${loaded.edits ? ` (${loaded.edits} local edit${loaded.edits === 1 ? '' : 's'} from the vocabulary manager)` : ''}${loaded.warning ? ` — ${loaded.warning}` : ''}`;
     } catch (e) {
         console.error(e);

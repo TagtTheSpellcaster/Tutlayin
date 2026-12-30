@@ -4,6 +4,9 @@
 import { GUIDE_TEXTS } from './texts.js';
 import { ABBREVIATIONS, glossWord, glossOf, codesIn } from './gloss.js';
 import { inflect, genderOf } from '../morphology/inflect.js';
+import { describeGender } from '../morphology/gender.js';
+import { affixForms } from '../morphology/harmony.js';
+import { patternText, rootText } from '../morphology/rootpattern.js';
 import { personCells } from '../morphology/affixes.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
@@ -21,8 +24,8 @@ const VERBS = { see: ['sees', 'saw', 'seen', 'seeing'], eat: ['eats', 'ate', 'ea
 const BE = { '1.singular': ['am', 'was'], '2.singular': ['are', 'were'], '3.singular': ['is', 'was'], '1.plural': ['are', 'were'], '2.plural': ['are', 'were'], '3.plural': ['are', 'were'], '1.dual': ['are', 'were'], '2.dual': ['are', 'were'], '3.dual': ['are', 'were'] };
 const HAVE = { '3.singular': 'has' };
 
-const PLURALS = { child: 'children', man: 'men', woman: 'women' };
-const pluralOf = lemma => PLURALS[lemma] ?? `${lemma}s`;
+const PLURALS = { child: 'children', man: 'men', woman: 'women', person: 'people', foot: 'feet', tooth: 'teeth', mouse: 'mice', goose: 'geese', ox: 'oxen', fish: 'fish', sheep: 'sheep', deer: 'deer', leaf: 'leaves', wolf: 'wolves', knife: 'knives', life: 'lives', wife: 'wives', thief: 'thieves', loaf: 'loaves', half: 'halves', shelf: 'shelves', calf: 'calves' };
+const pluralOf = lemma => PLURALS[lemma] ?? (/(s|x|z|ch|sh)$/.test(lemma) ? `${lemma}es` : /[^aeiou]y$/.test(lemma) ? `${lemma.slice(0, -1)}ies` : `${lemma}s`);
 function nounEnglish(lemma, f) {
     const det = f.possessor ? POSS[f.possessor] : 'the';
     const head = f.number === 'dual' ? `${det} two ${pluralOf(lemma)}` : `${det} ${f.number === 'plural' ? pluralOf(lemma) : lemma}`;
@@ -66,6 +69,7 @@ function calqueOf(parts, entry) {
         const m = p.meaning;
         switch (p.kind) {
             case 'stem': case 'stem-alt': return entry.lemma.replace(/\s+/g, '_');
+            case 'broken': return `${entry.lemma.replace(/\s+/g, '_')}[many]`;
             case 'suppletive': return `${entry.lemma}[${glossOf(p, entry).split('.').pop()}]`;
             case 'number': return m === 'dual' ? 'two' : 'many';
             case 'gender': return `(${m[0]})`;
@@ -186,23 +190,62 @@ function numberTopic(lang, noun) {
     return t;
 }
 
+// Root and pattern: words of one root, then singular and broken plural.
+function rootTopic(lang) {
+    const info = lang.morphology.roots;
+    if (!info) return null;
+    const t = topic('root-pattern', 'Root and pattern', 'root-pattern');
+    const byId = new Map(lang.lexicon.map(e => [e.id, e])), family = new Map();
+    for (const e of lang.lexicon) if (e.derivation?.position === 'pattern') { const k = rootText(e.root); (family.get(k) ?? family.set(k, []).get(k)).push(e); }
+    const best = [...family.values()].filter(f => byId.get(f[0].derivation.bases[0])?.root).sort((a, b) => b.length - a.length).slice(0, 2);
+    const show = e => ({ words: [{ form: e.form, seg: `*${rootText(e.root)} + ${patternText(e.pattern)}`, gloss: e.lemma }], translation: `${e.pos === 'verb' ? 'to ' : ''}${e.lemma}` });
+    for (const f of best) for (const e of [byId.get(f[0].derivation.bases[0]), ...f].slice(0, 4)) t.examples.push(show(e));
+    const broken = lang.lexicon.filter(e => e.plural && !e.gloss && !e.colex && e.tier !== 'domain' && e.domain !== 'taboo' && !/ /.test(e.lemma)).sort((a, b) => NOUNS.includes(b.lemma) - NOUNS.includes(a.lemma)).slice(0, 3);
+    for (const e of broken) for (const number of ['singular', 'plural']) t.examples.push(single(word(lang, e, { number }), nounEnglish(e.lemma, { number })));
+    t.local.push(...lang.morphology.rootsText, 'The structure is given in the forms of the mother language; sound changes may have blurred it since.');
+    return t;
+}
+
+// Vowel harmony: the same endings on a noun of each class.
+function harmonyTopic(lang) {
+    const h = lang.morphology.harmony;
+    if (!h) return null;
+    const t = topic('harmony', 'Vowel harmony', `harmony.${h.kind}`);
+    const { spec, model } = morphOf(lang), endings = [spec.numbers.includes('plural') ? { number: 'plural' } : null, ...model.cases.slice(1).map(c => ({ number: 'singular', case: c })), ...['1.singular', '2.singular', '3.singular'].map(p => ({ number: 'singular', possessor: p }))].filter(Boolean);
+    const nouns = lang.lexicon.filter(e => e.pos === 'noun' && !e.gloss && !e.loan && e.tier !== 'domain' && !/ /.test(e.lemma)).sort((a, b) => NOUNS.includes(b.lemma) - NOUNS.includes(a.lemma));
+    const last = (e, f) => word(lang, e, f).g.parts.at(-1).text;
+    // the first ending that shows the alternation on two nouns whose other endings are regular
+    for (const f of endings) {
+        const plain = nouns.slice(0, 40).filter(e => word(lang, e, f).g.parts.length === 2 && !word(lang, e, f).g.irregular);
+        const pair = plain.slice(0, 8).map(a => [a, plain.find(e => affixForms(last(a, f), h).length > 1 && last(e, f) !== last(a, f) && affixForms(last(a, f), h).includes(last(e, f)))]).find(x => x[1]);
+        if (!pair) continue;
+        for (const e of pair) t.examples.push(single(word(lang, e, f), nounEnglish(e.lemma, f)));
+        if (t.examples.length >= 6) break;
+    }
+    t.local.push(...lang.morphology.harmonyText);
+    return t;
+}
+
 function genderTopic(lang) {
     const { spec } = morphOf(lang), m = morphOf(lang);
     if (spec.morphology === 'isolating' || !spec.genders.length) return null;
     const adj = pickAdjective(lang);
     if (!adj) return null;
-    const t = topic('gender', 'Gender', 'gender');
+    const t = topic('gender', 'Gender', `gender.${lang.morphology.gender?.system ?? 'formal'}`);
     const nouns = lang.lexicon.filter(e => e.pos === 'noun' && !e.gloss && NOUNS.concat(['man', 'woman', 'child', 'friend', 'river', 'road', 'bird', 'fish']).includes(e.lemma));
-    for (const g of spec.genders) {
-        const n = nouns.find(e => genderOf(e, spec) === g);
-        if (!n) continue;
+    // a man, a woman and a thing of each gender
+    const beings = ['man', 'woman'].map(l => nouns.find(e => e.lemma === l)).filter(Boolean);
+    const things = spec.genders.map(g => nouns.find(e => !['sex', 'person'].includes(e.genderBy) && genderOf(e, spec) === g) ?? lang.lexicon.find(e => e.pos === 'noun' && e.features?.animacy && !['abstract', 'quality', 'time', 'material', 'food'].includes(e.domain) && !e.gloss && e.tier !== 'domain' && e.domain !== 'taboo' && !e.lemma.includes(' ') && !['sex', 'person'].includes(e.genderBy) && genderOf(e, spec) === g)).filter(Boolean);
+    for (const n of [...beings, ...things]) {
+        const g = genderOf(n, spec);
         const pl = spec.morphology === 'fusional' && spec.numbers.includes('plural');   // the singular of the base case is unmarked in a fusional paradigm
         const a = glossWord(adj, { gender: g, number: pl ? 'plural' : 'singular' }, m), b = glossWord(n, pl ? { number: 'plural' } : {}, m);
         t.examples.push({ words: [{ form: b.form, seg: b.seg, gloss: b.gloss }, { form: a.form, seg: a.seg, gloss: a.gloss }], translation: `${adj.lemma} ${pl ? pluralOf(n.lemma) : n.lemma} (${g} noun)`, calque: `${calqueOf(b.parts, n)} ${calqueOf(a.parts, adj)}` });
     }
-    t.local.push(`Genders: ${spec.genders.join(', ')}. In sentences the adjective stands ${lang.syntax.adjectivePosition} the noun; the examples list the noun first.`);
+    t.local.push(...describeGender(lang.morphology.gender));
+    t.local.push(`In sentences the adjective stands ${lang.syntax.adjectivePosition} the noun; the examples list the noun first.`);
     const first = t.examples[0];
-    t.box = first ? { lines: ['The ending of the adjective changes with the gender of the noun; the noun itself does not change.'], calque: first.calque, note: NOTE } : null;
+    t.box = first ? { lines: [spec.morphology === 'fusional' ? 'The ending of the adjective changes with the gender of the noun. The noun has the endings of its own gender, but its gender never changes.' : 'The ending of the adjective changes with the gender of the noun; the noun itself does not change.'], calque: first.calque, note: NOTE } : null;
     return t.examples.length ? t : null;
 }
 
@@ -414,7 +457,7 @@ function syntaxTopics(lang) {
 
 export function buildGuide(lang) {
     const noun = pickNoun(lang);
-    const nominal = [morphTypeTopic(lang, noun), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang)].filter(Boolean);
+    const nominal = [morphTypeTopic(lang, noun), rootTopic(lang), harmonyTopic(lang), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang)].filter(Boolean);
     const verbal = verbalTopics(lang);
     const syntax = syntaxTopics(lang);
     const sections = [{ id: 'guide-nominal', title: 'Nouns and noun phrases', topics: nominal }, { id: 'guide-verbal', title: 'Verbs', topics: verbal }, { id: 'guide-syntax', title: 'Clauses and sentences', topics: syntax }];

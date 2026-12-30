@@ -12,7 +12,13 @@ import { numeralForm, isDefined, classifierFor } from '../numerals/system.js';
 
 const TIER_RANK = { core: 0, common: 1, domain: 2 };
 
+// The index of a lexicon is made once (a language realises hundreds of sentences with it; a lexicon is never changed in place).
+const indexes = new WeakMap();
 export function buildIndex(lexicon) {
+    if (!indexes.has(lexicon)) indexes.set(lexicon, makeIndex(lexicon));
+    return indexes.get(lexicon);
+}
+function makeIndex(lexicon) {
     const byId = new Map(lexicon.map(e => [e.id, e]));
     const byLemma = new Map();
     for (const e of lexicon) {
@@ -114,6 +120,9 @@ function nounPhrase(np, role, ctx) {
             counted = group;
         }
         const features = { case: role.case, number: numberHere, possessor };
+        // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
+        const perSubject = h.pos === 'adjective' && heads.length === 1 && !np.degree && !np.adj ? role.agree?.genders : null;
+        if (perSubject?.length > 1) return [{ kind: 'alts', options: perSubject.map(gender => [word(h, { ...features, gender })]) }];
         if (h.pos === 'adjective') features.gender = role.agree?.gender ?? spec.genders[0] ?? null;
         // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
         const comparative = np.degree === 'comparative' && h.pos === 'adjective';
@@ -151,7 +160,7 @@ function nounPhrase(np, role, ctx) {
         const second = nounPhrase(np.and, role, ctx);
         tokens = [...tokens, word(need('and:conjunction')), ...second.tokens];
     }
-    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null };
+    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads };
 }
 
 function prepositionalPhrase(pp, ctx, adpPos) {
@@ -205,12 +214,15 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
     const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun);
 
     const parts = {};
-    let subjectHead = null;
+    let subjectHead = null, subjectHeads = [];
     if (template.S) {
         const r = nounPhrase(template.S, { case: caseS }, ctx);
-        parts.S = prodrop ? [] : r.tokens; subjectHead = r.head;
+        parts.S = prodrop ? [] : r.tokens; subjectHead = r.head; subjectHeads = r.heads;
     }
-    const agree = subjectHead || template.S?.and ? { gender: subjectHead?.pos === 'noun' ? genderOf(subjectHead, spec) : null, number: template.S.and ? 'plural' : (template.S.number ?? 'singular') } : undefined;
+    // gender of the subject: the noun's own; for he, she and it the natural one; null (I, you, they, A and B) = the first gender
+    const subjectGender = h => !spec.genders.length ? null : h.pos === 'noun' ? genderOf(h, spec) : h.tags?.includes('female') ? 'feminine' : h.tags?.includes('male') ? 'masculine' : h.tags?.includes('neutral') && spec.genders.includes('neuter') ? 'neuter' : null;
+    const genders = subjectHeads.map(subjectGender), mixed = new Set(genders).size > 1;
+    const agree = subjectHead || subjectHeads.length || template.S?.and ? { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: template.S.and ? 'plural' : (template.S.number ?? 'singular') } : undefined;
     let objectNp = template.O;
     if (objectNp?.refl) {
         const cls = typeof objectNp.refl === 'string' ? objectNp.refl : sPronoun?.tags?.includes('male') ? 'male' : sPronoun?.tags?.includes('female') ? 'female' : 'neutral';

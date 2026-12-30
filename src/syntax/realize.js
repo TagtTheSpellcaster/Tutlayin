@@ -377,11 +377,20 @@ function reflexiveSuffix(template, verb, ctx) {
     return id !== EACH_OTHER || system === 'only' ? null : system === 'same' ? 'reflexive' : 'reciprocal';
 }
 
-// The person of the object on the verb (verb-person.js): { cell, dropped }, or null. An object pronoun is dropped, unless it is topic or focus.
+// A noun or a pronoun next to the verb is its object, whatever the dictionary says of the verb (it says nothing of "strike", and "intransitive" of
+// "sing"); an adverb or an adjective is not ("come here"). "Be" and "exist" have no object.
 const REFERS = new Set(['noun', 'pronoun', 'determiner']);
+const takesObject = (verb, ctx) => !!verb && verb.features.transitivity !== 'copula' && verb.id !== ctx.index.resolve(EXIST_REF)?.id;
+function directObject(np, ctx) {
+    if (!np || np.adp) return false;
+    const heads = asList(np.head ?? []).map(ref => ctx.index.resolve(ref)).filter(Boolean);
+    return !!np.refl || (heads.length > 0 && heads.every(h => REFERS.has(h.pos)));
+}
+
+// The person of the object on the verb (verb-person.js): { cell, dropped }, or null. An object pronoun is dropped, unless it is topic or focus.
 function objectPerson(np, r, c, ctx) {
     const system = ctx.morph.affixes.person?.object ?? 'none';
-    if (system === 'none' || !c.verbEntry || c.copula || c.verbEntry.id === ctx.index.resolve(EXIST_REF)?.id) return null;
+    if (system === 'none' || !takesObject(c.verbEntry, ctx)) return null;
     if (np.and) {          // "you and the dog": the words stay, the verb has the lowest person
         const persons = [np, np.and].flatMap(x => asList(x.head)).map(ref => ctx.index.resolve(ref)?.features?.person ?? 3);
         return system === 'always' ? { cell: cellOf(Math.min(...persons), 'plural') } : null;
@@ -413,7 +422,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const voice = template.V?.voice ?? null, voiceHow = voice ? ctx.valency[voice] : null;
     if (voice && !voiceHow) throw new Unavailable(`voice:${voice}`);
     // causative and applicative add an argument: an object is then a core argument whatever the verb says
-    const transitive = !!verbEntry && hasObject && (['transitive', 'ditransitive'].includes(verbEntry.features.transitivity) || voice === 'causative' || voice === 'applicative');
+    const transitive = !!verbEntry && hasObject && (['transitive', 'ditransitive'].includes(verbEntry.features.transitivity) || (takesObject(verbEntry, ctx) && (opts.gap === 'O' || directObject(template.O, ctx))) || voice === 'causative' || voice === 'applicative');
     const ergative = model.alignment === 'ergative-absolutive';
     const caseS = ergative ? (transitive ? 'ergative' : 'absolutive') : 'nominative';
     const caseO = copula ? caseS : ergative ? 'absolutive' : (transitive ? 'accusative' : 'nominative');

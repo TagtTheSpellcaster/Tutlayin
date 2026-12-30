@@ -4,6 +4,13 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.55.1
+- Fix: an object had no accusative, and in ergative languages its subject no ergative, after a verb the dictionary does not call transitive (*I strike the iron, the bride sings a lament, the enemy enters the hive*). A noun or a pronoun next to the verb is now its object, whatever the dictionary says of the verb; adverbs, adjectives, *be* and *exist* are left out, as before.
+- Copyright and license at the foot of both pages; the files exported do not carry them, since the languages belong to whoever generates them.
+- README: the chapters of WALS used for comparison are all credited, with their authors.
+- Consequence for existing seeds: words and endings are unchanged. In languages with cases some sentences of the genres change, and the lines of the stories with *watch*.
+- Tests: `syntax.test.mjs`, `theme.test.mjs`.
+
 ## 1.55.0
 - **The object on the verb** (`src/morphology/verb-person.js`): until now a verb showed only its subject. In 60% of the agglutinative languages and 20% of the fusional ones it shows the person of the object too, *help-I-you*. One system for each language, drawn from the seed:
   - **only for pronouns** (60% of them): the affix takes the place of the object pronoun and is not used with a noun;

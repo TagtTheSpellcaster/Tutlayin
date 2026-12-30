@@ -217,3 +217,16 @@ test('isolating languages: negation and auxiliary are words before the verb; imp
     const imp = { id: 'x', en: 'Come here.', mood: 'imperative', V: { head: 'come:verb' }, O: { head: 'here:adverb' } };
     assert.equal(tokenText(realize(imp, lang(L)).tokens), [f('space.here'), f('verb.come')].join(' '));
 });
+
+test('a noun after the verb is its object whatever the dictionary says of the verb; adverbs and "exist" have no object', () => {
+    const S = { head: 'wolf:noun' }, O = { head: 'house:noun' }, caseOf = (L, t, id) => realize(T('x', t), lang(L)).tokens.find(w => w.id === word(L, id).id).parts.find(p => p.kind === 'case')?.meaning;
+    const wolf = L => L.lexicon.find(e => e.lemma === 'wolf' && e.pos === 'noun').id, house = L => L.lexicon.find(e => e.lemma === 'house' && e.pos === 'noun').id;
+    const acc = gen({ relations: 'cases', articles: 'none' }), erg = gen({ relations: 'ergative', articles: 'none' });
+    for (const verb of ['watch', 'enter', 'see']) {          // unmarked, intransitive and transitive in the dictionary
+        const V = { head: `${verb}:verb` };
+        assert.equal(caseOf(acc, { S, V, O }, house(acc)), 'accusative', verb);
+        assert.equal(caseOf(erg, { S, V, O }, wolf(erg)), 'ergative', verb);
+        assert.equal(caseOf(erg, { S: { ...O, rel: { role: 'O', clause: { S, V } } }, V: { head: 'sleep:verb' } }, wolf(erg)), 'ergative', `${verb}, relative clause`);
+    }
+    for (const [verb, object] of [['come', { head: 'here:adverb' }], ['exist', { head: 'here:adverb' }], ['exist', O], ['be', O]]) assert.equal(caseOf(erg, { S, V: { head: `${verb}:verb` }, O: object }, wolf(erg)), undefined, verb);
+});

@@ -812,3 +812,5 @@ main {
 
 /* 1.42.0: the name, its cartouche and the version wrap on a narrow screen */
 .title-row { flex-wrap: wrap }
+.page-footer { margin-top: 24px; padding: 14px 24px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center }
+.page-footer a { color: var(--accent-text) }

@@ -167,3 +167,5 @@ form input { width: 100%; }
     .form-grid { grid-template-columns: 1fr; }
 }
 button.primary { background: #146b55; color: #fff; border-color: #1c9675; } button.primary:hover { background: #1a8068; }
+.page-footer { padding: 14px 32px 24px; border-top: 1px solid #d8ddd8; color: #5a615b; font-size: 12px; text-align: center; }
+.page-footer a { color: inherit; }

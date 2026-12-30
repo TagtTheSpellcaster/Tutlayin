@@ -47,3 +47,12 @@ test('theme: icons are decorative inline SVG coloured by the text', () => {
     for (const n of ICON_NAMES) { const s = iconSvg(n); assert.ok(s.includes('stroke="currentColor"') && s.includes('aria-hidden="true"') && s.includes('<path') || s.includes('<rect') || s.includes('<circle'), n); }
     assert.equal(iconSvg('no-such-icon'), '');
 });
+
+test('both pages have the copyright and the license at the foot; the exported files do not', () => {
+    const { license } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    assert.equal(license, 'GPL-3.0-or-later');
+    const feet = ['index.html', 'vocabulary.html'].map(f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').match(/<footer class="page-footer">.*<\/footer>/)?.[0]);
+    assert.ok(feet[0] && feet[0] === feet[1]);
+    assert.match(feet[0], /© \d{4} Alessandro Valli.*gnu\.org\/licenses\/gpl-3\.0.*version 3 or later/);
+    assert.ok(!/copyright|page-footer/i.test(fs.readFileSync(new URL('../src/export.js', import.meta.url), 'utf8')));
+});

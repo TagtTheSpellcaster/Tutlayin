@@ -19,7 +19,7 @@ The knights fear me. | S=the pl knight:n | V=fear:v | O=ME
 ## Dominion and age
 This is my dominion. | S=THIS | V=be:v | O=my dominion:n
 I rule the [mountain|sky]. | S=I | V=rule:v | O=the mountain:n|sky:n
-I am ancient. | S=I | V=be:v | O=ancient:a
+I am very ancient. | S=I | V=be:v | O=very ancient:a
 I remember everything. | S=I | V=remember:v | O=everything:pr
 
 ## Wrath and sleep

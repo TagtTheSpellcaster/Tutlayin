@@ -2,7 +2,7 @@
 // engine (inflect and the sentence realiser) and a "How it works" box with a word-for-word calque. Pure: language -> data.
 //   topic = { id, title, text, local: [strings], examples: [{ words: [{form, seg, gloss}], translation }], box: { lines, calque, note }? }
 import { GUIDE_TEXTS } from './texts.js';
-import { ABBREVIATIONS, glossWord, glossOf, codesIn, pronounGloss } from './gloss.js';
+import { ABBREVIATIONS, glossWord, glossOf, codesIn, joinParts, pronounGloss } from './gloss.js';
 import { inflect, genderOf } from '../morphology/inflect.js';
 import { agreementOf } from '../morphology/determiners.js';
 import { describeGender } from '../morphology/gender.js';
@@ -12,7 +12,7 @@ import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -76,7 +76,7 @@ function calqueOf(parts, entry) {
             case 'stem': case 'stem-alt': return entry.lemma.replace(/\s+/g, '_');
             case 'broken': return `${entry.lemma.replace(/\s+/g, '_')}[many]`;
             case 'suppletive': return `${entry.lemma}[${glossOf(p, entry).split('.').pop()}]`;
-            case 'repeated': return 'many';
+            case 'repeated': case 'reduplicant': return m === 'plural' ? 'many' : m;
             case 'number': return m === 'dual' ? 'two' : 'many';
             case 'gender': return `(${m[0]})`;
             case 'case': return CASE_CALQUE[m];
@@ -157,9 +157,9 @@ function glossSentence(lang, s) {
         if (code) { gloss = parts.map(p => stem(p) ? code : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? CODE_CALQUE[code] : calqueOf([p], e)).join('-'); }
         else if (!e && parts.length > 1) { gloss = parts.map(p => stem(p) ? t.lemma : glossOf(p, { pos: 'numeral' })).join('-'); calque = parts.map(p => stem(p) ? t.lemma : calqueOf([p], { lemma: t.lemma })).join('-'); }
         else if (e?.pos === 'pronoun' && e.features?.person) { gloss = parts.map(p => stem(p) ? pronounGloss(e) : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? e.lemma : calqueOf([p], e)).filter(Boolean).join('-'); }
-        else if (e) { gloss = parts.map(p => glossOf(p, e)).join('-'); calque = calqueOf(parts, e); }
+        else if (e) { gloss = joinParts(parts, parts.map(p => glossOf(p, e))); calque = calqueOf(parts, e); }
         else { gloss = t.gloss ?? t.id; calque = gloss; }
-        return { form: t.form, seg: parts.map(p => p.text).join('-'), gloss, calque };
+        return { form: t.form, seg: joinParts(parts, parts.map(p => p.text)), gloss, calque };
     });
     return { words: words.map(({ calque, ...w }) => w), calque: words.map(w => w.calque).join(' '), translation: s.english.replace(/\[([^\]|]+)(?:\|[^\]]*)*\]/g, '$1') };
 }
@@ -518,12 +518,15 @@ function syntaxTopics(lang) {
     const be = add('copula', 'Saying “I am”', `copula.${L.copula.system}`, [], [L.copulaText]);
     be.examples.push(...copulaExamples(lang).map(s => glossSentence(lang, s)));
     if (be.examples.length) be.box = { lines: ['Word for word, in the order the language puts them.'], calque: be.examples[0].calque, note: NOTE };
+    const twice = add('reduplication', 'Reduplication: “very” and “again and again”', `reduplication.${L.reduplication.system}`, [], [L.reduplicationText]);
+    twice.examples.push(...reduplicationExamples(lang).map(s => glossSentence(lang, s)));
+    if (twice.examples.length) twice.box = { lines: ['Word for word, in the order the language puts them.'], calque: (twice.examples[1] ?? twice.examples[0]).calque, note: NOTE };
     const own = add('having', 'Saying “I have”', `having.${L.possession}`, [], [L.possessionText]);
     own.examples.push(...possessionExamples(lang).map(s => glossSentence(lang, s)));
     if (own.examples.length) own.box = { lines: ['Word for word, in the order the language puts them.'], calque: own.examples[0].calque, note: NOTE };
     add('questions', 'Questions', 'questions', [/^Who are you/, /^Where is/, /^Do you understand/], [cap(lang.syntax.localText.wh) + '.']);
     add('prohibition', 'Prohibition', 'prohibition', [/^Do not/, /^I do not know/], [`Prohibition: ${L.localText.prohibitive}.`]);
-    add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);
+    add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am very tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);
     add('comparison', 'Comparison', 'comparison', [/^The road is/, /^This is (better|worse)/], ['Standard of comparison: the word for “than”.']);
     add('reported-speech', 'Reported speech', 'reported-speech', [/^He said that/, /^She said:/], [`Reported speech: ${L.subordinationText.reported}; quotation marker: ${L.subordinationText.quotative}. ${cap(L.localText.tenseSequence)}.`]);
     add('information', 'Information structure', 'information', [], [`Topic: ${L.informationText.topic}. Focus: ${L.informationText.focus}.`]);

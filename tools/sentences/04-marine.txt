@@ -4,7 +4,7 @@
 The tide [rises|falls]. | S=the tide:n | V=rise:v|fall:v
 The waves are large. | S=the pl wave:n | V=be:v | O=large:a
 The current is strong. | S=the current:n | V=be:v | O=strong:a
-The water is deep. | S=the water:n | V=be:v | O=deep:a
+The water is very deep. | S=the water:n | V=be:v | O=very deep:a
 The storm comes. | S=the storm:n | V=come:v
 The wind is [cold|strong]. | S=the wind:n | V=be:v | O=cold:a|strong:a
 

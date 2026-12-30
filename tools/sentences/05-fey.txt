@@ -24,7 +24,7 @@ The music is [sweet|old]. | S=the music:n | V=be:v | O=sweet:a|old:a
 
 ## Age and time
 You are young. | S=YOU | V=be:v | O=young:a
-I am old. | S=I | V=be:v | O=old:a
+I am very old. | S=I | V=be:v | O=very old:a
 
 ## Oaths and bargains
 I keep my promise. | S=I | V=keep:v | O=my promise:n

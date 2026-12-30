@@ -27,7 +27,7 @@ The priest lights the [fire|candle]. | S=the priest:n | V=light:v | O=the fire:n
 We sing the hymn. | S=WE_IN | V=sing:v | O=the hymn:n
 The sacrifice is holy. | S=the sacrifice:n | V=be:v | O=holy:a
 The [temple|altar] is silent. | S=the temple:n|altar:n | V=be:v | O=silent:a
-I kneel. | S=I | V=kneel:v
+I kneel again and again. | S=I | V=kneel:v/iter
 
 ## Doctrine
 The word is true. | S=the word:n | V=be:v | O=true:a

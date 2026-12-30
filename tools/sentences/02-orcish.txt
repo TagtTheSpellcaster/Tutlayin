@@ -8,7 +8,7 @@ We are the [warband|clan]. | S=WE | V=be:v | O=the warband:n|clan:n
 The enemy is weak. | S=the enemy:n | V=be:v | O=weak:a
 
 ## Chief and clan
-The chief is strong. | S=the chief:n | V=be:v | O=strong:a
+The chief is very strong. | S=the chief:n | V=be:v | O=very strong:a
 The warband follows the chief. | S=the warband:n | V=follow:v | O=the chief:n
 Follow the chief! | mood=imperative | V=follow:v | O=the chief:n
 My clan is large. | S=my clan:n | V=be:v | O=large:a

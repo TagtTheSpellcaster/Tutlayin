@@ -15,9 +15,10 @@
 //   WE leaves the hearer out, WE_IN counts the hearer in (and so our / our_in): languages with two words for "we" choose by it
 //   THIS_ALL is THIS with the terms the language has besides this and that as alternatives; the English needs the word "this"
 //   #3 or #2|3|5             a counted noun phrase: the numeral (with the classifier, if the language has them) is added to the noun
+//   very                     "very" on the adjective: +adjective, or the head (repeated, or the word "very"); not with cmp
 //   cmp                      comparative degree of the adjective head (suffix, or the word "more")
 //   prepositional phrase     adp>noun phrase      e.g. to>the village:n   with>ME   (than:c>ME marks the standard of comparison)
-// Verb phrase (V): lemma:v[|lemma:v] with optional flags after "/": neg, can, prog (progressive), perf (perfect), passive, antipassive, causative, applicative (voice)   e.g. enter:v/neg,can
+// Verb phrase (V): lemma:v[|lemma:v] with optional flags after "/": neg, can, prog (progressive), perf (perfect), iter ("again and again"; not with prog or perf), passive, antipassive, causative, applicative (voice)   e.g. enter:v/neg,can
 // Other slots: q=yn (yes/no question particle), mood=imperative|optative
 // Subordinate clauses: comp=that:c ~ S=... ~ V=...  (complement, fills the object slot)
 //                      adv=because:c ~ S=... ~ V=... (adverbial clause: because, if, when...)
@@ -71,12 +72,14 @@ function parseNP(text) {
         else if (tok === 'our_in') { np.poss = 'our:determiner'; np.ourInclusive = true; }
         else if (POSSESSIVES.has(tok)) np.poss = `${tok}:determiner`;
         else if (tok === 'cmp') np.degree = 'comparative';
+        else if (tok === 'very') np.very = true;
         else if (/^#\d+(\|\d+)*$/.test(tok)) np.num = tok.slice(1).split('|').map(Number);
         else if (tok === 'pl') np.number = 'plural';
         else if (tok === 'du') np.number = 'dual';
         else if (tok.startsWith('+')) np.adj = heads(tok.slice(1), 'a');
         else { if (np.head) fail(`two heads in "${text}"`); np.head = heads(tok, 'n'); if (tok === 'WE_IN') np.we = 'inclusive'; if (tok === 'THIS_ALL') np.terms = 'all'; }
     }
+    if (np.very && np.degree) fail(`"very" with a comparative: "${text}"`);
     if (!np.head) fail(`noun phrase without head: "${text}"`);
     // key order: head first, as in the older template files
     const { head, ...rest } = np;
@@ -92,8 +95,9 @@ function parseVerb(text) {
     const v = { head: heads(h, 'v') };
     for (const f of flags.split(',').map(x => x.trim()).filter(Boolean)) {
         if (f === 'neg') v.neg = true; else if (f === 'can') v.aux = 'can:particle';
-        else if (f === 'prog') v.aspect = 'progressive'; else if (f === 'perf') v.aspect = 'perfect'; else if (['passive', 'antipassive', 'causative', 'applicative'].includes(f)) v.voice = f; else fail(`unknown verb flag "${f}"`);
+        else if (f === 'prog') v.aspect = 'progressive'; else if (f === 'perf') v.aspect = 'perfect'; else if (f === 'iter') v.iterative = true; else if (['passive', 'antipassive', 'causative', 'applicative'].includes(f)) v.voice = f; else fail(`unknown verb flag "${f}"`);
     }
+    if (v.iterative && v.aspect) fail(`"iter" with an aspect: "${text}"`);
     return v;
 }
 

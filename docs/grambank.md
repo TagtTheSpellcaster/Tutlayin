@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; le voci GB159 e GB318 alla 1.52.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale. Identificativi e domande: © autori di GramBank (Skirgård et al. 2023, [doi:10.1126/sciadv.adg6175](https://doi.org/10.1126/sciadv.adg6175)), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); stato, note e analisi sono aggiunte di Tutlayin.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 111 | – |
-| in parte | 11 | 7 facili, 4 medie |
-| assente | 73 | 27 facili, 42 medie, 4 difficili |
+| generata | 114 | – |
+| in parte | 10 | 7 facili, 3 medie |
+| assente | 71 | 27 facili, 40 medie, 4 difficili |
 
 Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -42,12 +42,11 @@ Emerse durante il controllo della 1.45.0 e descritte com'erano allora. Tutte cor
 
 ## Casi dubbi
 
-20 voci: GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB150, GB151, GB159, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
+19 voci: GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB150, GB151, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
 
 - **GB047, 048, 049, 187**: un affisso regolare ma limitato alle coppie del dizionario è "produttivo"?
 - **GB071, 098, 408**: *I/me* va contato come caso suppletivo? Se sì, ogni lingua ha un residuo di allineamento accusativo, anche quelle ergative.
 - **GB042**: una desinenza fusa singolare+caso è una marca di singolare?
-- **GB159**: il diminutivo semitico che ripete due radicali è reduplicazione?
 - **GB321**: quanti nomi imprevedibili fanno una "classe ampia"?
 
 ## Ordine di priorità proposto
@@ -64,7 +63,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 4b | Copula (fatto, 1.50.0) | valore 0 per GB117 | Fino alla 1.49.0 ogni lingua diceva "X is Y" come l'inglese. |
 | 4c | Possesso inalienabile (fatto, 1.51.0) | valore 0 per GB059 | Fino alla 1.50.0 ogni nome aveva la stessa costruzione. |
 | 5a | Plurale nelle isolanti (fatto, 1.52.0) | GB318 | Fino alla 1.51.1 le lingue isolanti non avevano plurale. GB316, 317 e 046 rimandate. |
-| 5b | Reduplicazione | GB158, 159, 160 | Un tratto quasi assente: oggi solo il plurale di alcune isolanti. |
+| 5b | Reduplicazione (fatto, 1.53.0) | GB158, 159, 160 | Fino alla 1.52.0 solo il plurale di alcune isolanti. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
 | 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
 | 8 | Frase complessa | GB118, 150, 151, 167, 330 | Utile nei testi lunghi, più costoso. |
@@ -176,9 +175,9 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB152 | Is there a morphologically marked distinction between simultaneous and sequential clauses? | generata | 0/1 | [subordination.js](../src/syntax/subordination.js), [affixes.js](../src/morphology/affixes.js) | – | Suffisso *while* nelle agglutinanti con subordinatori suffissali. |
 | GB155 | Are causatives formed by affixes or clitics on verbs? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | – |  |
 | GB156 | Is there a causative construction involving an element that is unmistakably grammaticalized from a verb for 'to say'? | assente | 0 | [valency.js](../src/syntax/valency.js), [vocabulary.json](../data/vocabulary.json) | facile |  |
-| GB158 | Are verbs reduplicated? | assente | 0 | [inflect.js](../src/morphology/inflect.js), [words.js](../src/phonology/words.js) | media | Un solo modulo di reduplicazione servirebbe a GB158, 159 e 160. |
-| GB159 | Are nouns reduplicated? | in parte | 0/1 | [rootpattern.js](../src/morphology/rootpattern.js) | media | ⚠ Dalla 1.52.0 il plurale di alcune isolanti ripete il nome intero. Inoltre il diminutivo semitico ripete due consonanti della radice (`1V2V32V3`): dubbio se sia reduplicazione. |
-| GB160 | Are elements apart from verbs or nouns reduplicated? | assente | 0 | [inflect.js](../src/morphology/inflect.js), [words.js](../src/phonology/words.js) | media | Vedi GB158. |
+| GB158 | Are verbs reduplicated? | generata | 0/1 | [reduplication.js](../src/morphology/reduplication.js), [inflect.js](../src/morphology/inflect.js) | – | Dalla 1.53.0, valore iterativo: 60% delle isolanti, 55% delle agglutinanti, 25% delle flessive. |
+| GB159 | Are nouns reduplicated? | generata | 0/1 | [plural.js](../src/syntax/plural.js), [rootpattern.js](../src/morphology/rootpattern.js) | – | Dalla 1.52.0 il plurale di alcune isolanti ripete il nome intero: è produttivo, quindi basta per il valore 1. Il diminutivo semitico che ripete due consonanti della radice (`1V2V32V3`) resta un caso dubbio, ma non decide il valore. |
+| GB160 | Are elements apart from verbs or nouns reduplicated? | generata | 0/1 | [reduplication.js](../src/morphology/reduplication.js), [inflect.js](../src/morphology/inflect.js) | – | Dalla 1.53.0, aggettivi con valore intensivo: 65% delle isolanti, 45% delle agglutinanti, 30% delle flessive. |
 | GB165 | Is there productive morphological trial marking on nouns? | assente | 0 | [spec.js](../src/spec.js), [affixes.js](../src/morphology/affixes.js) | facile | Come il duale, ma tocca anche numerali e pagine. |
 | GB166 | Is there productive morphological paucal marking on nouns? | assente | 0 | [spec.js](../src/spec.js), [affixes.js](../src/morphology/affixes.js) | facile | Come GB165. |
 | GB167 | Is there a logophoric pronoun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | media | Il discorso riportato esiste già; serve la coreferenza. |

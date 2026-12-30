@@ -24,6 +24,6 @@ The master looks at my work. | S=the master:n | V=look:v | A=at>my work:n
 ## Trade and craft secrets
 The joints are [tight|loose]. | S=the pl joint:n | V=be:v | O=tight:a|loose:a
 The glue is dry. | S=the glue:n | V=be:v | O=dry:a
-I polish the work. | S=I | V=polish:v | O=the work:n
+I polish the work again and again. | S=I | V=polish:v/iter | O=the work:n
 The master has a secret. | S=the master:n | V=have:v | O=a secret:n
 The loom is [old|large]. | S=the loom:n | V=be:v | O=old:a|large:a

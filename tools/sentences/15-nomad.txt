@@ -15,7 +15,7 @@ The sky is open. | S=the sky:n | V=be:v | O=open:a
 The river is there. | S=the river:n | V=be:v | O=there:adv
 
 ## Kin and hospitality
-My tribe is large. | S=my tribe:n | V=be:v | O=large:a
+My tribe is very large. | S=my tribe:n | V=be:v | O=very large:a
 The elder knows the way. | S=the elder:n | V=know:v | O=the way:n
 Where is the herd? | init=WHERE | V=be:v | S=the herd:n
 We share the [food|milk] with the guest. | S=WE | V=share:v | O=the food:n|milk:n | A=with>the guest:n

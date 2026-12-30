@@ -2,7 +2,7 @@
 
 ## Forge and mine
 The forge is hot. | S=the forge:n | V=be:v | O=hot:a
-I strike the [iron|anvil]. | S=I | V=strike:v | O=the iron:n|anvil:n
+I strike the [iron|anvil] again and again. | S=I | V=strike:v/iter | O=the iron:n|anvil:n
 The hammer is [heavy|old]. | S=the hammer:n | V=be:v | O=heavy:a|old:a
 We dig in the mountain. | S=WE | V=dig:v | A=in>the mountain:n
 The ore is in the mountain. | S=the ore:n | V=be:v | O=in>the mountain:n

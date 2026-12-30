@@ -189,6 +189,15 @@ A suffix whose second form would be confused with another suffix does not altern
 - The plural word is made after every other word, so no other form depends on it. `spec.plural` stays `none` and `spec.numbers` `['singular']`: they speak of affixes, and classifiers and language codes depend on them; the system is in `lang.syntax.plural`.
 - Limits: the shares are estimates, not checked against WALS; the plural is always marked where the sentence has one, while in many natural languages it is optional; no words for singular or dual, no associative plural (*John and the others*); demonstratives have no plural of their own; only whole nouns are repeated, and long ones too.
 
+## Reduplication
+`src/morphology/reduplication.js`. An adjective repeated is stronger (*very*), a verb repeated is an action done *again and again*. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent: both 45 / 35 / 15, only adjectives 20 / 10 / 15, only verbs 15 / 20 / 10, none 20 / 35 / 60.
+- **Full**: the whole stem, *tamu* → *tamutamu*; of a stem of more than three syllables only the first two, *kasimota* → *kasikasimota* (a run of vowels counts as one syllable).
+- **Partial**: the first consonant and the first vowel, *tatamu*; a stem that begins with a vowel is repeated up to its first consonant, *api* → *apapi*. A language with partial reduplication always has full reduplication too (Moravcsik's observation, quoted in chapter 27 of WALS): 60% of the languages with both functions that are not isolating use partial for one of them and full for the other.
+- **Isolating** languages have full reduplication only and write two words, *tamu tamu*, like the plural made by repetition.
+- `inflect()` takes the feature `redup: { kind, meaning }` and puts the copy right before the stem as it is in that form, irregular or not; prefixes stay outside and endings are said once. The copy is made after the sound changes, so it is always transparent. A linking vowel, the one the endings use, belongs to the copy.
+- **Without reduplication** the language has the word *very* before the adjective, or the word *again* at the end of the clause. They are made after every other word (`late-words.js`), and `templateRefs` leaves them out on purpose: if they were required, the other words would move. *Very* is not in the dictionary; *again* is, but languages with a genre do not select it.
+- Limits: the shares are estimates (about 62% of the languages over the genres; 85% in WALS, which counts every function); no other function (diminutive, distributive, continued action); the noun is repeated only for the plural of some isolating languages; a repeated form may coincide with another word; *very* always stands before the adjective, whatever the word order.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 
@@ -224,6 +233,7 @@ Every sentence is realised with the language's own word order, case or adpositio
 - **Optative** (`mood=optative`): a verb suffix in agglutinative languages (it replaces the tense, agreement is kept); the word *may* in the others.
 - **Subordinate clauses** (`comp=` and `adv=`): the subordinator follows its clause in head-final languages and precedes it otherwise. A complement clause takes the place of the object; an adverbial clause comes first in head-final languages and last in the others.
 - **Comparatives** (`cmp` on an adjective): a suffix in agglutinative languages (stem – comparative – gender – number – case), otherwise the word *more*; the standard of comparison takes the ablative where the language has it, otherwise the word *than*.
+- **Very** (`very` in a noun phrase) and **again and again** (`/iter` on a verb): a repeated adjective or verb, or the words *very* and *again* (see *Reduplication*). Not with a comparative or an aspect.
 - **Aspect** (`/prog`, `/perf` on a verb): a suffix between negation and tense in agglutinative languages, otherwise a marker word before the verb. Fusional verbs use marker words for aspect and the optative.
 
 ### Editing the sentences

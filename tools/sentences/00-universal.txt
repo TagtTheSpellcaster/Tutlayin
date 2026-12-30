@@ -66,7 +66,7 @@ The [child|bird|dog] [lives|dies]. | S=the child:n|bird:n|dog:n | V=live:v|die:v
 
 ## Basic sentence patterns
 I eat [food|bread]. | S=I | V=eat:v | O=food:n|bread:n
-I [give|bring] you [water|food]. | S=I | V=give:v|bring:v | O=water:n|food:n | A=to>YOU_O
+I [give|bring] you [water|food] again and again. | S=I | V=give:v|bring:v/iter | O=water:n|food:n | A=to>YOU_O
 Give me [water|food]. | mood=imperative | V=give:v | O=water:n|food:n | A=to>ME
 The [good|small|old] [dog|child] [sees|hears] the [small|large] [bird|fish]. | S=the +good|small|old dog:n|child:n | V=see:v|hear:v | O=the +small|large bird:n|fish:n
 The [dogs|birds] see the [children|fish]. | req=plural | S=the pl dog:n|bird:n | V=see:v | O=the pl child:n|fish:n
@@ -88,7 +88,7 @@ May the [gods|spirits] protect you. | mood=optative | S=the god:n|spirit:n pl | 
 I know that [he|she] is [here|good]. | S=I | V=know:v | comp=that:c ~ S=HE|SHE ~ V=be:v ~ O=here:adv|good:a
 I come because I am [hungry|thirsty|afraid]. | S=I | V=come:v | adv=because:c ~ S=I ~ V=be:v ~ O=hungry:a|thirsty:a|afraid:a
 If you come, I help you. | adv=if:c ~ S=YOU ~ V=come:v | S=I | V=help:v | O=YOU_O
-I [eat|sleep] when I am tired. | S=I | V=eat:v|sleep:v | adv=when:c ~ S=I ~ V=be:v ~ O=tired:a
+I [eat|sleep] when I am very tired. | S=I | V=eat:v|sleep:v | adv=when:c ~ S=I ~ V=be:v ~ O=very tired:a
 
 ## Comparison
 The road is [longer|larger|smaller|shorter] than the river. | S=the road:n | V=be:v | O=cmp long:a|large:a|small:a|short:a | A=than:c>the river:n

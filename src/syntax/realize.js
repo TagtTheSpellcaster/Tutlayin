@@ -2,7 +2,7 @@
 // language's word order, adposition vs case marking, articles, adjective position and agreement.
 import { norm } from '../core/text.js';
 import { label } from '../lexicon/schema.js';
-import { inflect, genderOf, pronounGender } from '../morphology/inflect.js';
+import { inflect, genderOf, pronounGender, vowelsOf } from '../morphology/inflect.js';
 import { cellOf } from '../morphology/affixes.js';
 import { agreementOf } from '../morphology/determiners.js';
 import { chooseValency } from './valency.js';
@@ -12,6 +12,7 @@ import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE
 import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
 import { chooseAlienability, isInalienable, pronounFor } from './alienability.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
+import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -73,7 +74,7 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -177,17 +178,32 @@ function countHead(h, p, ctx) {
     return { number, tokens: words.length === 1 ? [words[0], ...tail] : [{ kind: 'alts', options: words.map(w => [w, ...tail]) }] };
 }
 
+// A word that may be repeated (reduplication.js), as a list of tokens: one word with its copy, or two words in isolating languages.
+// kind: full, partial or null (not repeated); meaning: "very" for adjectives, "again" for verbs.
+function repeatable(entry, features, kind, meaning, ctx) {
+    if (!kind) return [ctx.word(entry, features)];
+    if (ctx.spec.morphology !== 'isolating') return [ctx.word(entry, { ...features, redup: { kind, meaning } })];
+    const w = ctx.word(entry, features), text = copyOf(w.form, kind, vowelsOf(ctx.spec));
+    return [{ ...w, form: text, gloss: `${w.gloss} (${meaning}: said twice)`, parts: [{ text, kind: 'repeated', meaning }] }, w];
+}
+// The forms of an adjective, and the word "very" for all of them where the language does not repeat: { lead, options }.
+function adjectiveForms(np, entries, ctx) {
+    const kind = np.very ? ctx.reduplication.adjective : null;
+    return { lead: np.very && !kind ? [ctx.word(ctx.need(VERY))] : [], options: entries.map(([e, features]) => repeatable(e, features, kind, 'very', ctx)) };
+}
+const oneOf = options => options.length === 1 ? options[0] : [{ kind: 'alts', options }];
+
 // An adjective as head: a predicate ("is good", "is better").
 function adjectiveHead(h, features, p, ctx) {
     const { np, role, heads } = p, { spec, word } = ctx;
     // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
     const perSubject = !np.degree && !np.adj ? role.agree?.genders : null;
     if (perSubject?.length > 1) {
-        const forms = perSubject.map(gender => word(h, { ...features, gender }));
-        return heads.length > 1 && forms.every(w => w.form === forms[0].form) ? [forms[0]] : [{ kind: 'alts', options: forms.map(w => [w]) }];
+        const { lead, options } = adjectiveForms(np, perSubject.map(gender => [h, { ...features, gender }]), ctx), text = tokenText(options[0]);
+        return [...lead, ...(heads.length > 1 && options.every(o => tokenText(o) === text) ? options[0] : [{ kind: 'alts', options }])];
     }
     const agreed = { ...features, gender: role.agree?.gender ?? spec.genders[0] ?? null };
-    if (np.degree !== 'comparative') return [word(h, agreed)];
+    if (np.degree !== 'comparative') { const { lead, options } = adjectiveForms(np, [[h, agreed]], ctx); return [...lead, ...options[0]]; }
     // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
     const compared = word(h, { ...agreed, degree: 'comparative' });
     return ctx.morph.affixes.comparative ? [compared] : [word(ctx.need('more:adverb')), compared];
@@ -197,9 +213,8 @@ function withAdjective(h, headToken, number, p, ctx) {
     const { np, role } = p, { spec } = ctx;
     if (!np.adj) return [headToken];
     const features = { case: role.case, number, gender: genderOf(h, spec) ?? spec.genders[0] };
-    const words = ctx.alternatives(np.adj).map(a => ctx.word(a, features));
-    const adjective = words.length === 1 ? words[0] : { kind: 'alts', options: words.map(w => [w]) };
-    return spec.adjPosition === 'before' ? [adjective, headToken] : [headToken, adjective];
+    const { lead, options } = adjectiveForms(np, ctx.alternatives(np.adj).map(a => [a, features]), ctx), adjective = [...lead, ...oneOf(options)];
+    return spec.adjPosition === 'before' ? [...adjective, headToken] : [headToken, ...adjective];
 }
 
 // The plural of isolating languages (plural.js): the noun said twice, or a word before or after noun and adjective. Never with a numeral.
@@ -433,8 +448,9 @@ function addVerb(c, ctx) {
     if (v.aux && !vf.potential) particle(v.aux);
     if (v.aspect && !vf.aspect) particle(`${v.aspect} marker:particle`);
     if (!c.missing) {
-        const verbs = ctx.alternatives(v.head);
-        toks.push(verbs.length > 1 ? { kind: 'alts', options: verbs.map(e => [ctx.word(e, vf)]) } : ctx.word(c.verbEntry, vf));
+        // "again and again": the verb repeated, or the word "again" at the end of the clause (addAdjuncts)
+        const verbs = ctx.alternatives(v.head), kind = v.iterative ? ctx.reduplication.verb : null;
+        toks.push(...oneOf((verbs.length > 1 ? verbs : [c.verbEntry]).map(e => repeatable(e, vf, kind, 'again', ctx))));
     }
     c.parts.V = evidence ? [...toks, evidence] : toks;
 }
@@ -447,6 +463,7 @@ function addAdjuncts(c, ctx) {
     if (template.P) parts.P = phrase(template.P);
     if (template.initial) parts.initial = template.initial.flatMap(bare);
     for (const key of ['A', 'B']) if (template[key]) parts[key] = phrase(template[key]);
+    if (template.V?.iterative && !ctx.reduplication.verb) parts.B = [...(parts.B ?? []), ctx.word(ctx.need(AGAIN))];
 }
 
 // Subordinate clauses. The subordinator follows its clause in head-final languages and precedes it otherwise.
@@ -577,7 +594,7 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication };
 }
 
 // "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.
@@ -595,6 +612,17 @@ export function pluralExamples(lang) {
     const own = parts(lang), the = (head, more = {}) => ({ head: `${head}:noun`, det: 'definite', ...more }), many = { number: 'plural' };
     return [['the dog', the('dog')], ['the dogs', the('dog', many)], ['the men', the('man', many)], ['the good men', the('man', { ...many, adj: 'good:adjective' })], ['two dogs', { head: 'dog:noun', num: 2 }]]
         .map(([en, np], i) => realize({ id: `plural${i + 1}`, en, initial: [np] }, own)).filter(r => !r.skipped);
+}
+
+// "Very" and "again and again", for the guide and the tables; the past where the language marks it.
+export function reduplicationExamples(lang) {
+    const own = parts(lang), dog = { head: 'dog:noun', det: 'definite' }, man = { head: 'man:noun', det: 'definite' }, me = { head: 'pronoun.first_person_singular_object' };
+    const I = { head: 'pronoun.first_person_singular' }, be = { head: 'be:verb' }, iterative = head => ({ head: `${head}:verb`, iterative: true });
+    return [{ en: 'the good dog', initial: [{ ...dog, adj: 'good:adjective' }] }, { en: 'the very good dog', initial: [{ ...dog, adj: 'good:adjective', very: true }] },
+        { en: 'I am very hungry.', S: I, V: be, O: { head: 'hungry:adjective', very: true } },
+        { en: 'The man helps me.', S: man, V: { head: 'help:verb' }, O: me }, { en: 'The man helps me again and again.', S: man, V: iterative('help'), O: me },
+        ...(own.affixes.verb ? [{ en: 'The dog ate again and again.', S: dog, V: iterative('eat'), tense: 'past' }] : [{ en: 'The dog eats again and again.', S: dog, V: iterative('eat') }])]
+        .map((t, i) => realize({ id: `reduplication${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.
@@ -622,6 +650,7 @@ export function templateSets(templates, genre) {
 }
 
 // Every lexical reference of a template (lemma:pos or id), including the function words the realiser adds on its own.
+// Not "very" and "again": a language that needs them gets them after every other word (reduplication.js).
 export function templateRefs(t) {
     const refs = new Set(['the:determiner', 'a:determiner', 'not:particle', 'can:particle']);
     const walk = x => {

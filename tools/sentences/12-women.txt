@@ -21,7 +21,7 @@ The mother has a child. | S=the mother:n | V=have:v | O=a child:n
 
 ## The inner quarters
 I live in the inner quarters. | S=I | V=live:v | A=in>the inner_quarters:n
-The house is quiet. | S=the house:n | V=be:v | O=quiet:a
+The house is very quiet. | S=the house:n | V=be:v | O=very quiet:a
 
 ## Songs and feelings
 I sing a lullaby. | S=I | V=sing:v | O=a lullaby:n

@@ -12,7 +12,7 @@ Surrender! | mood=imperative | V=surrender:v
 ## Reports from the front
 The enemy advances. | S=the enemy:n | V=advance:v
 The enemy retreats. | S=the enemy:n | V=retreat:v
-The enemy is strong. | S=the enemy:n | V=be:v | O=strong:a
+The enemy is very strong. | S=the enemy:n | V=be:v | O=very strong:a
 We are outnumbered. | S=WE_IN | V=be:v | O=outnumbered:a
 The [scouts|sentries] see the enemy. | S=the pl scout:n|sentry:n | V=see:v | O=the enemy:n
 The messenger comes from the front line. | S=the messenger:n | V=come:v | A=from>the front_line:n

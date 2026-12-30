@@ -2,7 +2,7 @@
 
 ## The hive and the queen
 We are the hive. | S=WE | V=be:v | O=the hive:n
-The queen is large. | S=the queen:n | V=be:v | O=large:a
+The queen is very large. | S=the queen:n | V=be:v | O=very large:a
 We serve the queen. | S=WE | V=serve:v | O=the queen:n
 The queen has the brood. | S=the queen:n | V=have:v | O=the brood:n
 We build the hive. | S=WE | V=build:v | O=the hive:n

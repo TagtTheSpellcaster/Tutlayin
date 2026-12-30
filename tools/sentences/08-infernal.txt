@@ -12,7 +12,7 @@ Nothing is free. | S=nothing:pr | V=be:v | O=free:a
 This is hell. | S=THIS | V=be:v | O=hell:n
 Brimstone burns. | S=brimstone:n | V=burn:v
 The fire does not die. | S=the fire:n | V=die:v/neg
-The devil is cruel. | S=the devil:n | V=be:v | O=cruel:a
+The devil is very cruel. | S=the devil:n | V=be:v | O=very cruel:a
 The damned cry. | S=the damned:a | V=cry:v
 
 ## Temptation

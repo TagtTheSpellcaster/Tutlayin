@@ -12,7 +12,7 @@ The aeon is long. | S=the aeon:n | V=be:v | O=long:a
 I remember the [aeon|mountain]. | S=I | V=remember:v | O=the aeon:n|mountain:n
 The avalanche comes. | S=the avalanche:n | V=come:v
 The ice melts. | S=the ice:n | V=melt:v
-I am old. | S=I | V=be:v | O=old:a
+I am very old. | S=I | V=be:v | O=very old:a
 
 ## Earth and sky
 I sleep in the mountain. | S=I | V=sleep:v | A=in>the mountain:n

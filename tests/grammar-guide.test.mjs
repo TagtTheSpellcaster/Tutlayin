@@ -72,8 +72,8 @@ test('the guide is complete, deterministic and consistent for every kind of lang
                 assert.ok(e.words.length && e.translation, `${input.seed} ${t.id}`);
                 for (const w of e.words) {
                     assert.ok(w.form && w.seg && w.gloss, `${input.seed} ${t.id}`);
-                    assert.equal(w.seg.split('-').join(''), w.form, `${input.seed} ${t.id}: ${w.seg} / ${w.form}`);
-                    assert.equal(w.seg.split('-').length, w.gloss.split('-').length, `${input.seed} ${t.id}: ${w.seg} / ${w.gloss}`);
+                    assert.equal(w.seg.split(/[-~]/).join(''), w.form, `${input.seed} ${t.id}: ${w.seg} / ${w.form}`);
+                    assert.equal(w.seg.split(/[-~]/).length, w.gloss.split(/[-~]/).length, `${input.seed} ${t.id}: ${w.seg} / ${w.gloss}`);
                 }
             }
             if (t.box) assert.ok(t.box.calque && /English does not work this way/.test(t.box.note), `${input.seed} ${t.id}: box`);

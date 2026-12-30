@@ -3,7 +3,7 @@
 ## Casting
 I cast a spell. | S=I | V=cast:v | O=a spell:n
 The spell is [strong|weak]. | S=the spell:n | V=be:v | O=strong:a|weak:a
-Say the incantation! | mood=imperative | V=say:v | O=the incantation:n
+Say the incantation again and again! | mood=imperative | V=say:v/iter | O=the incantation:n
 I scry the future. | S=I | V=scry:v | O=the future:n
 The runes burn. | S=the pl rune:n | V=burn:v
 

@@ -16,7 +16,8 @@ export const ABBREVIATIONS = Object.freeze({
     COND: ['conditional', true], PROH: ['prohibitive', false], DIR: ['direct evidential', false], REP: ['reported evidential', false], INFR: ['inferential evidential', false],
     RSN: ['reason clause marker', false], TEMP: ['temporal clause marker', false], CONC: ['concessive clause marker', false], SIM: ['simultaneous clause marker', false],
     OBJ: ['object form of a pronoun', false], ADD: ['additive (“also”)', false], DEF: ['definite', true], INDF: ['indefinite', true], REFL: ['reflexive', true],
-    Q: ['question particle', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true]
+    Q: ['question particle', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true],
+    INTS: ['intensive (“very”)', false], ITER: ['iterative (“again and again”)', false]
 });
 
 const GENDER = { masculine: 'M', feminine: 'F', neuter: 'N', common: 'C', animate: 'AN', inanimate: 'INAN' };
@@ -27,6 +28,7 @@ const ASPECT = { progressive: 'PROG', perfect: 'PRF' };
 const VOICE = { passive: 'PASS', antipassive: 'ANTIP', causative: 'CAUS', applicative: 'APPL' };
 const MOOD = { imperative: 'IMP', optative: 'OPT' };
 const EVID = { direct: 'DIR', reported: 'REP', inferred: 'INFR' };
+const REPEATED = { plural: 'PL', very: 'INTS', again: 'ITER' };
 const SUB = { reason: 'RSN', condition: 'COND', time: 'TEMP', concession: 'CONC', simultaneous: 'SIM' };
 
 const cell = c => { const [p, n] = String(c).split('.'); return `${p}${NUMBER[n] ?? String(n).toUpperCase()}`; };   // "1.singular" -> 1SG
@@ -43,7 +45,7 @@ export function glossOf(part, entry) {
         case 'stem': case 'stem-alt': return lemmaGloss(entry);
         case 'broken': return `${lemmaGloss(entry)}\\PL`;              // a change inside the stem (Leipzig rule 4D)
         case 'suppletive': return `${lemmaGloss(entry)}.${m === 'more' ? 'CMPR' : need(TENSE, m, 'tense')}`;
-        case 'repeated': return 'PL';                                    // the second time a noun is said (plural.js)
+        case 'repeated': case 'reduplicant': return need(REPEATED, m, 'repeated part');   // a word said twice (plural.js, reduplication.js) or the copy of a stem
         case 'number': return need(NUMBER, m, 'number');
         case 'gender': return need(GENDER, m, 'gender');
         case 'case': return need(CASE, m, 'case');
@@ -76,14 +78,17 @@ export function codesIn(gloss) {
     return (String(gloss).match(/[A-Z]+|\d/g) ?? []).filter(c => ABBREVIATIONS[c]);
 }
 
+// The parts of a word joined with hyphens; a copy is joined to its stem with a tilde (Leipzig rule 10).
+export const joinParts = (parts, texts) => texts.map((t, i) => i === texts.length - 1 ? t : t + (parts[i].kind === 'reduplicant' ? '~' : '-')).join('');
+
 // -> { form, seg: "house-PL-LOC" segmented, gloss, parts, irregular, codes }
 export function glossWord(entry, features, morph) {
     const r = inflect(entry, features, morph);
     const glosses = r.parts.map(p => glossOf(p, entry));
     return {
         form: r.form,
-        seg: r.parts.map(p => p.text).join('-'),
-        gloss: glosses.join('-'),
+        seg: joinParts(r.parts, r.parts.map(p => p.text)),
+        gloss: joinParts(r.parts, glosses),
         parts: r.parts,
         irregular: r.parts.some(p => p.kind === 'stem-alt' || p.kind === 'suppletive'),
         fused: r.parts.some(p => p.kind === 'fused'),

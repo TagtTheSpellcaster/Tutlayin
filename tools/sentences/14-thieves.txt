@@ -12,7 +12,7 @@ The guards sleep. | S=the pl guard:n | V=sleep:v
 The guard sees me. | S=the guard:n | V=see:v | O=ME
 Hide! | mood=imperative | V=hide:v
 Do not run! | mood=imperative | V=run:v/neg
-The night is dark. | S=the night:n | V=be:v | O=dark:a
+The night is very dark. | S=the night:n | V=be:v | O=very dark:a
 Quiet! | init=quiet:a
 
 ## Loot and fence

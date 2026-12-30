@@ -4,6 +4,17 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.53.0
+- **Reduplication** (`src/morphology/reduplication.js`): an adjective is repeated for *very* (*big-big*), a verb for *again and again* (*call-call*). One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
+  - **both** (45 / 35 / 15), **only adjectives** (20 / 10 / 15), **only verbs** (15 / 20 / 10), **none** (20 / 35 / 60).
+- **Full or partial**: full reduplication repeats the whole stem (*tamu, tamutamu*), or its first two syllables if it has more than three; partial reduplication repeats the first consonant and vowel (*tatamu*), or everything up to the first consonant if the stem begins with a vowel (*api, apapi*). Partial is found only in languages that repeat both adjectives and verbs, for one of the two (60% of them); the other is then full. Isolating languages have full reduplication only, written as two words.
+- The copy is made on the stem of today, irregular or not, and the endings are said once. Where the consonants would clash it takes the linking vowel of the endings.
+- **New word *very***, before the adjective, in the languages that do not repeat adjectives. Where verbs are not repeated the word *again* closes the clause; it is added to the languages that did not have it (all those with a genre).
+- **Sentences**: two universal sentences and one in each genre now say *very* or *again and again*; no sentence was added. New marks in the sources: `very` and `/iter`.
+- New topic *Reduplication* in the Grammar guide with a text for each system, glosses INTS and ITER, `~` between copy and stem; new card among the tables, facts in the Description and in the *Texts* tab, new section in the exports.
+- Consequence for existing seeds: words and endings are unchanged; *very* and *again* are added entries, and only the sentences listed above change.
+- Tests: `reduplication.test.mjs`.
+
 ## 1.52.0
 - **Plural in isolating languages** (`src/syntax/plural.js`), which had none until now. One system for each language, drawn from the seed:
   - **plural word** (60%): *PL dog* or *dog PL*, a root of its own (50%), the word for *they* (35%; never without a copula) or for *all* (15%); in 80% of the languages before the noun if the verb precedes the object, after it otherwise;

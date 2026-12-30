@@ -21,7 +21,7 @@ Death is cold. | S=death:n | V=be:v | O=cold:a
 
 ## Curse and hunger
 The curse is [old|strong]. | S=the curse:n | V=be:v | O=old:a|strong:a
-I rise from the grave. | S=I | V=rise:v | A=from>the grave:n
+I rise from the grave again and again. | S=I | V=rise:v/iter | A=from>the grave:n
 The skeletons walk. | S=the pl skeleton:n | V=walk:v
 The living are warm. | S=the living:a | V=be:v | O=warm:a
 Darkness is my home. | S=darkness:n | V=be:v | O=my home:n

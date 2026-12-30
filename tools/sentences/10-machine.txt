@@ -10,7 +10,7 @@ The battery is empty. | S=the battery:n | V=be:v | O=empty:a
 
 ## Commands
 Stop the engine! | mood=imperative | V=stop:v | O=the engine:n
-Send the data! | mood=imperative | V=send:v | O=the data:n
+Send the data again and again! | mood=imperative | V=send:v/iter | O=the data:n
 Connect to the network! | mood=imperative | V=connect:v | A=to>the network:n
 Open the door! | mood=imperative | V=open:v | O=the door:n
 

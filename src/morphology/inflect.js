@@ -6,11 +6,13 @@
 //   determiners (features.agree): the endings of an adjective; in fusional languages the unmarked cell has endings of its own (determiners.js)
 //   a demonstrative that stands alone (features.alone) and does not agree takes the case ending only, as a pronoun does
 //   a definite article that is a suffix (features.definite) follows the endings of the noun and has its own agreement: stem - ... - CASE - ART - ADD
+//   repeated stems (features.redup: { kind: full|partial, meaning }): the copy stands right before the stem, the endings are said once (reduplication.js)
 //   verbs:      stem - POTENTIAL - NEGATION - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
 import { hash, hashIndex } from '../core/rng.js';
 import { FUSED_NO_GENDER, cellOf, cellIn } from './affixes.js';
 import { harmonize } from './harmony.js';
 import { agreementOf } from './determiners.js';
+import { copyOf } from './reduplication.js';
 import { resolvePhonotactics, medialRunOk } from '../phonology/words.js';
 
 // Grammatical gender of a noun: given to the entries of a generated lexicon by gender.js, never stored in the dictionary.
@@ -36,6 +38,7 @@ const phonCache = new WeakMap();
 // A copy of the options whose words obey other phonotactics: the daughter language (observePhonotactics) next to its mother.
 export function withPhonotactics(spec, ph) { const copy = Object.freeze({ ...spec }); phonCache.set(copy, ph); return copy; }
 const phonFor = spec => { if (!phonCache.has(spec)) phonCache.set(spec, resolvePhonotactics(spec)); return phonCache.get(spec); };
+export const vowelsOf = spec => phonFor(spec).vowels;
 
 const isVowel = (ch, vowels) => vowels.includes(ch);
 const trailingConsonants = (w, vowels) => { let i = w.length; while (i > 0 && !isVowel(w[i - 1], vowels)) i--; return w.slice(i); };
@@ -92,7 +95,19 @@ function paradigm(affixes, k, group) {
 export function inflect(entry, features = {}, morph) {
     const D = morph.affixes.determiners, h = morph.affixes.harmony;
     const r = features.definite && D?.article === 'suffix' && D.entry && !features.possessor ? withArticle(entry, features, morph, D) : historical(entry, features, morph);
-    return h && r.parts.length > 1 ? harmonized(r, h) : r;
+    const whole = h && r.parts.length > 1 ? harmonized(r, h) : r;
+    return features.redup ? repeated(whole, entry, features.redup, morph.spec) : whole;
+}
+
+// The stem as it is in this form of the word, irregular or not, is repeated before itself; a linking vowel belongs to the copy.
+const STEMS = new Set(['stem', 'stem-alt', 'suppletive']);
+function repeated(r, entry, { kind, meaning }, spec) {
+    const at = r.parts.findIndex(p => STEMS.has(p.kind));
+    if (at < 0) return r;
+    const copy = stem => { const text = copyOf(stem, kind, phonFor(spec).vowels), joined = attach(text, stem, spec); return text + joined.slice(0, joined.length - stem.length); };
+    const parts = [...r.parts];
+    parts.splice(at, 0, { text: copy(r.parts[at].text), kind: 'reduplicant', meaning });
+    return { ...r, parts, form: parts.map(p => p.text).join(''), ...(r.irregular ? { irregular: { ...r.irregular, regular: copy(entry.form) + r.irregular.regular } } : {}) };
 }
 
 // The article joined the noun late: the noun keeps the form it has without it, and the article, with its own endings, follows.

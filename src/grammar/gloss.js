@@ -61,6 +61,7 @@ export function glossOf(part, entry) {
         case 'agreement': return cell(m);
         case 'evidential': return need(EVID, m, 'evidential');
         case 'subordinator': return m === 'converb' ? 'CVB' : need(SUB, m, 'subordinator');
+        case 'article': return 'DEF';
         case 'additive': return 'ADD';
         default: throw new Error(`no gloss for part kind "${part.kind}"`);
     }

@@ -8,6 +8,7 @@ import { describePhonology, createWordFactory } from './phonology/words.js';
 import { buildMorphologyModel, generateAffixes } from './morphology/affixes.js';
 import { assignClasses, buildSuppletion } from './morphology/classes.js';
 import { assignGenders } from './morphology/gender.js';
+import { chooseDeterminers, determinerEndings, describeDeterminers } from './morphology/determiners.js';
 import { breakPlurals, describeRoots } from './morphology/rootpattern.js';
 import { chooseHarmony, describeHarmony } from './morphology/harmony.js';
 import { buildNumerals } from './numerals/system.js';
@@ -108,15 +109,24 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const sem = reattach(borrowed.lexicon, motherLexicon, semanticPlan, colex.applied);
     const gendered = assignGenders(sem.lexicon, motherLexicon, spec);
     const plurals = breakPlurals(gendered.lexicon, spec, daughter.convertWord, numeralFixed);
-    const lexicon = plurals.lexicon, derivationStats = mother.stats;
+    const determinerChoice = chooseDeterminers(spec, model);
+    // an article that is a suffix is marked as such in the lexicon
+    const lexicon = determinerChoice.article === 'suffix' ? plurals.lexicon.map(e => e.id === 'function.the' ? { ...e, bound: 'suffix' } : e) : plurals.lexicon, derivationStats = mother.stats;
     const loanById = new Map(borrowed.loans.items.map(x => [x.id, x]));
     const history = { ...daughter.history, sister: { ...daughter.history.sister, examples: daughter.sisterExamples(14, new Set(borrowed.loans.items.map(x => x.id))), loanContrast: sisterLoanContrast(spec, borrowed.loans, daughter.sisterForms, motherLexicon, new Set((mate?.items ?? []).map(x => x.id))) }, loans: borrowed.loans, lexicon: daughter.history.lexicon.map(w => { const x = loanById.has(w.id) ? { ...w, daughter: loanById.get(w.id).form, loan: loanById.get(w.id) } : w; return x; }).concat(colex.applied.map(p => { const w = daughter.history.lexicon.find(h => h.id === p.original), x = loanById.has(p.original) ? { ...w, daughter: loanById.get(p.original).form } : w; const B = motherLexicon.find(e => e.id === p.extended); return { ...x, id: B.id, lemma: B.lemma, shift: { from: p.original, kind: p.kind } }; })) };
     // Inflectional affixes must not collide with any root form or derivational affix; they undergo the same changes.
     const protoAffixes = generateAffixes(spec, model, new Set([...lexicon.map(e => e.form), ...Object.values(daughter.derivationAffixes).map(a => a.form)]));
     const converted = daughter.convertAffixes(protoAffixes, lexicon.map(e => e.form));   // loans entered after the history was built
+    // The endings only determiners have are made and converted apart, so that no other ending depends on them.
+    const texts = node => typeof node === 'string' ? [node] : node && typeof node === 'object' ? Object.values(node).flatMap(texts) : [];
+    const protoEndings = determinerEndings(spec, determinerChoice, new Set([...lexicon.map(e => e.form), ...numeralFixed, ...texts(protoAffixes), ...texts(converted)]));
+    const the = lexicon.find(e => e.id === 'function.the');
+    const determiners = { ...determinerChoice, article: the ? determinerChoice.article : null, form: the?.form ?? null, endings: daughter.convertAffixes(protoEndings, [...lexicon.map(e => e.form), ...texts(converted)]) };
     // Inflection classes follow the mother's stems; irregular forms come from running the sound changes over whole words (inflect.js).
-    const affixes = { ...converted, classMap: assignClasses(lexicon, converted.classOverlays, spec), suppletion: buildSuppletion(lexicon, spec, !!converted.verb) };
-    Object.defineProperty(affixes, 'history', { value: { proto: protoAffixes, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
+    const affixes = { ...converted, classMap: assignClasses(lexicon, converted.classOverlays, spec), suppletion: buildSuppletion(lexicon, spec, !!converted.verb), determiners };
+    Object.defineProperty(determiners, 'entry', { value: the ?? null, enumerable: false });
+    Object.freeze(determiners);
+    Object.defineProperty(affixes, 'history', { value: { proto: { ...protoAffixes, determiners: { ...determinerChoice, endings: protoEndings } }, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
     // vowel harmony of the suffixes, a trait of the language of today
     const harmony = chooseHarmony(spec, converted, lexicon.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form));
     Object.defineProperty(affixes, 'harmony', { value: harmony, enumerable: false });
@@ -138,7 +148,7 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         genre: spec.genre ? { id: spec.genre, label: GENRES[spec.genre].label, summary: GENRES[spec.genre].summary } : null,
         spec: daughter.spec, notes, phonology: Object.freeze({ ...phonology, today: daughter.phonotactics.today, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
         morphology: { model, affixes, gender: gendered.info, harmony, harmonyText: describeHarmony(harmony), roots: plurals.info, rootsText: describeRoots(plurals.info) },
-        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, information: Object.freeze({ ...info }), informationText: describeInformation(info), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
+        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), information: Object.freeze({ ...info }), informationText: describeInformation(info), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
         numerals: daughter.numerals, calendar, history, texts: realizeStories(lang, storyPick.ids, storyPick.planned), semantics: { ...sem.semantics, idioms: realizeIdioms(lang, idiomPick.ids) }, derivation: { affixes: daughter.derivationAffixes, stats: derivationStats, phonology: derivationPhon }, lexicon, samples, skippedSamples: skipped, notApplicableSamples: notApplicable
     });
 }

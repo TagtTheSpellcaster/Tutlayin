@@ -11,7 +11,7 @@ import { describeGender, posText } from './morphology/gender.js';
 import { harmonyJson } from './morphology/harmony.js';
 import { patternText, rootText } from './morphology/rootpattern.js';
 import { personCells } from './morphology/affixes.js';
-import { exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
+import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { tokenText } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
@@ -56,6 +56,12 @@ function paradigmSections(lang) {
         if (lang.morphology.gender) out.push({ title: 'Gender assignment', blocks: [{ type: 'para', text: describeGender(lang.morphology.gender).join(' ') }] });
         out.push({ title: 'Adjectives', blocks: [{ type: 'para', text: `Example adjective: ${adj.lemma} — ${adj.form}. Adjectives agree with the noun.` }, { type: 'table', head: ['Gender', 'Number', 'Case', 'Form'], rows }] });
     }
+    const { agreement, suffixed } = determinerTables(lang), T = lang.syntax.determinersText;
+    if (agreement || suffixed || lang.syntax.determiners.article === 'after') out.push({ title: 'Determiners', blocks: [
+        { type: 'para', text: [T.article, T.agreement].filter(Boolean).join(' ') },
+        ...(agreement ? [{ type: 'table', head: ['Gender', 'Number', 'Case', ...agreement.head], rows: agreement.rows.map(x => [x.gender ?? '—', x.number, x.case ?? '—', ...x.cells.map(c => c ? plain(c) : '—')]) }] : []),
+        ...(suffixed ? [{ type: 'heading', text: `Noun with the article: ${suffixed.noun.lemma}` }, { type: 'table', head: ['Number', 'Case', 'Without', 'With the article'], rows: suffixed.rows.map(x => [x.number, x.case ?? '—', plain(x.plain), plain(x.definite)]) }] : [])
+    ] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
     if (verb && v) {
@@ -105,7 +111,7 @@ export function languageDocument(lang, version = '', opts = {}) {
     sections.push({ title: 'Overview', blocks: [{ type: 'kv', rows: [
         ['Genre', lang.genre ? `${lang.genre.label} — ${lang.genre.summary}` : 'none'],
         ['Seed', s.seed], ['Lexicon', `${lang.lexicon.length} entries`],
-        ['Word order', s.order], ['Morphology', s.morphology], ['Articles', s.articles], ['Number', s.numbers.join(', ')],
+        ['Word order', s.order], ['Morphology', s.morphology], ['Articles', [s.articles, lang.syntax.determinersText.article].filter(Boolean).join('. ')], ['Agreement of determiners', lang.syntax.determinersText.agreement], ['Number', s.numbers.join(', ')],
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'],
@@ -216,7 +222,7 @@ export function toHtml(doc) {
 
 const csvCell = x => /[",\n\t]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
 export function lexiconCsv(lang) {
-    const rows = [['word', 'ipa', 'english', 'part_of_speech', 'domain', 'group', 'id', 'structure', 'gender', 'root', 'plural'], ...lang.lexicon.map(e => [e.form, `/${ipaWord(e.form, stressOf(lang))}/`, label(e), e.pos, e.domain, e.group, e.id, e.derivation ? e.derivation.text : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : '', e.gender ?? '', e.root ? rootText(e.root) : '', e.plural?.form ?? ''])];
+    const rows = [['word', 'ipa', 'english', 'part_of_speech', 'domain', 'group', 'id', 'structure', 'gender', 'root', 'plural'], ...lang.lexicon.map(e => [e.form, `/${ipaWord(e.form, stressOf(lang))}/`, label(e), e.pos, e.domain, e.group, e.id, e.bound ? 'suffix on the noun' : e.derivation ? e.derivation.text : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : '', e.gender ?? '', e.root ? rootText(e.root) : '', e.plural?.form ?? ''])];
     return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
@@ -250,7 +256,7 @@ export function languageJson(lang, version = '', opts = {}) {
         history: lang.history ? { rules: lang.history.rules, stats: lang.history.stats, loans: lang.history.loans ? { absorbency: lang.history.loans.absorbency, donors: lang.history.loans.donors, items: lang.history.loans.items } : null, words: lang.history.lexicon.map(w => ({ lemma: w.lemma, proto: w.proto, daughter: w.daughter, changes: w.changes, loan: w.loan ? w.loan.donor : null })) } : null,
         wordFormation: lang.derivation ? { affixes: Object.fromEntries(Object.entries(lang.derivation.affixes).map(([t, a]) => [t, { form: a.form, position: a.position }])), derived: lang.derivation.stats.applied } : null,
         semantics: lang.semantics ? { kinship: lang.semantics.kinship.id, colourTerms: lang.semantics.colours.terms, pairs: lang.semantics.pairs.map(p => ({ original: p.original, extended: p.extended, mechanism: p.kind })), colourPairs: lang.semantics.colourPairs.map(p => [p.original, p.extended]), kinshipPairs: lang.semantics.kinshipPairs.map(p => [p.original, p.extended]) } : null,
-        lexicon: lang.lexicon.map(e => ({ word: e.form, id: e.id, ...(e.colex ? { sameWordAs: e.colex.with } : {}), english: label(e), pos: e.pos, ...(e.gender ? { gender: e.gender, genderBy: e.genderBy } : {}), domain: e.domain, group: e.group, ...(e.root ? { root: rootText(e.root), pattern: patternText(e.pattern) } : {}), ...(e.plural ? { brokenPlural: e.plural.form } : {}), ...(e.derivation ? { derivation: { type: e.derivation.type, parts: e.derivation.parts.map(p => p.text) } } : {}) })),
+        lexicon: lang.lexicon.map(e => ({ word: e.form, id: e.id, ...(e.bound ? { bound: e.bound } : {}), ...(e.colex ? { sameWordAs: e.colex.with } : {}), english: label(e), pos: e.pos, ...(e.gender ? { gender: e.gender, genderBy: e.genderBy } : {}), domain: e.domain, group: e.group, ...(e.root ? { root: rootText(e.root), pattern: patternText(e.pattern) } : {}), ...(e.plural ? { brokenPlural: e.plural.form } : {}), ...(e.derivation ? { derivation: { type: e.derivation.type, parts: e.derivation.parts.map(p => p.text) } } : {}) })),
         numerals: { type: lang.numerals.config.type, config: lang.numerals.config, classifiers: lang.numerals.classifiers?.map(c => ({ class: c.id, form: c.form })) ?? null,
             numbers: Object.fromEntries(sampleNumbers(lang.numerals).map(n => [n, numeralForm(lang.numerals, n, lang.spec).form])) },
         calendar: { config: lang.calendar.config, logic: lang.calendar.logic, seasons: lang.calendar.seasons, months: lang.calendar.months, week: lang.calendar.week, day: lang.calendar.day, secondary: lang.calendar.secondary, small: lang.calendar.small, instruments: lang.calendar.instruments, vocabulary: lang.calendar.vocabulary },

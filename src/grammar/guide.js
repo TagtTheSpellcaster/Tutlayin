@@ -4,6 +4,7 @@
 import { GUIDE_TEXTS } from './texts.js';
 import { ABBREVIATIONS, glossWord, glossOf, codesIn } from './gloss.js';
 import { inflect, genderOf } from '../morphology/inflect.js';
+import { agreementOf } from '../morphology/determiners.js';
 import { describeGender } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
@@ -76,6 +77,7 @@ function calqueOf(parts, entry) {
             case 'case': return CASE_CALQUE[m];
             case 'possessor': return POSS[m.replace(/^poss\./, '')];
             case 'additive': return 'also';
+            case 'article': return 'the';
             case 'fused': return `[${glossOf(p, entry)}]`;
             case 'degree': return 'more';
             case 'tense': return CALQUE_VERB[m];
@@ -140,7 +142,10 @@ function sentenceExample(lang, re) {
         const parts = t.parts ?? [{ text: t.form, kind: 'stem' }];
         let gloss, calque;
         const code = FUNCTION_CODES[t.id];
-        if (code) { gloss = code; calque = CODE_CALQUE[code]; }
+        // a function word or a numeral that agrees: its own gloss for the stem, then those of the endings
+        const stem = p => ['stem', 'stem-alt'].includes(p.kind);
+        if (code) { gloss = parts.map(p => stem(p) ? code : glossOf(p, e)).join('-'); calque = parts.map(p => stem(p) ? CODE_CALQUE[code] : calqueOf([p], e)).join('-'); }
+        else if (!e && parts.length > 1) { gloss = parts.map(p => stem(p) ? t.lemma : glossOf(p, { pos: 'numeral' })).join('-'); calque = parts.map(p => stem(p) ? t.lemma : calqueOf([p], { lemma: t.lemma })).join('-'); }
         else if (e?.pos === 'pronoun' && e.features?.person) { gloss = `${e.features.person}${{ singular: 'SG', plural: 'PL', dual: 'DU' }[e.features.number] ?? 'SG'}${e.features.role === 'object' ? '.OBJ' : ''}`; calque = e.lemma; }
         else if (e) { gloss = parts.map(p => glossOf(p, e)).join('-'); calque = calqueOf(parts, e); }
         else { gloss = t.gloss ?? t.id; calque = gloss; }
@@ -352,6 +357,29 @@ function adjectiveTopic(lang) {
     return t;
 }
 
+// Articles, demonstratives and numerals: "the/this noun" for a noun of each gender, then a noun with a suffixed or postposed article.
+function determinerTopic(lang, noun) {
+    const D = lang.syntax.determiners, m = morphOf(lang), { spec, model } = m, T = lang.syntax.determinersText;
+    const agrees = D.agree.demonstrative;
+    if (!noun || (!agrees && !['suffix', 'after'].includes(D.article))) return null;
+    const t = topic('determiners', 'Articles, demonstratives and numerals', agrees ? 'determiners.agreement' : 'determiners.plain');
+    const at = id => lang.lexicon.find(e => e.id === id), the = at('function.the'), dem = at('demonstrative.this');
+    const W = (e, f, code, calque) => { const g = glossWord(e, f, m), own = p => ['stem', 'stem-alt'].includes(p.kind) && code; return { w: { form: g.form, seg: g.seg, gloss: g.parts.map(p => own(p) ? code : glossOf(p, e)).join('-') }, c: g.parts.map(p => own(p) ? calque : calqueOf([p], e)).filter(Boolean).join('-') }; };
+    const phrase = (list, translation) => { t.examples.push({ words: list.map(x => x.w), translation }); return list.map(x => x.c).join(' '); };
+    const side = (word, place, n) => place === 'before' ? [word, n] : [n, word];
+    const c2 = model.cases[1], calques = [];
+    const theNoun = (n, f) => D.article === 'suffix' ? [W(n, { ...f, definite: true })] : side(W(the, agreementOf('definite', lang.morphology.affixes.determiners, { gender: genderOf(n, spec), ...f }), 'DEF', 'the'), D.article, W(n, f));
+    if (the) for (const f of [{ number: 'singular' }, spec.numbers.includes('plural') ? { number: 'plural' } : null, c2 && spec.morphology !== 'isolating' ? { number: 'singular', case: c2 } : null].filter(Boolean)) calques.push(phrase(theNoun(noun, f), nounEnglish(noun.lemma, f)));
+    if (agrees && dem) {
+        const one = g => (genderOf(noun, spec) === g ? noun : null) ?? NOUNS.concat(['man', 'woman', 'child', 'river', 'road', 'bird', 'fish']).map(l => entryOf(lang, l, 'noun')).find(e => e && genderOf(e, spec) === g) ?? lang.lexicon.find(e => e.pos === 'noun' && !e.gloss && e.tier !== 'domain' && e.domain !== 'taboo' && !e.lemma.includes(' ') && genderOf(e, spec) === g);
+        for (const n of spec.genders.length ? spec.genders.map(one).filter(Boolean) : [noun]) for (const f of [{ number: 'singular' }, spec.numbers.includes('plural') ? { number: 'plural' } : null].filter(Boolean))
+            calques.push(phrase(side(W(dem, agreementOf('demonstrative', lang.morphology.affixes.determiners, { gender: genderOf(n, spec), ...f })), lang.syntax.information.demonstrative.position, W(n, f)), `${f.number === 'plural' ? `these ${pluralOf(n.lemma)}` : `this ${n.lemma}`}${genderOf(n, spec) ? ` (${genderOf(n, spec)})` : ''}`));
+    }
+    t.local.push(...[T.article, T.agreement].filter(Boolean));
+    t.box = calques.length ? { lines: [agrees ? 'The ending of the determiner repeats what the ending and the gender of the noun already say.' : D.article === 'suffix' ? 'The article closes the noun, after its other endings.' : 'The article follows the noun as a word of its own.'], calque: calques.at(-1), note: NOTE } : null;
+    return t.examples.length ? t : null;
+}
+
 // ---- verbal topics ----
 const V3 = { tense: 'present', person: 3, number: 'singular' };
 function verbExamples(lang, verb, plans) {
@@ -444,7 +472,7 @@ function syntaxTopics(lang) {
         return t;
     };
     add('word-order', 'Word order', 'word-order', [/^I eat/, /^I give you/], [`Basic order: ${L.order}. ${syntaxProdrop(lang)}`]);
-    add('noun-phrase', 'Noun phrase', 'noun-phrase', [/^The \[?good|^The (good|small|old)/, /^I give you/], [`Adjectives stand ${L.adjectivePosition} the noun; the language has ${L.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}; articles: ${L.articles}.`]);
+    add('noun-phrase', 'Noun phrase', 'noun-phrase', [/^The \[?good|^The (good|small|old)/, /^I give you/], [`Adjectives stand ${L.adjectivePosition} the noun; the language has ${L.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}; articles: ${L.articles}. ${L.determinersText.article}`.trim()]);
     add('questions', 'Questions', 'questions', [/^Who are you/, /^Where is/, /^Do you understand/], [cap(lang.syntax.localText.wh) + '.']);
     add('prohibition', 'Prohibition', 'prohibition', [/^Do not/, /^I do not know/], [`Prohibition: ${L.localText.prohibitive}.`]);
     add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);
@@ -457,7 +485,7 @@ function syntaxTopics(lang) {
 
 export function buildGuide(lang) {
     const noun = pickNoun(lang);
-    const nominal = [morphTypeTopic(lang, noun), rootTopic(lang), harmonyTopic(lang), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang)].filter(Boolean);
+    const nominal = [morphTypeTopic(lang, noun), rootTopic(lang), harmonyTopic(lang), numberTopic(lang, noun), genderTopic(lang), caseTopic(lang, noun), possessionTopic(lang, noun), alignmentTopic(lang), additiveTopic(lang, noun), adjectiveTopic(lang), determinerTopic(lang, noun)].filter(Boolean);
     const verbal = verbalTopics(lang);
     const syntax = syntaxTopics(lang);
     const sections = [{ id: 'guide-nominal', title: 'Nouns and noun phrases', topics: nominal }, { id: 'guide-verbal', title: 'Verbs', topics: verbal }, { id: 'guide-syntax', title: 'Clauses and sentences', topics: syntax }];

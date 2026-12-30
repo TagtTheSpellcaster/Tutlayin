@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 93 | – |
+| generata | 99 | – |
 | in parte | 12 | 8 facili, 4 medie |
-| assente | 90 | 38 facili, 48 medie, 4 difficili |
+| assente | 84 | 32 facili, 48 medie, 4 difficili |
 
 Tra le generate, 15 hanno sempre lo stesso valore in ogni lingua: GB027, GB030, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB250, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -57,7 +57,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | # | Blocco | Feature | Perché |
 |---|---|---|---|
 | 1 | Correzioni (fatte, 1.45.1) | GB521, 130, 073, 054, partitivo | Il programma dichiarava cose che non fa, o si contraddiceva. |
-| 2 | Accordo dei determinanti | GB171, 172, 185, 186, 198; posizione dell'articolo GB023 | Visibile in quasi ogni frase, un solo meccanismo. |
+| 2 | Accordo dei determinanti (fatto, 1.46.0) | GB171, 172, 185, 186, 198; posizione dell'articolo GB023 | Visibile in quasi ogni frase, un solo meccanismo. |
 | 3 | Pronomi e dimostrativi | GB028, 031, 035, 036, 037, 196, 197; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. |
 | 4 | Possesso e copula | GB059, 252, 253, 254, 256; valore 0 per GB117 | Oggi ogni lingua dice "I have" e "X is Y" come l'inglese. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
@@ -74,8 +74,8 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 |---|---|---|---|---|---|---|
 | GB020 | Are there definite or specific articles? | generata | 0/1 | [realize.js](../src/syntax/realize.js), [select.js](../src/lexicon/select.js) | – | Determinante `the`, con l'opzione `articles`. Nessuna distinzione tra definito e specifico. |
 | GB021 | Do indefinite nominals commonly have indefinite articles? | generata | 0/1 | [realize.js](../src/syntax/realize.js), [select.js](../src/lexicon/select.js) | – | Determinante `a`, con l'opzione `articles`. |
-| GB022 | Are there prenominal articles? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | L'articolo precede sempre il nome. |
-| GB023 | Are there postnominal articles? | assente | 0 | [realize.js](../src/syntax/realize.js) | facile | Basta una scelta di posizione, come già per i dimostrativi. |
+| GB022 | Are there prenominal articles? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | L'articolo indefinito precede sempre il nome; dalla 1.46.0 il definito può seguirlo. |
+| GB023 | Are there postnominal articles? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0: solo articolo definito, come suffisso o parola separata. |
 | GB024 | What is the order of numeral and noun in the NP? | generata | 1/2 | [choose.js](../src/numerals/choose.js), [realize.js](../src/syntax/realize.js) | – | Valore 3 (entrambi gli ordini) assente. |
 | GB025 | What is the order of adnominal demonstrative and noun? | generata | 1/2 | [info.js](../src/discourse/info.js), [realize.js](../src/syntax/realize.js) | – | Valore 3 assente. |
 | GB026 | Can adnominal property words occur discontinuously? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | L'aggettivo è costruito dentro il sintagma nominale. |
@@ -179,19 +179,19 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB166 | Is there productive morphological paucal marking on nouns? | assente | 0 | [spec.js](../src/spec.js), [affixes.js](../src/morphology/affixes.js) | facile | Come GB165. |
 | GB167 | Is there a logophoric pronoun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | media | Il discorso riportato esiste già; serve la coreferenza. |
 | GB170 | Can an adnominal property word agree with the noun in gender/noun class? | generata | 0/1 | [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | – |  |
-| GB171 | Can an adnominal demonstrative agree with the noun in gender/noun class? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | facile | I determinanti non passano per la flessione. |
-| GB172 | Can an article agree with the noun in gender/noun class? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | facile | Come GB171. |
+| GB171 | Can an adnominal demonstrative agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
+| GB172 | Can an article agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
 | GB177 | Can the verb carry a marker of animacy of argument, unrelated to any gender/noun class of the argument visible in the NP domain? | assente | 0 | [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | media |  |
 | GB184 | Can an adnominal property word agree with the noun in number? | generata | 0/1 | [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | – |  |
-| GB185 | Can an adnominal demonstrative agree with the noun in number? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | facile | Come GB171. |
-| GB186 | Can an article agree with the noun in number? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | facile | Come GB171. |
+| GB185 | Can an adnominal demonstrative agree with the noun in number? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
+| GB186 | Can an article agree with the noun in number? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
 | GB187 | Is there any productive diminutive marking on the noun (exclude marking by system of nominal classification only)? | generata | 1 fisso | [derive.js](../src/derivation/derive.js), [rootpattern.js](../src/morphology/rootpattern.js) | – | ⚠ Affisso regolare ma limitato alle coppie del dizionario (circa 9 per lingua). |
 | GB188 | Is there any productive augmentative marking on the noun (exclude marking by system of nominal classification only)? | assente | 0 | [derive.js](../src/derivation/derive.js) | facile | Il tipo *excess* non è un accrescitivo. |
 | GB192 | Is there a gender system where a noun's phonological properties are a factor in class assignment? | generata | 0/1 | [gender.js](../src/morphology/gender.js) | – | Sistema `formal`. |
 | GB193 | What is the order of adnominal property word and noun? | generata | 1/2 | [spec.js](../src/spec.js), [realize.js](../src/syntax/realize.js) | – | Valore 3 assente. |
 | GB196 | Is there a male/female distinction in 2nd person independent pronouns? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile |  |
 | GB197 | Is there a male/female distinction in 1st person independent pronouns? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile |  |
-| GB198 | Can an adnominal numeral agree with the noun in gender/noun class? | assente | 0 | [system.js](../src/numerals/system.js), [realize.js](../src/syntax/realize.js) | facile |  |
+| GB198 | Can an adnominal numeral agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0: solo lingue flessive, *uno* o *uno* e *due*. |
 | GB203 | What is the order of the adnominal collective universal quantifier ('all') and the noun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | facile | *all* è nel lessico, ma nessuna regola lo colloca nel sintagma. |
 | GB204 | Do collective ('all') and distributive ('every') universal quantifiers differ in their forms or their syntactic positions? | in parte | 1 fisso | [vocabulary.json](../data/vocabulary.json) | facile | *all* e *every* sono sempre parole diverse nel lessico, mai usate nelle frasi. |
 | GB250 | Can predicative possession be expressed with a transitive 'habeo' verb? | generata | 1 fisso | [realize.js](../src/syntax/realize.js), [vocabulary.json](../data/vocabulary.json) | – | *have* transitivo, unica strategia possessiva. |

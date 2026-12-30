@@ -241,6 +241,13 @@ export function numeralForm(system, n, spec) {
     return { defined: isDefined(system, n), form: join(parts.map(p => p.form), system.config.style, spec), parts };
 }
 
+// "One" and "two" as words that can be inflected: the entry of the lexicon, or an equivalent one where the dictionary word was not selected.
+export function numeralAsEntry(system, n, spec, find) {
+    if (!isDefined(system, n)) return null;
+    const id = n === 1 ? 'number.one' : 'number.two', form = numeralForm(system, n, spec).form, e = find(id);
+    return e?.form === form ? e : { id, lemma: n === 1 ? 'one' : 'two', pos: 'numeral', features: {}, tags: [], form };
+}
+
 export function ordinalForm(system, n, spec) {
     const base = numeralForm(system, n, spec).form;
     return system.config.style === 'spaced' ? `${base} ${system.words.ordinal}` : base + attach(base, system.words.ordinal, spec);

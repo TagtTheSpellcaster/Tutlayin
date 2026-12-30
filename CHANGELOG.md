@@ -4,6 +4,15 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.46.0
+- **Agreement of determiners** (`src/morphology/determiners.js`), drawn from the seed. The definite article agrees with the noun in about 85% of fusional and 15% of agglutinative languages, the indefinite one together with it in fusional languages only; demonstratives always when an article agrees, otherwise in 60% and 40%; in fusional languages the numeral *one*, or *one* and *two*, follow the demonstratives. Nothing agrees in isolating languages.
+- Determiners take the endings of the adjectives. In fusional languages, where the adjective has no ending in the singular of the base case, they have endings of their own for every gender but the first, so that *the woman* and *the man* have different articles.
+- **Definite article after the noun**, in 25% of the languages with a definite article (40% if the adjective follows the noun): a suffix on the noun after number and case, or a separate word after the noun phrase. The indefinite article stays before the noun.
+- Alternatives of different gender (`the [wolf|dog]`) have an article each when its form differs.
+- New topic *Articles, demonstratives and numerals* in the Grammar guide, new card *Determiners* among the tables, facts in the Description, new section in the exports; an article that is a suffix is marked in the lexicon.
+- Consequence for existing seeds: words and the other endings are unchanged; noun phrases with an article, a demonstrative or a low numeral change in part of the languages, mostly fusional ones and those with a definite article (draconic, infernal, arcane and sacred among the genres).
+- Tests: `determiners.test.mjs`.
+
 ## 1.45.1
 Five errors found while comparing the generator with GramBank (`docs/grambank.md`); no new feature.
 - Fix: **word order**. 66 sentence templates and three lines of the dialogues imposed the English order, so that commands had the verb before the object in OV languages and *Tomorrow we travel* and the questions had a fixed order everywhere. Every sentence now follows the basic order of the language, and `seq` no longer exists in the format of the templates. In SVO languages that front the question word, questions have no inversion (*where the water is?*).

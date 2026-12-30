@@ -17,7 +17,7 @@ import { describeGender, posText } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
 import { personCells } from '../morphology/affixes.js';
-import { exampleNoun, exampleVerb, exampleAdjective } from '../morphology/examples.js';
+import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
 export const PHONOTACTIC_INFO = {
     isolated: { title: 'Minimalist Isolating Pattern (Hawaiian-type)', description: 'The pattern categorically excludes consonant clusters and reduces the syllable to its minimum.', pattern: '(C)V' },
@@ -266,7 +266,7 @@ export function samplesHtml(lang) {
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
 const wordStructure = e => e.colex ? `same word as “${e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
-const structureOf = e => [wordStructure(e), e.plural ? `plural ${e.plural.form}` : ''].filter(Boolean).join(' · ');
+const structureOf = e => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : ''].filter(Boolean).join(' · ');
 export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
 
 // The lexicon is arranged by topic (a vocabulary lists words alphabetically: that is the Dictionary tab).
@@ -337,10 +337,22 @@ ${g.exceptions.length ? `<h4>Some exceptions</h4><div class="table-scroll">${tbl
     return `<div class="card"><h3>Gender assignment</h3>${describeGender(g).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}${detail}</div>`;
 }
 
+// Determiners: what agrees with the noun and where the article stands (src/morphology/determiners.js).
+function determinersHtml(lang) {
+    const T = lang.syntax.determinersText, { agreement, suffixed } = determinerTables(lang), D = lang.syntax.determiners;
+    if (!agreement && !suffixed && D.article !== 'after') return '';
+    const form = parts => parts ? `<span class="morph-form" style="white-space:nowrap;overflow-wrap:normal;word-break:normal">${formHtml(parts, false)}</span>` : '—';
+    const table = (head, rows) => `<div class="table-scroll"><table class="names-table full-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;     // cells are html
+    const cell = x => esc(x.case ? `${x.number} · ${x.case}` : x.number);
+    const agreeHtml = agreement ? table(['Gender', 'Number · Case', ...agreement.head], agreement.rows.map(x => [esc(x.gender ?? '—'), cell(x), ...x.cells.map(form)])) : '';
+    const nounHtml = suffixed ? `<h4>Noun with the article: ${esc(suffixed.noun.lemma)}</h4>${table(['Number · Case', 'Without', 'With the article'], suffixed.rows.map(x => [cell(x), form(x.plain), form(x.definite)]))}` : '';
+    return `<div class="card determiners"><h3>Determiners</h3>${[T.article, T.agreement].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}${agreeHtml}${nounHtml}</div>`;
+}
+
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

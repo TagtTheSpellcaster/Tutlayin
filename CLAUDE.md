@@ -43,17 +43,40 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Frasi universali con alternative `[a|b|c]`, senza allungare l'elenco.
 - Calco pseudo-inglese solo nei riquadri "How it works"; testi esplicativi in `src/grammar/texts.js`.
 - Il campo Seed resta separato dal Language code.
+- Le frasi modello non impongono mai un ordine delle parole (`seq` non esiste più dalla 1.45.1): vale sempre l'ordine della lingua, anche in comandi e domande.
+- Le lingue isolanti non marcano il tempo: lo dicono i testi, niente particelle di tempo.
+- Niente articolo partitivo; i codici che lo contengono valgono "both" (`currentValue()` in `src/spec.js`).
+- Genere semantico: a un campo bastano 5 nomi; ogni genere minore parte da un campo grande (3% dei nomi).
+- Pronomi nelle flessive con genere: *he, she, it* e i riflessivi hanno le desinenze del proprio genere, gli altri quelle del primo.
+- Determinanti (1.46.0, `src/morphology/determiners.js`): gerarchia articolo → dimostrativo → aggettivo; numerali solo *uno* o *uno e due*, solo nelle flessive; nessun accordo nelle isolanti. Desinenze proprie al nominativo singolare nelle flessive. Solo l'articolo definito può essere posposto; il suffisso sta sul nome, mai sull'aggettivo. Decide il seed, senza selettore; i possessivi restano invariabili.
 
-## Stato: 1.45.0
-Fatto di recente: correzioni (1.41.1), genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45).
+## Stato: 1.46.0
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46).
 
-Da verificare: Firefox e Safari reali, soprattutto "Copy lexicon" in Safari; gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti; gli elenchi di parole maschili e femminili in `src/morphology/gender.js`.
+Da verificare (autore):
+- Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
+- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`.
+- Gli elenchi di parole maschili e femminili in `src/morphology/gender.js`.
+- Le percentuali dei determinanti e la soglia di 5 nomi per i campi semantici: sono stime.
+- La lunghezza dell'articolo suffisso: usa la forma intera di *the*, anche di due sillabe.
+- I casi dubbi (⚠) di `docs/grambank.md`.
 
-### Prossimo passo proposto: GramBank
-L'autore vuole affrontare le 195 feature di GramBank. Proposta, da confermare: scaricare l'elenco ufficiale dal repository pubblico e fare una tabella con, per ogni feature, "generata", "in parte" o "assente", il file che la gestisce e la difficoltà. Le priorità le decide l'autore. Non scrivere l'elenco a memoria.
+### Piano: GramBank
+`docs/grambank.md` confronta il programma con le 195 feature: stato, file e difficoltà. Quando una versione ne cambia qualcuna, aggiorna righe e totali. L'ordine qui sotto è una proposta: prima di ogni blocco l'autore lo conferma e approva le scelte linguistiche; niente codice prima del suo sì.
+
+1. Correzioni: fatto (1.45.1).
+2. Accordo dei determinanti e articolo posposto: fatto (1.46.0).
+3. **Prossimo: pronomi e dimostrativi** (GB028, 031, 035, 036, 037, 196, 197; valore 0 per GB030). Da decidere: inclusivo/esclusivo e duale nei pronomi; genere in prima e seconda persona; lingue con un solo pronome di terza persona; terzo grado di distanza, altezza e visibilità nei dimostrativi; flessione del dimostrativo da solo ("do not touch this"), oggi invariabile.
+4. Possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117). Da decidere: quali costruzioni oltre a "I have", quando la copula manca.
+5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
+6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
+7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
+8. Frase complessa (GB118, 150, 151, 167, 330).
+
+Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può entrare in qualunque versione.
 
 ### Idee rimandate
 - Verbi semitici coniugati per schemi; consonanti doppie e vocali lunghe.
-- Pronomi di terza persona secondo il genere grammaticale; accordo di genere in verbi e articoli.
-- Selettori per sistema di genere e armonia, oggi decisi dal seed.
+- Pronomi di terza persona secondo il genere grammaticale; accordo di genere nei verbi e nei possessivi; articolo suffisso che passa all'aggettivo (bulgaro, rumeno).
+- Selettori per sistema di genere, armonia e posizione dell'articolo, oggi decisi dal seed.
 - Registro cortese/onorifico; fusione di due generi linguistici; parole bloccabili o modificabili; famiglie lessicali più ricche.

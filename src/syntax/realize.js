@@ -20,6 +20,7 @@ import { correlate, WHICH } from './relative.js';
 import { DIFFERENT } from './chaining.js';
 import { LOGOPHOR } from './logophor.js';
 import { placeAdjuncts } from './adjuncts.js';
+import { ALL, QUANTIFIERS, quantifiedNumber, quantifierSide } from './quantifiers.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
 import { EACH_OTHER } from '../morphology/verb-person.js';
@@ -101,10 +102,10 @@ function whichDemonstrative(np, ctx) {
 }
 const genderOfHead = (h, spec) => h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
 
-// The determiner of the phrase: { entry, kind, place }, or null. It may agree with the noun.
+// The determiner of the phrase: { entry, kind, place }, or null. It may agree with the noun. `dem`: proximal, distal or the id of a further term.
 function chooseDeterminer(np, ctx) {
     if (np.dem) {
-        const ref = np.dem === 'distal' && ctx.info.demonstrative?.terms !== 'one' ? 'demonstrative.that' : 'demonstrative.this';
+        const ref = np.dem.includes('.') ? np.dem : np.dem === 'distal' && ctx.info.demonstrative?.terms !== 'one' ? 'demonstrative.that' : 'demonstrative.this';
         return { entry: ctx.need(ref), kind: 'demonstrative', place: ctx.info.demonstrative?.position ?? 'before' };
     }
     if (!np.det) return null;
@@ -312,11 +313,15 @@ function nounPhrase(np, role, ctx) {
     const mixed = np.and ? null : mixedPossession(np, role, ctx);
     if (mixed) return mixed;
     const p = analysePhrase(np, role, ctx), { heads } = p, adpPos = adpositionPosition(ctx.spec.order);
-    const { before, core, after } = placeDeterminer(withPluralWord(heads.map(h => headPhrase(h, p, ctx)), p, ctx), p);
+    const quantifier = np.quant ? ctx.word({ ...ctx.need(np.quant), pos: 'determiner' }) : null, side = quantifierSide(ctx.numerals);
+    let phrases = withPluralWord(heads.map(h => headPhrase(h, p, ctx)), p, ctx);
+    if (quantifier && np.quant !== ALL) phrases = phrases.map(x => place(x, quantifier, side));
+    const { before, core, after } = placeDeterminer(phrases, p);
     let tokens = core;
     if (np.gen) tokens = withGenitive(tokens, np.gen, p.possessor.owner, ctx, adpPos);
     if (np.rel) tokens = withRelative(tokens, np.rel, p.number, ctx, adpPos);
     tokens = [...(np.which ? [whichWord(ctx)] : []), ...before, ...(p.possessor.word ? [p.possessor.word] : []), ...tokens, ...after];
+    if (np.quant === ALL) tokens = place(tokens, quantifier, side);
     // coordination: "A and B"
     if (np.and) {
         const second = nounPhrase(np.and, role, ctx);
@@ -389,7 +394,7 @@ function chooseConstruction(template, ctx, opts) {
         missing = groups[0].verb === 'none';
     }
     template = { ...template };
-    for (const k of ['S', 'O', 'P', 'A', 'B']) if (template[k]) template[k] = whichWe(template[k], ctx);
+    for (const k of ['S', 'O', 'P', 'A', 'B', 'C']) if (template[k]) template[k] = whichWe(template[k], ctx);
     return { template, opts, owning, missing };
 }
 
@@ -589,14 +594,14 @@ function addVerb(c, ctx) {
     put([...(cut ? [] : lead), ...helpers.slice(cut), ...voiceWord], closing);
 }
 
-// The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B): a prepositional phrase (adp + np) or a
+// The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B, C): a prepositional phrase (adp + np) or a
 // bare noun phrase, e.g. "to me", "now".
 function addAdjuncts(c, ctx) {
     const { template, parts } = c, inCase = name => np => nounPhrase(np, { case: name }, ctx).tokens, bare = inCase(ctx.model.baseCase);
     const phrase = np => np.adp ? prepositionalPhrase(np, ctx, c.adpPos).tokens : bare(np);
     if (template.P) parts.P = phrase(template.P);
     if (template.initial) parts.initial = template.initial.flatMap(c.asked ? inCase(c.asked === 'S' ? c.caseS : c.caseO) : bare);
-    for (const key of ['A', 'B']) if (template[key]) parts[key] = phrase(template[key]);
+    for (const key of ['A', 'B', 'C']) if (template[key]) parts[key] = phrase(template[key]);
     if (template.V?.iterative && !ctx.reduplication.verb) parts.AGAIN = [ctx.word(ctx.need(AGAIN))];
 }
 
@@ -677,7 +682,7 @@ function slotOrder({ template, parts, owning, inverted, adpPos, serial }, ctx) {
     const finite = serial?.first ? 'V+' : 'V';
     if (inverted) places = parts.AUX ? ['AUX', ...places] : [finite, ...places.filter(k => k !== finite)];
     // "exceed the river" is a verb with its object, not an adjunct: it closes the clause
-    const exceeds = template.A?.adp === EXCEED, phrases = placeAdjuncts(places, exceeds ? ['B'] : ['A', 'B'], ctx.adjuncts);
+    const exceeds = template.A?.adp === EXCEED, phrases = placeAdjuncts(places, exceeds ? ['B', 'C'] : ['A', 'B', 'C'], ctx.adjuncts);
     const base = [...(parts.initial ? ['initial'] : []), ...phrases, ...(exceeds ? ['A'] : []), 'AGAIN'];
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     const order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
@@ -778,6 +783,7 @@ export function realize(template, lang) {
 }
 
 // What realize() needs of a finished language.
+export const realizerParts = lang => parts(lang);
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
     return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries, serial: s.serial, relative: s.relative, logophor: s.logophor, adjuncts: s.adjuncts };
 }
@@ -830,6 +836,13 @@ export function adjunctExamples(lang) {
     const at = (adp, kase, noun) => ({ adp: `${adp}:adposition`, case: kase, np: NP(noun) }), under = at('under', 'locative', 'tree');
     return shown(lang, 'adjunct', [{ en: 'The man sleeps in the house.', S: NP('man'), V: VB('sleep'), A: at('in', 'locative', 'house') }, { en: 'The man eats the bread in the house.', S: NP('man'), V: VB('eat'), O: NP('bread'), A: at('in', 'locative', 'house') },
         { en: 'The dog sleeps under the tree.', S: NP('dog'), V: VB('sleep'), A: under }, { en: 'The woman comes from the river.', S: NP('woman'), V: VB('come'), A: at('from', 'ablative', 'river') }]);
+}
+
+// "Many dogs", "all my dogs" and the like, for the guide and the tables.
+export function quantifierExamples(lang) {
+    const dog = (en, quant, more = {}) => ({ en, initial: [{ head: 'dog:noun', quant, number: quantifiedNumber(quant), ...more }] }), [all, many, few, some, every] = QUANTIFIERS;
+    return shown(lang, 'quantifier', [dog('many dogs', many), dog('few dogs', few), dog('some dogs', some), dog('every dog', every), dog('all the dogs', all, { det: 'definite' }), dog('all my dogs', all, { poss: 'my:determiner' }),
+        { en: 'Many good dogs sleep.', S: { head: 'dog:noun', quant: many, number: 'plural', adj: 'good:adjective' }, V: VB('sleep') }]);
 }
 
 // "Very" and "again and again", for the guide and the tables; the past where the language marks it.
@@ -916,9 +929,9 @@ export function templateRefs(t) {
     const walk = x => {
         if (!x || typeof x !== 'object') return;
         for (const [k, v] of Object.entries(x)) {
-            if (['head', 'adj', 'poss', 'adp', 'aux', 'conj'].includes(k)) asList(v).forEach(r => refs.add(r));
+            if (['head', 'adj', 'poss', 'quant', 'adp', 'aux', 'conj'].includes(k)) asList(v).forEach(r => refs.add(r));
             else if (k === 'initial') { v.forEach(walk); if (isWh(t)) refs.add('question particle:particle'); }
-            else if (['S', 'V', 'O', 'A', 'B', 'np', 'comp', 'adv', 'conv', 'quote', 'direct', 'indirect', 'clause', 'coord', 'gen', 'rel', 'and'].includes(k)) { walk(v); if (k === 'and' || k === 'conv') refs.add('and:conjunction'); if (k === 'quote') { refs.add('that:conjunction'); refs.add('quotative marker:particle'); } if (k === 'gen') refs.add('of:adposition'); if (k === 'rel') refs.add('that:pronoun'); }
+            else if (['S', 'V', 'O', 'A', 'B', 'C', 'np', 'comp', 'adv', 'conv', 'quote', 'direct', 'indirect', 'clause', 'coord', 'gen', 'rel', 'and'].includes(k)) { walk(v); if (k === 'and' || k === 'conv') refs.add('and:conjunction'); if (k === 'quote') { refs.add('that:conjunction'); refs.add('quotative marker:particle'); } if (k === 'gen') refs.add('of:adposition'); if (k === 'rel') refs.add('that:pronoun'); }
             // function words the realiser adds for grammar the language may express with a separate word
             else if (k === 'q') refs.add('question particle:particle');
             else if (k === 'dem') { refs.add('demonstrative.this'); refs.add('demonstrative.that'); }

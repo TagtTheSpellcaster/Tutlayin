@@ -51,7 +51,7 @@ export function possessiveClause(template, strategy, gap = null) {
     if (template.mood === 'imperative') strategy = 'comitative';                       // "have courage!": only there is the hearer the subject
     // nothing to attach the possessor or the "with" to ("what do you have?"), or a thing that has another possessor already
     if (!possessed && ['genitive', 'comitative'].includes(strategy)) strategy = 'locative';
-    if (strategy === 'genitive' && possessor && (possessed.poss || possessed.gen || possessed.and || possessed.dem)) strategy = 'locative';
+    if (strategy === 'genitive' && possessor && (possessed.poss || possessed.gen || possessed.and || possessed.dem || possessed.quant)) strategy = 'locative';
     const base = { ...rest, V: { ...template.V, head: EXIST } };
     if (strategy === 'comitative') return { strategy, gap, template: { ...base, ...(possessor ? { S: possessor } : {}), O: { ...ROLE.comitative, np: possessed } } };
     if (strategy === 'genitive') {

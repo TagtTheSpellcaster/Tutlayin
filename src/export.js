@@ -18,11 +18,12 @@ import { inalienableNouns } from './syntax/alienability.js';
 import { verbSlots, verbSuffixes, written } from './morphology/verb-person.js';
 import { tensesOf, tenseLabel } from './morphology/pasts.js';
 import { describeFusionalVerb } from './syntax/auxiliaries.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
 import { NUMERAL_LABELS } from './numerals/choose.js';
+import { compose } from './compose/sentence.js';
 import { describeLanguage, plainText } from './description/describe.js';
 
 const plain = parts => parts.map(p => p.text).join('-') || '∅';
@@ -86,7 +87,7 @@ function paradigmSections(lang) {
     const compared = comparisonExamples(lang);
     if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, tokenText(r.tokens)]) }] });
     const S = lang.syntax;
-    for (const [title, text, list] of [['Phrases of place and means', S.adjunctsText, adjunctExamples(lang)], ['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
+    for (const [title, text, list] of [['Quantifiers', S.quantifiersText, quantifierExamples(lang)], ['Phrases of place and means', S.adjunctsText, adjunctExamples(lang)], ['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
         if (list.length) out.push({ title, blocks: [{ type: 'para', text }, { type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
@@ -149,6 +150,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Word order', s.order], ['Morphology', s.morphology], ['Articles', [s.articles, lang.syntax.determinersText.article].filter(Boolean).join('. ')], ['Agreement of determiners', lang.syntax.determinersText.agreement], ['Number', lang.syntax.pluralText ?? s.numbers.join(', ')],
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
+        ['Quantifiers', lang.syntax.quantifiersText],
         ['Phrases of place and means', lang.syntax.adjunctsText],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
         ...(lang.syntax.verbPersonText ? [['Persons on the verb', lang.syntax.verbPersonText]] : []),
@@ -207,6 +209,8 @@ export function languageDocument(lang, version = '', opts = {}) {
       , { type: 'raw', html: writingHtml(lang, opts.writing ?? 'auto', opts.direction ?? 'auto', opts.numerals ?? {}), md: `The signs, numerals and sample texts in the script are in the HTML export. ${directionText(W, opts.direction ?? 'auto')}` }
     ] });
     }
+    const own = (opts.sentences ?? []).map(x => compose(x, lang)).filter(x => !x.problems.length);
+    if (own.length) sections.push({ title: 'My sentences', blocks: [{ type: 'table', head: ['English', 'Sentence', 'Gloss'], rows: own.map(x => [x.english, x.text, x.words.map(w => w.gloss).join(' ')]) }] });
     if (lang.history) {
         const h = lang.history;
         sections.push({ title: 'Mother language and sound changes', blocks: [
@@ -309,7 +313,8 @@ export function languageJson(lang, version = '', opts = {}) {
             numbers: Object.fromEntries(sampleNumbers(lang.numerals).map(n => [n, numeralForm(lang.numerals, n, lang.spec).form])) },
         calendar: { config: lang.calendar.config, logic: lang.calendar.logic, seasons: lang.calendar.seasons, months: lang.calendar.months, week: lang.calendar.week, day: lang.calendar.day, secondary: lang.calendar.secondary, small: lang.calendar.small, instruments: lang.calendar.instruments, vocabulary: lang.calendar.vocabulary },
         names: Object.fromEntries(NAME_KINDS.map(k => [k.id, generateNames(lang, { kind: k.id, count: 20 }).map(n => ({ name: n.name, meaning: n.meaning }))])),
-        sentences: lang.samples.map(s => ({ scope: s.scope, topic: s.topic, english: s.english, text: tokenText(s.tokens) }))
+        sentences: lang.samples.map(s => ({ scope: s.scope, topic: s.topic, english: s.english, text: tokenText(s.tokens) })),
+        mySentences: (opts.sentences ?? []).map(x => compose(x, lang)).filter(x => !x.problems.length).map(x => ({ english: x.english, text: x.text, gloss: x.words.map(w => w.gloss).join(' '), structure: x.sentence }))
     }, null, 2);
 }
 

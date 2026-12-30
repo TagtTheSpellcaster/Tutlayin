@@ -22,7 +22,7 @@ import { verbSlots, verbSuffixes, written } from '../morphology/verb-person.js';
 import { tensesOf, tenseLabel } from '../morphology/pasts.js';
 import { describeFusionalVerb } from '../syntax/auxiliaries.js';
 import { inalienableNouns, suffixedNoun } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, serialExamples, relativeExamples, chainExamples, logophorExamples, tokenText } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples, tokenText } from '../syntax/realize.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -239,6 +239,13 @@ const tokenHtml = t => t.kind === 'alts'
 const flatTokens = tokens => tokens.flatMap(t => t.kind === 'alts' ? flatTokens(t.options[0]) : t.kind === 'word' ? [t.parts.map(p => p.text).join('')] : []);
 const pillHtml = s => `<div class="sample-pill"><div class="en"><b>${s.number}.</b> ${esc(s.english)}</div><div class="cl"><b>${s.number}.</b> ${s.tokens.map(tokenHtml).join(' ')}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(s.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
 
+// a sentence of the composer (../compose/sentence.js), and the saved ones; a sentence this language cannot say keeps its place
+const composedIpa = made => showIpa ? `<div class="ipa-line">${esc(flatTokens(made.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : '';
+export const composedHtml = made => made.problems.length ? `<div class="compose-problems"><p class="sub">Still to do:</p><ul>${made.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`
+    : `<div class="compose-said">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
+export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
+    : '<p class="sub">No sentences saved yet.</p>';
+
 // sentences of one scope grouped by topic, in source order
 function sampleColumnHtml(title, subtitle, samples, skipped, emptyMessage) {
     const topics = [];
@@ -273,7 +280,7 @@ export function samplesHtml(lang) {
     const it = s.informationText, noteInfo = it ? `<div class="morph-note">Demonstratives: ${esc(it.demonstratives)} · reflexive: ${esc(it.reflexive)} · topic: ${esc(it.topic)} · focus: ${esc(it.focus)}</div>` : '';
     const st = s.subordinationText, noteSub = st ? `<div class="morph-note">Complement: ${esc(st.complement)} · adverbial: ${esc(st.adverbial)} · converb: ${esc(st.converb)} · reported speech: ${esc(st.reported)} · quotative: ${esc(st.quotative)}</div>` : '';
     const lt = s.localText, noteLocal = lt ? `<div class="morph-note">Prohibitive: ${esc(lt.prohibitive)} · question words: ${esc(lt.wh)} · evidentiality: ${esc(lt.evidentiality)} · tense sequence: ${esc(lt.tenseSequence)} · politeness: ${esc(lt.register)}</div>` : '';
-    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.adjunctsText)}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
+    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.quantifiersText)}</div><div class="morph-note">${esc(s.adjunctsText)}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
 }
 
 import { historyStory } from '../history/story.js';
@@ -391,6 +398,7 @@ const pluralHtml = lang => clauseCard('plural', 'Plural', lang.syntax.pluralText
 const reduplicationHtml = lang => clauseCard('reduplication', 'Reduplication', lang.syntax.reduplicationText, reduplicationExamples(lang), 'Phrase');
 const questionHtml = lang => clauseCard('questions', 'Yes/no questions', lang.syntax.questionsText, questionExamples(lang));
 const comparisonHtml = lang => clauseCard('comparison', 'Comparison', lang.syntax.comparisonText, comparisonExamples(lang));
+const quantifierHtml = lang => clauseCard('quantifiers', 'Quantifiers', lang.syntax.quantifiersText, quantifierExamples(lang));
 const adjunctHtml = lang => clauseCard('adjuncts', 'Phrases of place and means', lang.syntax.adjunctsText, adjunctExamples(lang));
 const serialHtml = lang => clauseCard('serial', 'Serial verbs', lang.syntax.serialText, serialExamples(lang));
 const relativeHtml = lang => clauseCard('relative', 'Relative clauses', lang.syntax.relativeText, relativeExamples(lang));
@@ -402,11 +410,11 @@ const possessionHtml = lang => clauseCard('having', 'Saying “I have”', lang.
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${auxiliaryHtml(lang)}${verbPersonHtml(lang)}${reflexiveHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${pluralHtml(lang)}${reduplicationHtml(lang)}${copulaHtml(lang)}${possessorHtml(lang)}${possessionHtml(lang)}${questionHtml(lang)}${comparisonHtml(lang)}${adjunctHtml(lang)}${relativeHtml(lang)}${serialHtml(lang)}${chainHtml(lang)}${logophorHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${auxiliaryHtml(lang)}${verbPersonHtml(lang)}${reflexiveHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${pluralHtml(lang)}${reduplicationHtml(lang)}${copulaHtml(lang)}${possessorHtml(lang)}${possessionHtml(lang)}${questionHtml(lang)}${comparisonHtml(lang)}${quantifierHtml(lang)}${adjunctHtml(lang)}${relativeHtml(lang)}${serialHtml(lang)}${chainHtml(lang)}${logophorHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----
-const igtHtml = e => `<div class="igt"><div class="igt-words">${e.words.map(w => `<span class="igt-w"><span class="igt-f">${esc(w.form)}</span><span class="igt-s">${esc(w.seg)}</span><span class="igt-g">${esc(w.gloss)}</span></span>`).join('')}</div><div class="igt-tr">‘${esc(e.translation)}’</div></div>`;
+export const igtHtml = e => `<div class="igt"><div class="igt-words">${e.words.map(w => `<span class="igt-w"><span class="igt-f">${esc(w.form)}</span><span class="igt-s">${esc(w.seg)}</span><span class="igt-g">${esc(w.gloss)}</span></span>`).join('')}</div><div class="igt-tr">‘${esc(e.translation)}’</div></div>`;
 // consecutive one-word examples (a paradigm) form one table, sentences keep their own card
 const igtRowsHtml = list => `<div class="table-scroll"><table class="igt igt-table"><thead><tr><th>Form</th><th>Segmented</th><th>Gloss</th><th>Translation</th></tr></thead><tbody>${list.map(e => `<tr><td class="igt-f">${esc(e.words[0].form)}</td><td class="igt-s">${esc(e.words[0].seg)}</td><td class="igt-g">${esc(e.words[0].gloss)}</td><td>‘${esc(e.translation)}’</td></tr>`).join('')}</tbody></table></div>`;
 function examplesHtml(examples) {

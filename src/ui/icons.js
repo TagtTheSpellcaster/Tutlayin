@@ -14,6 +14,7 @@ const P = {
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     description: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 15.5h7M9 19h4"/>',
     grammar: '<path d="M4 20V5M4 5h7v15M11 20V8h9v12z"/><path d="M14 12h3M14 16h3"/>',
+    compose: '<path d="M4 6h9M4 11h6M4 16h5"/><path d="M11 19l1-4 7-7 3 3-7 7z"/>',
     texts: '<path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>'
 };
 export const ICON_NAMES = Object.freeze(Object.keys(P));

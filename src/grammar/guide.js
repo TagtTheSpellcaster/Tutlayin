@@ -18,7 +18,7 @@ import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienab
 import { hasDegree } from '../syntax/comparison.js';
 import { hasSerial } from '../syntax/serial.js';
 import { DIFFERENT } from '../syntax/chaining.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -155,7 +155,7 @@ function sentenceExample(lang, re) {
     return s ? glossSentence(lang, s) : null;
 }
 // a realised sentence { english, tokens } with its glosses
-function glossSentence(lang, s) {
+export function glossSentence(lang, s) {
     const flat = t => t.kind === 'alts' ? t.options[0].flatMap(flat) : [t];
     const byId = new Map(lang.lexicon.map(e => [e.id, e]));
     const words = flat({ kind: 'alts', options: [s.tokens] }).map(t => {
@@ -585,6 +585,7 @@ function syntaxTopics(lang) {
         t.examples.push(...sentences.map(s => glossSentence(lang, s)));
         if (t.examples.length) t.box = { lines: ['Word for word, in the order the language puts them.'], calque: t.examples[0].calque, note: NOTE };
     };
+    built('quantifiers', 'Quantifiers', 'quantifiers', L.quantifiersText, quantifierExamples(lang));
     built('adjuncts', 'Phrases of place and means', `adjuncts.${L.adjuncts}`, L.adjunctsText, adjunctExamples(lang));
     built('relative-clauses', 'Relative clauses', L.relative === 'correlative' ? 'relative.correlative' : `relative.${L.adpositionPosition}`, L.relativeText, relativeExamples(lang));
     if (hasSerial(L.serial)) built('serial-verbs', 'Serial verbs', 'serial', L.serialText, serialExamples(lang));

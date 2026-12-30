@@ -817,3 +817,27 @@ main {
 .title-row { flex-wrap: wrap }
 .page-footer { margin-top: 24px; padding: 14px 24px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center }
 .page-footer a { color: var(--accent-text) }
+
+/* composer */
+.compose-intro { margin-bottom: 16px }
+.compose-side .card + .card { margin-top: 16px }
+.btn:disabled { opacity: .5; cursor: default }
+.compose-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start }
+.compose-side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto }
+.compose-form > .compose-row { margin-bottom: 12px }
+.compose-group { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px 12px; margin: 0 0 12px; min-width: 0; background: var(--panel) }
+.compose-group legend { padding: 0 6px; font-weight: 700; color: var(--strong) }
+.compose-group .compose-group { background: var(--panel2); margin-top: 14px }
+.compose-group > .sub { margin: 8px 0 0 }
+.compose-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; align-items: end }
+.compose-row + .compose-row { margin-top: 8px }
+.compose-row .field, .compose-row .field:first-of-type { margin: 0; min-width: 0 }
+.compose-row .field select, .compose-row .field input { width: 100% }
+.compose-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px }
+.compose-owner { border-left: 3px solid var(--line); padding-left: 12px; margin-top: 10px }
+.compose-said { font-size: 1.35em; font-weight: 700; color: var(--strong); overflow-wrap: anywhere }
+.compose-problems ul { margin: 4px 0; padding-left: 20px }
+.compose-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.compose-saved { border-radius: 14px; overflow-wrap: anywhere }
+@media (max-width: 900px) { .compose-grid { grid-template-columns: minmax(0, 1fr) } .compose-side { display: contents } .compose-side .card { order: 1; margin: 0 } .compose-side .card:first-child { order: -1 } }
+@media (max-width: 420px) { .compose-row { grid-template-columns: minmax(0, 1fr) } }

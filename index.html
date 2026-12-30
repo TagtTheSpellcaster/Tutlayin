@@ -20,7 +20,7 @@
         <div id="db-status" class="sub">Loading vocabulary…</div>
       </div>
     </header>
-    <div class="tabs-wrap"><nav class="tabs" aria-label="Main sections"><button type="button" class="tab active" data-tab="generator" data-icon="generator" aria-selected="true">Generator</button><button type="button" class="tab" data-tab="description" data-icon="description" aria-selected="false">Description</button><button type="button" class="tab" data-tab="grammar" data-icon="grammar" aria-selected="false">Grammar</button><button type="button" class="tab" data-tab="lexicon" data-icon="lexicon" aria-selected="false">Lexicon</button><button type="button" class="tab" data-tab="texts" data-icon="texts" aria-selected="false">Texts</button><button type="button" class="tab" data-tab="writing" data-icon="writing" aria-selected="false">Writing</button><button type="button" class="tab" data-tab="history" data-icon="history" aria-selected="false">History</button></nav><div class="band" aria-hidden="true"></div></div>
+    <div class="tabs-wrap"><nav class="tabs" aria-label="Main sections"><button type="button" class="tab active" data-tab="generator" data-icon="generator" aria-selected="true">Generator</button><button type="button" class="tab" data-tab="description" data-icon="description" aria-selected="false">Description</button><button type="button" class="tab" data-tab="grammar" data-icon="grammar" aria-selected="false">Grammar</button><button type="button" class="tab" data-tab="lexicon" data-icon="lexicon" aria-selected="false">Lexicon</button><button type="button" class="tab" data-tab="texts" data-icon="texts" aria-selected="false">Texts</button><button type="button" class="tab" data-tab="compose" data-icon="compose" aria-selected="false">Compose</button><button type="button" class="tab" data-tab="writing" data-icon="writing" aria-selected="false">Writing</button><button type="button" class="tab" data-tab="history" data-icon="history" aria-selected="false">History</button></nav><div class="band" aria-hidden="true"></div></div>
     <section id="generator" class="tab-panel active">
       <main>
         <div class="controls">
@@ -38,7 +38,7 @@
             </section>
             <section class="section code-section">
               <h2>Language code</h2>
-              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.1.58.0.D…"></div>
+              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.0.0.D…"></div>
               <div class="preset-row"><button type="button" class="btn" id="load-code">Load and generate</button><span id="code-message" class="sub"></span></div>
             </section>
             <div class="generation-actions"><span id="message" class="status"></span><button type="button" class="btn good" id="generate">Generate language</button><button type="button" class="btn" id="regenerate">Instant generate</button></div>
@@ -211,6 +211,28 @@
     <section id="texts" class="tab-panel">
       <main>
         <div id="sample-sentences-output" class="empty">Generate a language to populate the sample sentences.</div>
+      </main>
+    </section>
+    <section id="compose" class="tab-panel">
+      <main>
+        <div id="compose-empty" class="empty">Generate a language to compose sentences in it.</div>
+        <div id="compose-body" hidden>
+          <div class="card compose-intro"><h3>Compose a sentence</h3><p class="sub">Choose the parts: the language puts them in its own order, with its own endings and constructions. Only words of the language can be used. The program does not judge the meaning.</p></div>
+          <div class="compose-grid">
+            <form id="compose-form" class="compose-form" aria-label="Parts of the sentence" autocomplete="off"></form>
+            <div class="compose-side">
+              <div class="card"><h3>Sentence</h3>
+                <div id="compose-result" aria-live="polite"></div>
+                <div class="compose-actions"><button type="button" class="btn good" id="compose-save">Save sentence</button><button type="button" class="btn" id="compose-copy">Copy</button><button type="button" class="btn ghost" id="compose-new">Start again</button></div>
+              </div>
+              <div class="card"><h3>My sentences</h3>
+                <p class="sub">Kept in this browser as structures, not as texts: with another language they are said again in that language. They are included in the exported files.</p>
+                <div id="compose-list"></div>
+              </div>
+            </div>
+          </div>
+          <div id="compose-words"></div>
+        </div>
       </main>
     </section>
     <section id="writing" class="tab-panel">

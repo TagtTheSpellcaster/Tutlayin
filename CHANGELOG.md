@@ -1,8 +1,19 @@
 # Changelog
 
-Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does not overhaul the dictionary (patch resets to 0); PATCH increases for every bug fix. MAJOR changes only for a complete redesign. The number lives in `src/version.js` (shown in the page header and written in vocabulary exports); `package.json` must match, and a test checks both and the first entry below.
+Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something of a new kind for its user, or when old language codes can no longer be loaded; MINOR increases for every other new feature (patch resets to 0); PATCH increases for every bug fix. The number lives in `src/version.js` (shown in the page header and written in vocabulary exports); `package.json` must match, and a test checks both and the first entry below.
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
+
+## 2.0.0
+- **Sentence composer**: new tab *Compose* (`src/compose/`, `src/ui/composer.js`). A form asks what is to be said (kind of sentence, subject, verb, object, tense, a phrase of place or means, an adverb, one subordinate clause) and the language says it, with its own order, endings and constructions: possession, copula, serial verbs, comparison, questions, relative clauses and all the others are the ones of its sample sentences. The sentence is shown with its gloss and its English. Only words of the language can be used; the meaning is not judged.
+- Twelve kinds of sentence: statement, yes/no question, *who, what* (as subject or object), *where, when, why, how*, command, wish. Five kinds of subordinate clause: *that…*, *to…* after verbs such as *want*, relative clause, *because / if / when / while / although*, and a clause with the same subject (converb, or *and*).
+- **My sentences**: saved in the browser as structures, so another language says them again. They are in the HTML, Markdown and JSON exports.
+- **Government of the verbs** (`src/syntax/government.js`): for each of the 998 verbs whether it has an object and which preposition it asks for (*look at, listen to, talk with, think about*), the same in every language. The dictionary is untouched. A verb added by the user may have an object.
+- **Quantifiers** (`src/syntax/quantifiers.js`): *all, many, few, some* and *every* do not inflect and stand on the side of the numerals; the noun is plural except after *every*. Only *all* goes together with an article, a demonstrative or a possessor. No classifier. They appear in the composer only, not in the sample sentences.
+- Guide: new topic *Quantifiers*; card among the tables, facts in the Description and in the *Texts* tab, new section in the exports.
+- Versioning: the rule for MAJOR is new (above). Codes of 1.x are still loaded, with the usual warning about the version.
+- Consequence for existing seeds: none. Words, endings, sentences and stories are those of 1.58.0.
+- Tests: `composer.test.mjs`.
 
 ## 1.58.0
 - **Phrases of place and means before the verb** (`src/syntax/adjuncts.js`): until now they stood last in every language, *man sleeps house in*. In 85% of the languages where the object precedes the verb they now stand before the object, or before the verb if there is none: *house in bread eats*. The recipient, adverbs and what a thing is compared with go with them. *Again* still closes the clause, and so does *exceed the river*. The others, and all the languages where the verb precedes the object, keep the old order.

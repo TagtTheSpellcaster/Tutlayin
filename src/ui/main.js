@@ -4,6 +4,7 @@ import { VERSION } from '../version.js';
 import { NAME_KINDS, PERSON_SCHEMES } from '../names.js';
 import { loadVocabulary } from './vocabulary-store.js';
 import { createClient } from './client.js';
+import { createComposer } from './composer.js';
 import { decodeLanguageCode } from '../code.js';
 import { esc, uniq } from '../core/text.js';
 import { CLUSTER_SETS, CLUSTER_LABELS, EXPANSIONS, EXPANSION_KEYS } from '../phonology/models.js';
@@ -17,6 +18,7 @@ const FILTERS = ['culture', 'biome', 'era'];
 const say = text => { if ($('message')) $('message').textContent = text; };
 
 const { call } = createClient();
+let composer = null;         // the Compose tab; it is made when the page starts
 let vocabulary = [];
 let print = '';              // fingerprint of the vocabulary
 let current = null;          // summary of the last generated language: { seed, input, branch, name, entries }
@@ -68,7 +70,7 @@ function download({ text, type, name }) {
 }
 async function exportAs(kind) {
     if (!current) return say('Generate a language first.');
-    try { download(await call('export', { kind, options: { writing: writingOptions(), description: descOptions() } })); } catch (e) { say('Export error: ' + e.message); }
+    try { download(await call('export', { kind, options: { writing: writingOptions(), description: descOptions(), sentences: composer.sentences() } })); } catch (e) { say('Export error: ' + e.message); }
 }
 
 let nameSalt = 0;
@@ -112,7 +114,10 @@ async function show(part) {
         part.after?.();
     }
 }
-const showParts = () => PARTS.filter(p => isShown(p.panel)).forEach(show);
+// The composer is no fixed view: it keeps its sentence from one language to the next.
+let composing = false;
+function showComposer() { if (current && !composing && isShown('compose')) { composing = true; composer.open().catch(e => { composing = false; say('Composer error: ' + e.message); }); } }
+const showParts = () => { PARTS.filter(p => isShown(p.panel)).forEach(show); showComposer(); };
 // An option of a part changed: made again now if it is on screen, otherwise when it is opened.
 function refresh(...ids) {
     for (const id of ids) ready.delete(id);
@@ -120,7 +125,7 @@ function refresh(...ids) {
 }
 // A new language (or another transcription): nothing on the page is valid any more.
 function invalidate(waitText = 'Preparing…') {
-    ready.clear();
+    ready.clear(); composing = false;
     for (const p of PARTS) {
         asked.set(p.id, (asked.get(p.id) ?? 0) + 1);
         if (p.keepClass) { $(p.id).innerHTML = ''; continue; }
@@ -429,6 +434,7 @@ async function start() {
     $('desc-export-md')?.addEventListener('click', () => exportAs('description-md'));
     $('desc-term-links')?.addEventListener('change', () => refresh('description-output'));
     $('lexicon-output')?.addEventListener('click', ev => { const b = ev.target.closest('[data-lex-toggle]'); if (b) document.querySelectorAll('#lexicon-output .lex-section').forEach(d => { d.open = b.dataset.lexToggle === 'open'; }); });
+    composer = createComposer({ call, say, ipa: () => !!$('show-ipa')?.checked });
     installTabs(); installRelationControls(); installVocabularyTools(); installMeanSlider(); installPhonotacticInfo(); installClusterControls(); installGenreControls();
     $('generate')?.addEventListener('click', () => generate());
     $('load-code')?.addEventListener('click', loadCode);

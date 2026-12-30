@@ -22,7 +22,7 @@ Architettura, sistemi e limiti sono descritti in `README.md`; la storia delle sc
 5. Aggiungi test per la novità o per l'errore corretto.
 6. Aggiorna insieme `src/version.js`, `package.json`, la prima voce di `CHANGELOG.md`, l'esempio di codice lingua in `index.html` (`TUT1.<versione>.D…`) e le sezioni di `README.md`, limiti compresi.
 7. Esegui tutta la suite, prova la pagina nel browser (anche a 390 px di larghezza) e confronta le impronte.
-8. Riassumi: cosa è cambiato, quali lingue esistenti cambiano, limiti, cosa deve verificare l'autore. Commit e push solo se richiesti.
+8. Riassumi: cosa è cambiato, quali lingue esistenti cambiano, limiti, cosa deve verificare l'autore. Commit e push solo se richiesti. Si lavora e si committa direttamente su `main`, senza creare rami, salvo richiesta dell'autore.
 
 Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 

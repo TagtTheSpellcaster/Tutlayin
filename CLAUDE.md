@@ -85,7 +85,7 @@ Da verificare (autore):
 3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
 4. Possesso predicativo (GB250, 252, 253, 254, 256): fatto (1.49.0). Copula (GB117): fatto (1.50.0). **Prossimo:** possesso inalienabile (GB059). Proposta, **non ancora approvata**:
    - **1.51, possesso inalienabile** (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`. Da decidere: quale costruzione e percentuali.
-   - **Prima della 1.51, dividere `nounPhrase()`** in `src/syntax/realize.js` (circa 115 righe), come già fatto per `clauseTokens()`: è lì che entra il possesso inalienabile. Nessuna lingua deve cambiare, quindi nessuna nuova versione. Proposta, **non ancora approvata**.
+   - `nounPhrase()` in `src/syntax/realize.js` è già divisa in una funzione per passo (nessuna lingua cambiata, nessuna nuova versione). Il possesso inalienabile entra in `choosePossessor()` (possessivi) e `withGenitive()` (possessore nominale).
 5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
 6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
 7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.

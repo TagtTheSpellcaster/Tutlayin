@@ -87,123 +87,153 @@ function whichDemonstrative(np, ctx) {
 }
 const genderOfHead = (h, spec) => h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
 
-// features: { case, number, agree: {gender, number} }
-function nounPhrase(np, role, ctx) {
-    const { spec, word, need, alternatives } = ctx;
-    np = whichDemonstrative(np, ctx);
-    const heads = alternatives(np.head);
-    const pre = [];
-    const D = ctx.morph.affixes.determiners;
-    let demonstrative = null, determiner = null;         // determiner: { entry, kind, place } of the word that may agree with the noun
+// The determiner of the phrase: { entry, kind, place }, or null. It may agree with the noun.
+function chooseDeterminer(np, ctx) {
     if (np.dem) {
         const ref = np.dem === 'distal' && ctx.info.demonstrative?.terms !== 'one' ? 'demonstrative.that' : 'demonstrative.this';
-        determiner = { entry: need(ref), kind: 'demonstrative', place: ctx.info.demonstrative?.position ?? 'before' };
-    } else if (np.det) {
-        const art = ctx.index.resolve(np.det === 'definite' ? 'the:determiner' : 'a:determiner');
-        if (art && spec.articles !== 'none') determiner = { entry: art, kind: np.det, place: np.det === 'definite' ? D?.article ?? 'before' : 'before' };
+        return { entry: ctx.need(ref), kind: 'demonstrative', place: ctx.info.demonstrative?.position ?? 'before' };
     }
-    const number = np.number ?? role.agree?.number ?? 'singular';
-    // Agglutinative languages mark the possessor with a suffix on the noun instead of a separate word.
-    let possessor = null;
-    if (np.poss) {
-        const possEntry = need(np.ourInclusive && ctx.index.byId.has(PRONOUN_IDS.ourInclusive) ? PRONOUN_IDS.ourInclusive : np.poss);
-        if (possEntry.lemma === 'our') ctx.used.we ??= possEntry.features.number;
-        if (ctx.morph.affixes.possessive && possEntry.features.person && heads.every(h => h.pos === 'noun')) possessor = cellOf(possEntry.features.person, possEntry.features.number);
-        else pre.push(word(possEntry));
-    }
+    if (!np.det) return null;
+    const article = ctx.index.resolve(np.det === 'definite' ? 'the:determiner' : 'a:determiner');
+    if (!article || ctx.spec.articles === 'none') return null;
+    return { entry: article, kind: np.det, place: np.det === 'definite' ? ctx.morph.affixes.determiners?.article ?? 'before' : 'before' };
+}
 
-    // counted nouns: numeral (+ classifier) on the side of the noun the language prefers; no plural marking with classifiers
+// "My", "your"...: { cell } where the language has a possessor suffix on the noun (agglutinative languages), otherwise { word }.
+function choosePossessor(np, heads, ctx) {
+    if (!np.poss) return {};
+    const entry = ctx.need(np.ourInclusive && ctx.index.byId.has(PRONOUN_IDS.ourInclusive) ? PRONOUN_IDS.ourInclusive : np.poss);
+    const { person, number } = entry.features;
+    if (entry.lemma === 'our') ctx.used.we ??= number;
+    return ctx.morph.affixes.possessive && person && heads.every(h => h.pos === 'noun') ? { cell: cellOf(person, number) } : { word: ctx.word(entry) };
+}
+
+// The numerals of a counted noun that the language has; the others are reported.
+function chooseNumerals(np, ctx) {
     const counts = asList(np.num);
-    let numerals = null;
-    if (counts.length) {
-        const sys = ctx.numerals;
-        if (!sys) throw new Skip('numerals');
-        const usable = counts.filter(n => isDefined(sys, n));
-        for (const n of counts) if (!usable.includes(n)) ctx.partial.push(`numeral ${n}`);
-        if (!usable.length) throw new Skip(`numeral ${counts.join('|')}`);
-        numerals = { sys, values: usable };
-    }
-    const wordOf = (text, id, gloss) => ({ kind: 'word', id, gloss, form: text, parts: [{ text, kind: 'stem' }] });
+    if (!counts.length) return null;
+    if (!ctx.numerals) throw new Skip('numerals');
+    const usable = counts.filter(n => isDefined(ctx.numerals, n));
+    for (const n of counts) if (!usable.includes(n)) ctx.partial.push(`numeral ${n}`);
+    if (!usable.length) throw new Skip(`numeral ${counts.join('|')}`);
+    return usable;
+}
 
+// What the parts of a noun phrase need to know of each other. `determiners` gets the form of the determiner for each head, in headPhrase().
+function analysePhrase(np, role, ctx) {
+    const heads = ctx.alternatives(np.head), determiner = chooseDeterminer(np, ctx);
+    const possessor = choosePossessor(np, heads, ctx), numerals = chooseNumerals(np, ctx);
+    return { np, role, heads, determiner, possessor, numerals, number: np.number ?? role.agree?.number ?? 'singular', determiners: [] };
+}
+
+// The number of a counted noun: no plural marking with classifiers.
+function countedNumber(p, classifier, { numbers }) {
+    if (classifier) return 'singular';
+    if (p.numerals.every(n => n === 2) && numbers.includes('dual')) return 'dual';
+    return p.numerals.some(n => n > 1) && numbers.includes('plural') ? 'plural' : p.number;
+}
+const agreementWith = (h, kind, number, p, ctx) => agreementOf(kind, ctx.morph.affixes.determiners, { gender: genderOfHead(h, ctx.spec), number, case: p.role.case });
+const plainWord = (text, id, gloss) => ({ kind: 'word', id, gloss, form: text, parts: [{ text, kind: 'stem' }] });
+
+function numeralWord(n, h, number, classifier, p, ctx) {
+    const { numerals: sys, spec } = ctx;
+    const form = numeralForm(sys, n, spec).form, f = classifier ? {} : agreementWith(h, n, number, p, ctx);
+    const e = f.agree ? numeralAsEntry(sys, n, spec, id => ctx.index.byId.get(id)) : null;
+    if (!e) return plainWord(form, `numeral.${n}`, String(n));
+    const w = ctx.word(e, f), extra = w.parts.filter(part => part.meaning).map(part => part.meaning);
+    return { ...w, id: `numeral.${n}`, lemma: String(n), gloss: extra.length ? `${n} (${extra.join(', ')})` : String(n) };
+}
+
+// The number of a head and its numeral (+ classifier): { number, tokens }.
+function countHead(h, p, ctx) {
+    if (!p.numerals || h.pos !== 'noun') return { number: p.number, tokens: [] };
+    const classifier = classifierFor(ctx.numerals, h), number = countedNumber(p, classifier, ctx.spec);
+    const words = p.numerals.map(n => numeralWord(n, h, number, classifier, p, ctx));
+    const tail = classifier ? [plainWord(classifier.form, `classifier.${classifier.id}`, `classifier (${classifier.label})`)] : [];
+    return { number, tokens: words.length === 1 ? [words[0], ...tail] : [{ kind: 'alts', options: words.map(w => [w, ...tail]) }] };
+}
+
+// An adjective as head: a predicate ("is good", "is better").
+function adjectiveHead(h, features, p, ctx) {
+    const { np, role, heads } = p, { spec, word } = ctx;
+    // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
+    const perSubject = !np.degree && !np.adj ? role.agree?.genders : null;
+    if (perSubject?.length > 1) {
+        const forms = perSubject.map(gender => word(h, { ...features, gender }));
+        return heads.length > 1 && forms.every(w => w.form === forms[0].form) ? [forms[0]] : [{ kind: 'alts', options: forms.map(w => [w]) }];
+    }
+    const agreed = { ...features, gender: role.agree?.gender ?? spec.genders[0] ?? null };
+    if (np.degree !== 'comparative') return [word(h, agreed)];
+    // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
+    const compared = word(h, { ...agreed, degree: 'comparative' });
+    return ctx.morph.affixes.comparative ? [compared] : [word(ctx.need('more:adverb')), compared];
+}
+
+function withAdjective(h, headToken, number, p, ctx) {
+    const { np, role } = p, { spec } = ctx;
+    if (!np.adj) return [headToken];
+    const features = { case: role.case, number, gender: genderOf(h, spec) ?? spec.genders[0] };
+    const words = ctx.alternatives(np.adj).map(a => ctx.word(a, features));
+    const adjective = words.length === 1 ? words[0] : { kind: 'alts', options: words.map(w => [w]) };
+    return spec.adjPosition === 'before' ? [adjective, headToken] : [headToken, adjective];
+}
+
+// One of the alternatives of the head with its numeral and its adjective.
+function headPhrase(h, p, ctx) {
+    const { np, role, determiner } = p, { number, tokens: counted } = countHead(h, p, ctx);
+    p.numberShown ??= number;
     // an article that is a suffix goes on the noun itself; the possessor suffix leaves no room for it
     const suffixed = determiner?.place === 'suffix';
-    const determinerFor = (h, numberHere) => word(determiner.entry, agreementOf(determiner.kind, D, { gender: genderOfHead(h, spec), number: numberHere, case: role.case }));
-    const determiners = [];
-    let numberShown = null;                // the number of the phrase as the language shows it: "two dogs" is a plural or a dual without saying so in the template
-    const phrases = heads.map(h => {
-        let numberHere = number;
-        let counted = null;
-        if (numerals && h.pos === 'noun') {
-            const clf = classifierFor(numerals.sys, h);
-            const values = numerals.values;
-            if (!clf && values.every(n => n === 2) && spec.numbers.includes('dual')) numberHere = 'dual';
-            else if (!clf && values.some(n => n > 1) && spec.numbers.includes('plural')) numberHere = 'plural';
-            else if (clf) numberHere = 'singular';
-            const numeralWord = n => {
-                const form = numeralForm(numerals.sys, n, spec).form, f = clf ? {} : agreementOf(n, D, { gender: genderOfHead(h, spec), number: numberHere, case: role.case });
-                const e = f.agree ? numeralAsEntry(numerals.sys, n, spec, id => ctx.index.byId.get(id)) : null;
-                if (!e) return wordOf(form, `numeral.${n}`, String(n));
-                const w = word(e, f), extra = w.parts.filter(p => p.meaning).map(p => p.meaning);
-                return { ...w, id: `numeral.${n}`, lemma: String(n), gloss: extra.length ? `${n} (${extra.join(', ')})` : String(n) };
-            };
-            const toks = values.map(numeralWord);
-            const clfTok = clf ? wordOf(clf.form, `classifier.${clf.id}`, `classifier (${clf.label})`) : null;
-            const group = toks.length === 1 ? [toks[0], ...(clfTok ? [clfTok] : [])] : [{ kind: 'alts', options: toks.map(t => [t, ...(clfTok ? [clfTok] : [])]) }];
-            counted = group;
-        }
-        numberShown ??= numberHere;
-        const features = { case: role.case, number: numberHere, possessor, ...(suffixed ? { definite: true } : {}) };
-        if (determiner && !suffixed) determiners.push(determinerFor(h, numberHere));
-        // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
-        const perSubject = h.pos === 'adjective' && !np.degree && !np.adj ? role.agree?.genders : null;
-        if (perSubject?.length > 1) {
-            const forms = perSubject.map(gender => word(h, { ...features, gender }));
-            return heads.length > 1 && forms.every(w => w.form === forms[0].form) ? [forms[0]] : [{ kind: 'alts', options: forms.map(w => [w]) }];
-        }
-        if (h.pos === 'adjective') features.gender = role.agree?.gender ?? spec.genders[0] ?? null;
-        // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
-        const comparative = np.degree === 'comparative' && h.pos === 'adjective';
-        if (comparative) features.degree = 'comparative';
-        const headTok = isDemonstrative(h) ? word(h, aloneFeatures(D, spec, role.case)) : word(h, features);
-        if (np.there) return [headTok, word(need(THERE))];
-        const around = phrase => (counted ? (ctx.numerals.config.position === 'after' ? [...phrase, ...counted] : [...counted, ...phrase]) : phrase);
-        if (comparative && !ctx.morph.affixes.comparative) return [word(need('more:adverb')), headTok];
-        if (!np.adj) return around([headTok]);
-        const adjEntries = alternatives(np.adj);
-        const adjFeatures = { case: role.case, number: numberHere, gender: genderOf(h, spec) ?? spec.genders[0] };
-        const adjToks = adjEntries.map(a => word(a, adjFeatures));
-        const adjGroup = adjToks.length === 1 ? adjToks[0] : { kind: 'alts', options: adjToks.map(t => [t]) };
-        return around(spec.adjPosition === 'before' ? [adjGroup, headTok] : [headTok, adjGroup]);
-    });
-    // one determiner for all the alternatives of the head if it has the same form with each of them, otherwise one for each
-    const shared = determiners.length > 0 && determiners.every(d => d.form === determiners[0].form), after = determiner?.place === 'after';
-    if (determiners.length && !shared) phrases.forEach((p, i) => { phrases[i] = after ? [...p, determiners[i]] : [determiners[i], ...p]; });
-    if (shared && !after) pre.unshift(determiners[0]);
-    let core = phrases.length === 1 ? phrases[0] : [{ kind: 'alts', options: phrases }];
-    if (shared && after) { if (determiner.kind === 'demonstrative') demonstrative = determiners[0]; else core = [...core, determiners[0]]; }
-    const adpPos = adpositionPosition(spec.order);
-    const headFinal = adpPos === 'after';
-    let tokens = [...pre, ...core];
-    // genitive: "the dog of the man" / "the man's dog": the possessor before the head in head-final languages, after it otherwise;
-    // a case ending where the language has a genitive, otherwise the adposition "of"
-    if (np.gen) {
-        const g = prepositionalPhrase({ adp: 'of:adposition', case: 'genitive', np: np.gen }, ctx, adpPos).tokens;
-        tokens = headFinal ? [...pre, ...g, ...core] : [...pre, ...core, ...g];
-    }
-    // relative clause: before the noun in head-final languages (closed by the relativiser), after it otherwise (opened by it)
-    if (np.rel) {
-        const inner = clauseTokens(np.rel.clause, ctx, false, { gap: np.rel.role, headNumber: number });
-        const rel = word(need('that:pronoun'));
-        tokens = headFinal ? [...pre, ...inner, rel, ...tokens.slice(pre.length)] : [...tokens, rel, ...inner];
-    }
-    // a demonstrative placed after the noun phrase
-    if (demonstrative) tokens = [...tokens, demonstrative];
+    if (determiner && !suffixed) p.determiners.push(ctx.word(determiner.entry, agreementWith(h, determiner.kind, number, p, ctx)));
+    const features = { case: role.case, number, possessor: p.possessor.cell ?? null, ...(suffixed ? { definite: true } : {}) };
+    if (h.pos === 'adjective') return adjectiveHead(h, features, p, ctx);
+    const headToken = ctx.word(h, isDemonstrative(h) ? aloneFeatures(ctx.morph.affixes.determiners, ctx.spec, role.case) : features);
+    if (np.there) return [headToken, ctx.word(ctx.need(THERE))];
+    const phrase = withAdjective(h, headToken, number, p, ctx);
+    return ctx.numerals?.config.position === 'after' ? [...phrase, ...counted] : [...counted, ...phrase];
+}
+
+// Joins the alternatives of the head and places the determiner: one for all of them if it has the same form with each, otherwise one for each.
+// Returns { before, core, after }: `before` opens the phrase, `after` (a demonstrative) closes it, after genitive and relative clause.
+function placeDeterminer(phrases, { determiner, determiners }) {
+    const join = list => list.length === 1 ? list[0] : [{ kind: 'alts', options: list }], follows = determiner?.place === 'after';
+    if (!determiners.length) return { before: [], core: join(phrases), after: [] };
+    const [first] = determiners;
+    if (determiners.some(d => d.form !== first.form)) return { before: [], core: join(phrases.map((x, i) => follows ? [...x, determiners[i]] : [determiners[i], ...x])), after: [] };
+    if (!follows) return { before: [first], core: join(phrases), after: [] };
+    return determiner.kind === 'demonstrative' ? { before: [], core: join(phrases), after: [first] } : { before: [], core: [...join(phrases), first], after: [] };
+}
+
+// genitive: "the dog of the man" / "the man's dog": the possessor before the head in head-final languages, after it otherwise;
+// a case ending where the language has a genitive, otherwise the adposition "of"
+function withGenitive(tokens, gen, ctx, adpPos) {
+    const g = prepositionalPhrase({ adp: 'of:adposition', case: 'genitive', np: gen }, ctx, adpPos).tokens;
+    return adpPos === 'after' ? [...g, ...tokens] : [...tokens, ...g];
+}
+
+// relative clause: before the noun in head-final languages (closed by the relativiser), after it otherwise (opened by it)
+function withRelative(tokens, rel, number, ctx, adpPos) {
+    const inner = clauseTokens(rel.clause, ctx, false, { gap: rel.role, headNumber: number }), relativiser = ctx.word(ctx.need('that:pronoun'));
+    return adpPos === 'after' ? [...inner, relativiser, ...tokens] : [...tokens, relativiser, ...inner];
+}
+
+// Realises a noun phrase, or an adjective as predicate. role: { case, agree: { gender, genders, number } }
+// The order of the steps matters: the first word that is missing is the one reported.
+function nounPhrase(np, role, ctx) {
+    np = whichDemonstrative(np, ctx);
+    const p = analysePhrase(np, role, ctx), { heads } = p, adpPos = adpositionPosition(ctx.spec.order);
+    const { before, core, after } = placeDeterminer(heads.map(h => headPhrase(h, p, ctx)), p);
+    let tokens = core;
+    if (np.gen) tokens = withGenitive(tokens, np.gen, ctx, adpPos);
+    if (np.rel) tokens = withRelative(tokens, np.rel, p.number, ctx, adpPos);
+    tokens = [...before, ...(p.possessor.word ? [p.possessor.word] : []), ...tokens, ...after];
     // coordination: "A and B"
     if (np.and) {
         const second = nounPhrase(np.and, role, ctx);
-        tokens = [...tokens, word(need('and:conjunction')), ...second.tokens];
+        tokens = [...tokens, ctx.word(ctx.need('and:conjunction')), ...second.tokens];
     }
-    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads, number: numberShown };
+    // number: as the language shows it: "two dogs" is a plural or a dual without saying so in the template
+    return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads, number: p.numberShown };
 }
 
 function prepositionalPhrase(pp, ctx, adpPos) {

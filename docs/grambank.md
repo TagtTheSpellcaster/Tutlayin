@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0; le voci GB257, 260, 262, 263, 264, 265, 266, 270, 273, 285 e 286 alla 1.54.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale. Identificativi e domande: © autori di GramBank (Skirgård et al. 2023, [doi:10.1126/sciadv.adg6175](https://doi.org/10.1126/sciadv.adg6175)), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); stato, note e analisi sono aggiunte di Tutlayin.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 114 | – |
+| generata | 121 | – |
 | in parte | 10 | 7 facili, 3 medie |
-| assente | 71 | 27 facili, 40 medie, 4 difficili |
+| assente | 64 | 22 facili, 38 medie, 4 difficili |
 
 Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -64,7 +64,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 4c | Possesso inalienabile (fatto, 1.51.0) | valore 0 per GB059 | Fino alla 1.50.0 ogni nome aveva la stessa costruzione. |
 | 5a | Plurale nelle isolanti (fatto, 1.52.0) | GB318 | Fino alla 1.51.1 le lingue isolanti non avevano plurale. GB316, 317 e 046 rimandate. |
 | 5b | Reduplicazione (fatto, 1.53.0) | GB158, 159, 160 | Fino alla 1.52.0 solo il plurale di alcune isolanti. |
-| 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
+| 6 | Domande e comparativi (fatto, 1.54.0) | GB257, 260, 264, 285, 286, 265, 270 | Fino alla 1.53.0 ogni lingua aveva la particella e un comparativo con *than* o l'ablativo. |
 | 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
 | 8 | Frase complessa | GB118, 150, 151, 167, 330 | Utile nei testi lunghi, più costoso. |
 | – | Da rimandare | GB116, 129, 291, 329, 336 | Costo alto o resa scarsa nella pagina scritta. |
@@ -202,19 +202,19 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB253 | Can predicative possession be expressed with an S-like possessum and a dative-coded possessor? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
 | GB254 | Can predicative possession be expressed with an S-like possessum and a possessor that is coded like an adnominal possessor? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
 | GB256 | Can predicative possession be expressed with an S-like possessor and a possessum that is coded like a comitative argument? | generata | 0/1 | [possession.js](../src/syntax/possession.js) | – | Dalla 1.49.0. |
-| GB257 | Can polar interrogation be marked by intonation only? | assente | 0 | [realize.js](../src/syntax/realize.js), [local.js](../src/syntax/local.js) | facile | Nessuna marca segmentale: basta omettere la particella e spiegarlo. |
-| GB260 | Can polar interrogation be indicated by a special word order? | assente | 0 | [realize.js](../src/syntax/realize.js), [local.js](../src/syntax/local.js) | facile |  |
-| GB262 | Is there a clause-initial polar interrogative particle? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Sempre legata all'ordine VO. |
-| GB263 | Is there a clause-final polar interrogative particle? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Sempre legata all'ordine OV. |
-| GB264 | Is there a polar interrogative particle that most commonly occurs neither clause-initially nor clause-finally? | assente | 0 | [realize.js](../src/syntax/realize.js), [local.js](../src/syntax/local.js) | facile |  |
-| GB265 | Is there a comparative construction that includes a form that elsewhere means 'surpass, exceed'? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | media | Mancano *exceed* e *surpass* nel dizionario. |
-| GB266 | Is there a comparative construction that employs a marker of the standard which elsewhere has a locational meaning? | generata | 0/1 | [realize.js](../src/syntax/realize.js), [affixes.js](../src/morphology/affixes.js) | – | Ablativo, solo con casi `extensive`. |
-| GB270 | Can comparatives be expressed using two conjoined clauses? | assente | 0 | [realize.js](../src/syntax/realize.js), [sentences](../tools/sentences) | media |  |
-| GB273 | Is there a comparative construction with a standard marker that elsewhere has neither a locational meaning nor a 'surpass/exceed' meaning? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Parola *than*. |
+| GB257 | Can polar interrogation be marked by intonation only? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0: circa il 20% delle lingue. |
+| GB260 | Can polar interrogation be indicated by a special word order? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0: verbo prima del soggetto, solo in alcune flessive SVO con copula sempre presente (circa l'1% delle lingue). |
+| GB262 | Is there a clause-initial polar interrogative particle? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0 non dipende più solo dall'ordine: 45% delle VO e 8% delle OV con la particella. |
+| GB263 | Is there a clause-final polar interrogative particle? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0 non dipende più solo dall'ordine: 40% delle VO e 80% delle OV con la particella. |
+| GB264 | Is there a polar interrogative particle that most commonly occurs neither clause-initially nor clause-finally? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0: particella dopo il primo costituente, nel 12-15% delle lingue con la particella. |
+| GB265 | Is there a comparative construction that includes a form that elsewhere means 'surpass, exceed'? | generata | 0/1 | [comparison.js](../src/syntax/comparison.js) | – | Dalla 1.54.0: parola propria per *exceed*, 55% delle isolanti. |
+| GB266 | Is there a comparative construction that employs a marker of the standard which elsewhere has a locational meaning? | generata | 0/1 | [comparison.js](../src/syntax/comparison.js) | – | Ablativo o, dalla 1.54.0, parola *from*. |
+| GB270 | Can comparatives be expressed using two conjoined clauses? | generata | 0/1 | [comparison.js](../src/syntax/comparison.js) | – | Dalla 1.54.0: due frasi accostate con aggettivi contrari. |
+| GB273 | Is there a comparative construction with a standard marker that elsewhere has neither a locational meaning nor a 'surpass/exceed' meaning? | generata | 0/1 | [comparison.js](../src/syntax/comparison.js) | – | Parola *than*; dalla 1.54.0 solo in una parte delle lingue. |
 | GB275 | Is there a bound comparative degree marker on the property word in a comparative construction? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [classes.js](../src/morphology/classes.js) | – | Suffisso nelle agglutinanti. |
 | GB276 | Is there a non-bound comparative degree marker modifying the property word in a comparative construction? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Parola *more*. |
-| GB285 | Can polar interrogation be marked by a question particle and verbal morphology? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [realize.js](../src/syntax/realize.js) | facile | Insieme a GB286. |
-| GB286 | Can polar interrogation be indicated by overt verbal morphology only? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [realize.js](../src/syntax/realize.js) | facile |  |
+| GB285 | Can polar interrogation be marked by a question particle and verbal morphology? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0: 5% delle agglutinanti. |
+| GB286 | Can polar interrogation be indicated by overt verbal morphology only? | generata | 0/1 | [questions.js](../src/syntax/questions.js) | – | Dalla 1.54.0: suffisso finale del verbo, 32% delle agglutinanti. |
 | GB291 | Can polar interrogation be marked by tone? | assente | 0 | [words.js](../src/phonology/words.js) | difficile | La fonologia non ha toni. |
 | GB296 | Is there a phonologically or morphosyntactically definable class of ideophones that includes ideophones depicting imagery beyond sound? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [words.js](../src/phonology/words.js) | media |  |
 | GB297 | Can polar interrogation be indicated by a V-not-V construction? | assente | 0 | [realize.js](../src/syntax/realize.js) | media |  |

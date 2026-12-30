@@ -12,7 +12,8 @@ import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples } from '../syntax/realize.js';
+import { hasDegree } from '../syntax/comparison.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -94,6 +95,7 @@ function calqueOf(parts, entry) {
             case 'mood': return CALQUE_VERB[m];
             case 'voice': return CALQUE_VERB[m];
             case 'evidential': return CALQUE_VERB[m];
+            case 'question': return '?';
             case 'converb': case 'subordinator': return { reason: 'because', condition: 'if', time: 'when', concession: 'although', simultaneous: 'while', converb: 'and-then' }[m] ?? 'then';
             default: return '?';
         }
@@ -363,11 +365,12 @@ function adjectiveTopic(lang) {
     if (spec.morphology === 'isolating') return null;
     const adj = pickAdjective(lang);
     if (!adj) return null;
-    const t = topic('adjectives', 'Adjectives and comparison', 'adjectives');
+    const compares = hasDegree(lang.syntax.comparison);
+    const t = compares ? topic('adjectives', 'Adjectives and comparison', 'adjectives') : topic('adjectives', 'Adjectives', 'adjectives.plain');
     let last;
     const plan = [];
     for (const g of (spec.genders.length ? spec.genders : [undefined])) for (const n of spec.numbers.filter(x => x !== 'dual')) plan.push({ gender: g, number: n });
-    plan.push({ gender: spec.genders[0], number: 'singular', degree: 'comparative' });
+    if (compares) plan.push({ gender: spec.genders[0], number: 'singular', degree: 'comparative' });
     for (const f of plan) {
         const g = glossWord(adj, f, m);
         t.examples.push({ words: [{ form: g.form, seg: g.seg, gloss: g.gloss }], translation: `${f.degree ? (adj.lemma === 'good' ? 'better' : `more ${adj.lemma}`) : adj.lemma}${f.gender ? ` (${f.gender}${f.number === 'plural' ? ', plural' : ''})` : f.number === 'plural' ? ' (plural)' : ''}` });
@@ -439,7 +442,7 @@ function verbalTopics(lang) {
     const base = [{ ...V3 }, { tense: 'past', person: 1, number: 'singular' }, ...(agg ? [{ tense: 'past', person: 1, number: 'singular', negative: true }, { tense: 'past', person: 1, number: 'singular', negative: true, potential: true }] : [{ tense: 'future', person: 2, number: 'plural' }])];
     const r0 = verbExamples(lang, verb, base);
     t0.examples = r0.examples;
-    t0.local.push(agg ? 'Order of the suffixes: stem, voice, ability, negation, aspect, tense, subject agreement, evidential, clause marker.' : 'One ending marks tense, person and number together.');
+    t0.local.push(agg ? 'Order of the suffixes: stem, voice, ability, negation, aspect, tense, subject agreement, evidential, clause marker, question.' : 'One ending marks tense, person and number together.');
     t0.box = { lines: [agg ? 'Each suffix adds one meaning, from left to right.' : 'The ending is a single block: it cannot be split.'], calque: r0.last.calque, note: NOTE };
     out.push(t0);
 
@@ -495,7 +498,7 @@ function verbalTopics(lang) {
     }
     return out;
 }
-const syntaxProdrop = lang => lang.syntax.prodrop ? `Subject pronouns are dropped${lang.syntax.copula.system === 'present' ? ', except where the verb “be” is missing' : ''}.` : 'Subject pronouns are always expressed.';
+const syntaxProdrop = lang => lang.syntax.prodrop ? `Subject pronouns are dropped${lang.syntax.copula.system === 'present' ? ', except where the verb “be” is missing' : lang.syntax.questions.system === 'inversion' ? ', except in yes/no questions' : ''}.` : 'Subject pronouns are always expressed.';
 
 function demonstrativeWord(lang, row) {
     const e = lang.lexicon.find(x => x.id === row.id), parts = row.cells[0].parts;
@@ -524,10 +527,14 @@ function syntaxTopics(lang) {
     const own = add('having', 'Saying “I have”', `having.${L.possession}`, [], [L.possessionText]);
     own.examples.push(...possessionExamples(lang).map(s => glossSentence(lang, s)));
     if (own.examples.length) own.box = { lines: ['Word for word, in the order the language puts them.'], calque: own.examples[0].calque, note: NOTE };
-    add('questions', 'Questions', 'questions', [/^Who are you/, /^Where is/, /^Do you understand/], [cap(lang.syntax.localText.wh) + '.']);
+    const asking = add('questions', 'Questions', `questions.${L.questions.system}`, [], [L.questionsText, `${cap(L.localText.wh)}.`]);
+    asking.examples.push(...questionExamples(lang).map(s => glossSentence(lang, s)), ...[/^Who are you/, /^Where is/].map(re => sentenceExample(lang, re)).filter(Boolean));
+    if (asking.examples.length) asking.box = { lines: ['Word for word, in the order the language puts them.'], calque: (asking.examples[1] ?? asking.examples[0]).calque, note: NOTE };
     add('prohibition', 'Prohibition', 'prohibition', [/^Do not/, /^I do not know/], [`Prohibition: ${L.localText.prohibitive}.`]);
     add('subordination', 'Subordinate clauses', 'subordination', [/^I come because/, /^If you come/, /^I eat when|^I (eat|sleep) when|when I am very tired/], [`Complement: ${L.subordinationText.complement}. Adverbial: ${L.subordinationText.adverbial}. Converb: ${L.subordinationText.converb}.`]);
-    add('comparison', 'Comparison', 'comparison', [/^The road is/, /^This is (better|worse)/], ['Standard of comparison: the word for “than”.']);
+    const than = add('comparison', 'Comparison', `comparison.${L.comparison}`, [], [L.comparisonText]);
+    than.examples.push(...comparisonExamples(lang).map(s => glossSentence(lang, s)));
+    if (than.examples.length) than.box = { lines: ['Word for word, in the order the language puts them.'], calque: (than.examples[1] ?? than.examples[0]).calque, note: NOTE };
     add('reported-speech', 'Reported speech', 'reported-speech', [/^He said that/, /^She said:/], [`Reported speech: ${L.subordinationText.reported}; quotation marker: ${L.subordinationText.quotative}. ${cap(L.localText.tenseSequence)}.`]);
     add('information', 'Information structure', 'information', [], [`Topic: ${L.informationText.topic}. Focus: ${L.informationText.focus}.`]);
     const D = L.information.demonstrative;

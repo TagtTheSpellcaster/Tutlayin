@@ -58,11 +58,13 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Possesso inalienabile (1.51.0, `src/syntax/alienability.js`): percentuali (isolanti / agglutinanti / flessive) 45/55/0. Parentela e corpo 60%, solo parentela 25%, solo corpo 15%; elenco chiuso (gruppi `kinship` e `body_parts` più poche parole), *friend, name, soul, clan, blood* alienabili. Isolanti: giustapposizione, "I hand", "man hand". Agglutinanti: suffisso solo sugli inalienabili, "hand-my" e "man hand-his" senza genitivo; gli altri con la parola *my* o il genitivo. La strategia genitivo di *have* segue la classe del nome. Alternative di classi diverse: una frase nominale intera per ciascuna. Decide il seed, senza selettore.
 - Plurale nelle isolanti (1.52.0, `src/syntax/plural.js`): parola di plurale 60%, nome ripetuto 15%, nessuno 25%; con i classificatori 30/0/70 e solo con persone, dèi e spiriti. Origine della parola: radice propria 50%, *they* 35% (mai senza copula), *all* 15%. Posizione: 80% prima del nome nelle VO e dopo nelle OV. Mai con i numerali; altrimenti sempre segnato. `spec.plural` resta `none`. Niente parole di singolare o duale; associativo rimandato. Decide il seed, senza selettore.
 - Reduplicazione (1.53.0, `src/morphology/reduplication.js`): aggettivo intensivo e verbo iterativo; percentuali (isolanti / agglutinanti / flessive): entrambi 45/35/15, solo aggettivi 20/10/15, solo verbi 15/20/10, nessuno 20/35/60. La parziale esiste solo accanto alla totale: con entrambe le funzioni, fuori dalle isolanti, 60% una totale e una parziale. Oltre le tre sillabe si copiano le prime due. La copia si fa sulla radice attuale, le desinenze una volta sola. Dove manca: parola *very* (nuova) prima dell'aggettivo, *again* in fondo alla frase, entrambe tardive e mai richieste da `templateRefs()`. Mai con comparativo, progressivo o perfetto. Decide il seed, senza selettore.
+- Domande sì/no (1.54.0, `src/syntax/questions.js`): percentuali (isolanti / agglutinanti / flessive): particella 80/45/60, suffisso verbale 0/32/0, suffisso e particella 0/5/0, solo intonazione 20/18/25, inversione 0/0/15 (solo SVO con copula sempre presente, altrimenti particella). Posizione della particella (iniziale / finale / dopo il primo costituente): VO 45/40/15, OV 8/80/12; dopo gli eventuali saluti. Il suffisso è l'ultimo del verbo e fa ricomparire la copula. Con l'inversione il pronome soggetto resta. L'inversione non riguarda le domande con *who* e *what*, che prendono la particella solo dove la usano anche le domande sì/no. Decide il seed, senza selettore.
+- Comparativi (1.54.0, `src/syntax/comparison.js`): percentuali (isolanti / agglutinanti / flessive): locativo 20/60/45 (ablativo o *from*), *than* 5/15/45, *exceed* 55/0/0 (parola nuova e tardiva), due frasi con aggettivi contrari 20/25/10 (elenco chiuso di coppie; senza contrario, negazione). Con *exceed* e due frasi l'aggettivo è semplice e mancano il suffisso comparativo e i supplettivi. *More* mai davanti a un supplettivo. Frasi e testi si scrivono con `cmp` e *than*: la costruzione la mette `comparisonClause()`. Decide il seed, senza selettore.
 
-## Stato: 1.53.0
-Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50), possesso inalienabile (1.51), modi di dire con *of* (1.51.1), plurale nelle isolanti (1.52), reduplicazione (1.53).
+## Stato: 1.54.0
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48), possesso predicativo (1.49), copula (1.50), possesso inalienabile (1.51), modi di dire con *of* (1.51.1), plurale nelle isolanti (1.52), reduplicazione (1.53), domande e comparativi (1.54).
 
-Controlli fatti sulla 1.51.0: suite completa (354 test); 152 lingue confrontate campo per campo con la 1.50.0, dove cambiano solo frasi, testi e modi di dire con un possessore, nelle lingue con la distinzione; scheda e guida nel browser integrato, anche a 390 px. Sulla 1.51.1: suite completa (355 test); stesse 152 lingue, dove cambiano solo i modi di dire aggiunti. Sulla 1.52.0: suite completa (367 test); 152 lingue confrontate campo per campo con la 1.51.1, dove le parole esistenti non cambiano e, fuori dalle isolanti, cambiano solo le frasi rese plurali; scheda, guida e lessico nel browser integrato, anche a 390 px. Sulla 1.53.0: suite completa (379 test); 152 lingue confrontate campo per campo con la 1.52.0, dove le parole esistenti non cambiano, si aggiungono solo *very* e *again* e cambiano solo le frasi con le due parole; scheda, guida, frasi e descrizione nel browser integrato, scheda e guida anche a 390 px.
+Controlli fatti sulla 1.51.0: suite completa (354 test); 152 lingue confrontate campo per campo con la 1.50.0, dove cambiano solo frasi, testi e modi di dire con un possessore, nelle lingue con la distinzione; scheda e guida nel browser integrato, anche a 390 px. Sulla 1.51.1: suite completa (355 test); stesse 152 lingue, dove cambiano solo i modi di dire aggiunti. Sulla 1.52.0: suite completa (367 test); 152 lingue confrontate campo per campo con la 1.51.1, dove le parole esistenti non cambiano e, fuori dalle isolanti, cambiano solo le frasi rese plurali; scheda, guida e lessico nel browser integrato, anche a 390 px. Sulla 1.53.0: suite completa (379 test); 152 lingue confrontate campo per campo con la 1.52.0, dove le parole esistenti non cambiano, si aggiungono solo *very* e *again* e cambiano solo le frasi con le due parole; scheda, guida, frasi e descrizione nel browser integrato, scheda e guida anche a 390 px. Sulla 1.54.0: suite completa (393 test); 152 lingue confrontate campo per campo con la 1.53.0, dove le parole esistenti non cambiano, si aggiunge solo *exceed*, possono uscire *question particle* e *than* e cambiano solo domande sì/no e comparativi; scheda, frasi e descrizione nel browser integrato, scheda e guida anche a 390 px.
 
 Da verificare (autore):
 - Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
@@ -89,6 +91,11 @@ Da verificare (autore):
 - I quattro testi `reduplication.*` in `src/grammar/texts.js`: gli esempi (*beyaz, bembeyaz*; *orang-orang*) sono scritti senza fonti; la frase su Europa occidentale e parziale/totale viene da WALS 27.
 - *Very* sempre prima dell'aggettivo e *again* sempre in fondo alla frase, qualunque sia l'ordine: scelta fatta durante l'implementazione.
 - GB159: passata a "generata" per il plurale con il nome ripetuto.
+- Le percentuali di domande e comparativi per tipo morfologico: sono stime (le medie sui generi sono state confrontate con WALS 116, 92 e 121).
+- I cinque testi `questions.*`, i quattro `comparison.*` e `adjectives.plain` in `src/grammar/texts.js`: esempi di lingue naturali e aree geografiche scritti senza fonti.
+- Con l'inversione *can* e *not* si spostano insieme al verbo ("can help you me?"): scelta fatta durante l'implementazione.
+- Le coppie di aggettivi contrari in `src/syntax/comparison.js` (*small* è contrario di *large*, *old* di *new*).
+- Le due frasi del comparativo sono accostate senza segno di pausa ("road long river short"): scelta fatta durante l'implementazione.
 - I casi dubbi (⚠) di `docs/grambank.md`.
 
 ### Piano: GramBank
@@ -99,8 +106,8 @@ Da verificare (autore):
 3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
 4. Possesso predicativo (GB250, 252, 253, 254, 256): fatto (1.49.0). Copula (GB117): fatto (1.50.0). Possesso inalienabile (GB059): fatto (1.51.0).
 5. Plurale nelle isolanti (GB318): fatto (1.52.0). Reduplicazione (GB158, 159, 160): fatto (1.53.0).
-6. **Prossimo, 1.54.0:** domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
-7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
+6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270): fatto (1.54.0).
+7. **Prossimo, 1.55.0:** verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
 8. Frase complessa (GB118, 150, 151, 167, 330).
 
 Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può entrare in qualunque versione.
@@ -109,6 +116,7 @@ Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può ent
 - Verbi semitici coniugati per schemi; consonanti doppie e vocali lunghe.
 - Pronomi di terza persona secondo il genere grammaticale; accordo di genere nei verbi e nei possessivi; articolo suffisso che passa all'aggettivo (bulgaro, rumeno).
 - Reduplicazione: diminutivo, distributivo sui numerali, durativo.
+- Domande: inversione con *who* e *what*, "V-not-V" (GB297). Comparativi: superlativo, uguaglianza, *less*.
 - Plurale associativo (GB046); parole di singolare e duale (GB316, 317).
 - Genere in prima persona (GB197); frasi rivolte a una donna, per mostrare il *you* femminile; *mine* e *ours* inclusivi ed esclusivi.
 - Dimostrativi: *here* e *there* con gli stessi termini, forme plurali da soli (*these are good*), termini aggiuntivi nei testi.

@@ -112,7 +112,7 @@ test('the words are made late: templates do not ask for them, so no other word d
     assert.ok(t.length >= 20);
     for (const x of t) for (const ref of templateRefs(x)) assert.ok(!/^(very|again):|\.very$|\.again$/.test(ref));
     const L = find(r => r.system === 'none', { genre: 'war' });
-    assert.deepEqual(L.lexicon.slice(-2).map(e => e.id), [VERY, AGAIN]);
+    assert.deepEqual(L.lexicon.map(e => e.id).filter(id => id !== 'grammar.exceed').slice(-2), [VERY, AGAIN]);
 });
 
 test('a dictionary without "again" loses only the sentences that need it', () => {

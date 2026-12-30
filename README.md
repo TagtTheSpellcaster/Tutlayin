@@ -198,6 +198,25 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Without reduplication** the language has the word *very* before the adjective, or the word *again* at the end of the clause. They are made after every other word (`late-words.js`), and `templateRefs` leaves them out on purpose: if they were required, the other words would move. *Very* is not in the dictionary; *again* is, but languages with a genre do not select it.
 - Limits: the shares are estimates (about 62% of the languages over the genres; 85% in WALS, which counts every function); no other function (diminutive, distributive, continued action); the noun is repeated only for the plural of some isolating languages; a repeated form may coincide with another word; *very* always stands before the adjective, whatever the word order.
 
+## Yes/no questions
+`src/syntax/questions.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
+- **Particle** (80 / 45 / 60): at the start, at the end or after the first phrase of the sentence, 45 / 40 / 15 where the verb precedes the object and 8 / 80 / 12 where it follows it. An interjection such as *hello* is not part of the clause.
+- **Suffix** (0 / 32 / 0): the last ending of the verb, `affixes.question`, made after every other ending. It needs a verb, so a copula left out in the present comes back.
+- **Suffix and particle** (0 / 5 / 0).
+- **Intonation only** (20 / 18 / 25): the words of the statement.
+- **Inversion** (0 / 0 / 15): verb, subject, object. Only in languages with SVO order whose copula is never left out; the others take the particle. The subject pronoun is said, since without it question and statement would be the same. Ability and negation words move with the verb.
+- Question words may take the same particle (`local.js`), only where yes/no questions have it. The particle leaves the lexicon at the very end where nothing uses it, so no other word moves.
+- Limits: the shares by type are estimates; the means over the genres were compared with chapters 116 and 92 of WALS. Inversion does not reach questions with *who* or *what*; no tone, no *go-not-go* questions, no particle that depends on the expected answer; intonation is seen only in the English question mark.
+
+## Comparison
+`src/syntax/comparison.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
+- **Locational** (20 / 60 / 45): *longer from the river*, with the ablative where there is one, otherwise with the word *from*.
+- ***Than*** (5 / 15 / 45): a word with no other use, also in languages with an ablative.
+- ***Exceed*** (55 / 0 / 0): *the road long exceed the river*; a verb of its own (`grammar.exceed`), made after every other word.
+- **Two clauses** (20 / 25 / 10): *the road is long, the river is short*. The opposites are a closed list in the module; an adjective without one is negated, *the river is not wooden*.
+- In the first two the adjective takes the comparative suffix (agglutinative) or the word *more*; a comparative from another root, like *better*, takes neither. In the last two the adjective is plain, and the language has neither the suffix nor such stems.
+- Limits: the shares by type are estimates; the means over the genres were compared with chapter 121 of WALS. Nothing marks the pause between the two clauses; no superlative, no *as long as*, no *less*.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 
@@ -229,10 +248,10 @@ The sentences are shown in the *Texts* tab, in two columns:
 Every sentence is realised with the language's own word order, case or adposition system, articles, adjective position, agreement and morphology. A language always contains the dictionary senses its sentences need, even if its genre would otherwise exclude them.
 
 ### Grammar of the sentences
-- **Yes/no questions** (`q=yn`): a question particle, sentence-final in head-final languages (verb after object) and sentence-initial otherwise.
+- **Yes/no questions** (`q=yn`): a particle, a verb suffix, both, the intonation alone or the inversion of verb and subject (see *Yes/no questions*).
 - **Optative** (`mood=optative`): a verb suffix in agglutinative languages (it replaces the tense, agreement is kept); the word *may* in the others.
 - **Subordinate clauses** (`comp=` and `adv=`): the subordinator follows its clause in head-final languages and precedes it otherwise. A complement clause takes the place of the object; an adverbial clause comes first in head-final languages and last in the others.
-- **Comparatives** (`cmp` on an adjective): a suffix in agglutinative languages (stem – comparative – gender – number – case), otherwise the word *more*; the standard of comparison takes the ablative where the language has it, otherwise the word *than*.
+- **Comparatives** (`cmp` on an adjective, with `A=than:c>…`): the construction of the language (see *Comparison*). The suffix of agglutinative languages stands before gender, number and case.
 - **Very** (`very` in a noun phrase) and **again and again** (`/iter` on a verb): a repeated adjective or verb, or the words *very* and *again* (see *Reduplication*). Not with a comparative or an aspect.
 - **Aspect** (`/prog`, `/perf` on a verb): a suffix between negation and tense in agglutinative languages, otherwise a marker word before the verb. Fusional verbs use marker words for aspect and the optative.
 

@@ -4,6 +4,21 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.54.0
+- **Yes/no questions** (`src/syntax/questions.js`): until now every language had a question particle. One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
+  - **particle** (80 / 45 / 60), **verb suffix** (0 / 32 / 0), **suffix and particle** (0 / 5 / 0), **intonation only** (20 / 18 / 25), **inversion** of verb and subject (0 / 0 / 15; only with SVO order and a copula that is never left out, otherwise the particle).
+- The particle stands at the start, at the end or after the first phrase of the sentence: 45 / 40 / 15 where the verb precedes the object, 8 / 80 / 12 where it follows it. Until now it was always initial in the former and final in the latter.
+- The suffix closes the verb and brings back a copula that the present leaves out. With inversion the subject pronoun is said.
+- Question words take the particle only in languages that use it in yes/no questions too; where nothing uses it, it is not in the lexicon.
+- **Comparison** (`src/syntax/comparison.js`), one system for each language, same order of shares: **locational** (20 / 60 / 45), *longer from the river*, with the ablative or the word *from*; ***than*** (5 / 15 / 45); ***exceed*** (55 / 0 / 0), *the road long exceed the river*; **two clauses** (20 / 25 / 10), *the road is long, the river is short*.
+- **New word *exceed***, in the languages that compare with it. *Than* is only in the lexicon of the languages that use it. With *exceed* and with two clauses there is no comparative suffix and no comparative from another root.
+- Fix: in isolating and fusional languages an adjective with a comparative of its own also took the word *more* (*more better*).
+- Fix: an initial question particle stood before a greeting (*Q hello you hungry*); it now opens the clause after it.
+- Fix: the Grammar guide spoke of a word for *than* also in languages that use the ablative.
+- Guide: the topics *Questions* and *Comparison* have a text for each system and pairs of statement and question; new cards among the tables, facts in the Description and in the *Texts* tab, new sections in the exports.
+- Consequence for existing seeds: words and endings are unchanged, apart from the entries and endings added or left out as said above; only yes/no questions, comparisons and content questions with the particle change. No sentence was added.
+- Tests: `questions.test.mjs`, `comparison.test.mjs`.
+
 ## 1.53.0
 - **Reduplication** (`src/morphology/reduplication.js`): an adjective is repeated for *very* (*big-big*), a verb for *again and again* (*call-call*). One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
   - **both** (45 / 35 / 15), **only adjectives** (20 / 10 / 15), **only verbs** (15 / 20 / 10), **none** (20 / 35 / 60).

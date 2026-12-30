@@ -39,6 +39,8 @@ import { choosePossession, availablePossession, describePossession, HAVE } from 
 import { chooseAlienability, describeAlienability } from './syntax/alienability.js';
 import { chooseCopula, availableCopula, describeCopula, BE } from './syntax/copula.js';
 import { chooseReduplication, addDegreeWords, describeReduplication, AGAIN } from './morphology/reduplication.js';
+import { chooseQuestions, availableQuestions, usesParticle, questionEnding, describeQuestions, QUESTION_PARTICLE } from './syntax/questions.js';
+import { chooseComparison, availableComparison, hasDegree, withoutComparatives, addExceed, describeComparison, THAN } from './syntax/comparison.js';
 import { choosePlural, addPluralWord, describePlural } from './syntax/plural.js';
 import { adpositionPosition, buildIndex, generateSamples, requiredEntries, templateSets } from './syntax/realize.js';
 import { GENRES } from './genres.js';
@@ -86,7 +88,7 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const semanticEntries = [...new Set([...semanticPlan.ids, ...semanticPlan.colourIds])].map(id => vocabulary.find(e => e.id === id)).filter(Boolean);
     const idiomPick = chooseIdioms(spec, vocabulary);
     const storyPick = chooseStories(spec, vocabulary);
-    const infoDraw = chooseInformation(spec), valency = chooseValency(spec), subordination = chooseSubordination(spec), local = chooseLocal(spec);
+    const infoDraw = chooseInformation(spec), valency = chooseValency(spec), subordination = chooseSubordination(spec), localDraw = chooseLocal(spec);
     const infoEntries = ['demonstrative.this', 'demonstrative.that', ...(infoDraw.topic === 'particle' ? ['grammar.topic_marker'] : []), ...(infoDraw.focus === 'particle' ? ['grammar.focus_marker'] : [])].map(id => vocabulary.find(e => e.id === id)).filter(Boolean);
     const required = [...infoEntries, ...storyPick.entries, ...idiomPick.entries, ...semanticEntries, ...requiredEntries([...sets.universal, ...sets.specialised], vocabulary), ...calendarEntries];
     const assigned = assignForms(selectEntries(vocabulary, spec, undefined, required, rules), spec);
@@ -145,11 +147,14 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         choice: infoDraw.demonstrative, spec, motherForms: [...motherLexicon.map(e => e.form), ...pronouns.lexicon.map(e => e.protoForm)], convert: daughter.convertWord,
         taken: [...inUse, ...forms, ...texts(clusive)]
     });
-    // A language without the verb "have" or "be" loses it at the very end: harmony, endings and the other words are made as if it were there.
+    // A language without the verb "have" or "be", the question particle or "than" loses it at the very end: harmony, endings and the other words are
+    // made as if it were there.
     const complete = demonstratives.lexicon, index = buildIndex(complete), possession = availablePossession(choosePossession(spec), index), copula = availableCopula(chooseCopula(spec), index);
-    const unused = id => (id === HAVE && possession !== 'have') || (id === BE && copula.system === 'never');
+    const questions = availableQuestions(chooseQuestions(spec, copula), index), comparison = availableComparison(chooseComparison(spec), index);
+    const local = Object.freeze({ ...localDraw, wh: { ...localDraw.wh, particle: localDraw.wh.particle && usesParticle(questions) } });
+    const unused = id => (id === HAVE && possession !== 'have') || (id === BE && copula.system === 'never') || (id === QUESTION_PARTICLE && !usesParticle(questions)) || (id === THAN && comparison !== 'than');
     const kept = complete.some(e => unused(e.id)) ? complete.filter(e => !unused(e.id)) : complete;
-    // The plural word of an isolating language is made after them, and "very" and "again" after it.
+    // The plural word of an isolating language is made after them, "very" and "again" after it, and "exceed" last.
     const plurality = addPluralWord(kept, {
         choice: choosePlural(spec, copula), spec, motherForms: [...motherLexicon, ...complete].map(e => e.protoForm ?? e.form), convert: daughter.convertWord,
         taken: [...inUse, ...complete.map(e => e.form)]
@@ -158,23 +163,32 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         choice: reduplication, again: vocabulary.find(e => e.id === AGAIN), spec, motherForms: [...motherLexicon, ...plurality.lexicon].map(e => e.protoForm ?? e.form), convert: daughter.convertWord,
         taken: [...inUse, ...complete.map(e => e.form), ...plurality.lexicon.map(e => e.form)]
     });
-    const lexicon = degrees.lexicon, plural = plurality.choice, info = Object.freeze({ ...infoDraw, demonstrative: demonstratives.choice });
-    const newRoots = [...pronouns.roots, ...demonstratives.roots, ...plurality.roots, ...degrees.roots], gone = id => pronouns.shared.has(id) || demonstratives.dropped.has(id) || unused(id);
+    const exceeding = addExceed(degrees.lexicon, {
+        choice: comparison, spec, motherForms: [...motherLexicon, ...degrees.lexicon].map(e => e.protoForm ?? e.form), convert: daughter.convertWord,
+        taken: [...inUse, ...[...complete, ...degrees.lexicon].map(e => e.form)]
+    });
+    const lexicon = exceeding.lexicon, plural = plurality.choice, info = Object.freeze({ ...infoDraw, demonstrative: demonstratives.choice });
+    const newRoots = [...pronouns.roots, ...demonstratives.roots, ...plurality.roots, ...degrees.roots, ...exceeding.roots], gone = id => pronouns.shared.has(id) || demonstratives.dropped.has(id) || unused(id);
     // the words that share one form are one word in the history too
     const history = { ...baseHistory,
         sister: { ...baseHistory.sister, examples: baseHistory.sister.examples.filter(x => !gone(x.id)) },
         lexicon: baseHistory.lexicon.filter(w => !gone(w.id)).concat(newRoots.map(e => ({ id: e.id, lemma: e.lemma, pos: e.pos, proto: e.protoForm, daughter: e.form, changes: daughter.traceWord(e.protoForm), blocked: [], etymology: null }))) };
+    // The question suffix is made after every other ending; a language that has no comparative loses the suffix it would have had.
+    const allForms = [...inUse, ...[...complete, ...lexicon].map(e => e.form), ...texts(clusive)];
+    const protoQuestion = questionEnding(spec, questions, new Set([...allForms, ...texts(protoAffixes), ...texts(protoClusive)]));
+    const question = protoQuestion && daughter.convertAffixes({ question: protoQuestion }, allForms).question;
+    const finished = (table, clusives, ending) => { const { comparative, ...rest } = withClusivity(table, clusives); return { ...rest, ...(comparative && hasDegree(comparison) ? { comparative } : {}), ...(ending ? { question: ending } : {}) }; };
     // Inflection classes follow the mother's stems; irregular forms come from running the sound changes over whole words (inflect.js).
-    const affixes = { ...withClusivity(converted, clusive), classMap: assignClasses(base, converted.classOverlays, spec), suppletion: Object.fromEntries(Object.entries(suppletion).filter(([id]) => !gone(id))), determiners, pronouns: pronouns.choice };
+    const affixes = { ...finished(converted, clusive, question), classMap: assignClasses(base, converted.classOverlays, spec), suppletion: Object.fromEntries(Object.entries(hasDegree(comparison) ? suppletion : withoutComparatives(suppletion)).filter(([id]) => !gone(id))), determiners, pronouns: pronouns.choice };
     Object.defineProperty(determiners, 'entry', { value: the ?? null, enumerable: false });
     Object.freeze(determiners);
-    Object.defineProperty(affixes, 'history', { value: { proto: { ...withClusivity(protoAffixes, protoClusive), determiners: { ...determinerChoice, endings: protoEndings } }, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
+    Object.defineProperty(affixes, 'history', { value: { proto: { ...finished(protoAffixes, protoClusive, protoQuestion), determiners: { ...determinerChoice, endings: protoEndings } }, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
     // vowel harmony of the suffixes, a trait of the language of today
-    const harmony = chooseHarmony(spec, converted, complete.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form), texts(clusive));
+    const harmony = chooseHarmony(spec, converted, complete.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form), [...texts(clusive), ...texts(question)], hasDegree(comparison) ? [] : texts(converted.comparative));
     Object.defineProperty(affixes, 'harmony', { value: harmony, enumerable: false });
     Object.freeze(affixes);
     const alienability = chooseAlienability(spec);
-    const lang = { spec: daughter.spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local, possession, copula, alienability, plural, reduplication };
+    const lang = { spec: daughter.spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local, possession, copula, alienability, plural, reduplication, questions, comparison };
     const calendar = buildCalendar(calendarPlan, lang);
     const generated = generateSamples(templates, lang);
     const { samples } = generated;
@@ -191,7 +205,7 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         genre: spec.genre ? { id: spec.genre, label: GENRES[spec.genre].label, summary: GENRES[spec.genre].summary } : null,
         spec: daughter.spec, notes, phonology: Object.freeze({ ...phonology, today: daughter.phonotactics.today, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
         morphology: { model, affixes, gender: gendered.info, harmony, harmonyText: describeHarmony(harmony), roots: plurals.info, rootsText: describeRoots(plurals.info) },
-        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: describeInformation(info), demonstrativesText: describeDemonstratives(info.demonstrative, spec, model, determiners), possession, possessionText: describePossession(possession, spec, model, info.topic === 'particle'), copula, copulaText: describeCopula(copula, spec), alienability, alienabilityText: describeAlienability(alienability, spec, model), plural, pluralText: describePlural(plural), reduplication, reduplicationText: describeReduplication(reduplication, spec), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
+        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: describeInformation(info), demonstrativesText: describeDemonstratives(info.demonstrative, spec, model, determiners), possession, possessionText: describePossession(possession, spec, model, info.topic === 'particle'), copula, copulaText: describeCopula(copula, spec), alienability, alienabilityText: describeAlienability(alienability, spec, model), plural, pluralText: describePlural(plural), reduplication, reduplicationText: describeReduplication(reduplication, spec), questions, questionsText: describeQuestions(questions, affixes.question), comparison, comparisonText: describeComparison(comparison, spec, model, affixes), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
         numerals: daughter.numerals, calendar, history, texts: realizeStories(lang, storyPick.ids, storyPick.planned, pronouns.choice.third), semantics: { ...sem.semantics, idioms: realizeIdioms(lang, idiomPick.ids) }, derivation: { affixes: daughter.derivationAffixes, stats: derivationStats, phonology: derivationPhon }, lexicon, samples, skippedSamples: skipped, notApplicableSamples: notApplicable
     });
 }

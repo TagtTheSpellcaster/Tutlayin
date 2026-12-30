@@ -11,6 +11,8 @@ import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
 import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE } from './possession.js';
 import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
 import { chooseAlienability, isInalienable, pronounFor } from './alienability.js';
+import { chooseQuestions, availableQuestions, usesParticle, QUESTION_PARTICLE } from './questions.js';
+import { chooseComparison, availableComparison, comparisonClause } from './comparison.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
@@ -74,7 +76,8 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, used: {} };
+    const copula = lang.copula ?? availableCopula(chooseCopula(spec), index);
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -204,9 +207,9 @@ function adjectiveHead(h, features, p, ctx) {
     }
     const agreed = { ...features, gender: role.agree?.gender ?? spec.genders[0] ?? null };
     if (np.degree !== 'comparative') { const { lead, options } = adjectiveForms(np, [[h, agreed]], ctx); return [...lead, ...options[0]]; }
-    // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
+    // comparative: a stem of its own ("better"), a suffix in agglutinative languages, otherwise the word "more" before the adjective
     const compared = word(h, { ...agreed, degree: 'comparative' });
-    return ctx.morph.affixes.comparative ? [compared] : [word(ctx.need('more:adverb')), compared];
+    return ctx.morph.affixes.comparative || compared.parts[0].kind === 'suppletive' ? [compared] : [word(ctx.need('more:adverb')), compared];
 }
 
 function withAdjective(h, headToken, number, p, ctx) {
@@ -332,6 +335,8 @@ function whichWe(np, ctx) {
 const WE_NOTE = { inclusive: 'you included', exclusive: 'you not included', dual: 'the two of us', 'inclusive-dual': 'the two of us, you included', 'exclusive-dual': 'the two of us, you not included' };
 const isWh = t => !!t.initial?.length && t.initial.every(np => asList(np.head).every(h => String(h).startsWith('interrogative.')));
 
+const asks = t => t.q === 'yesno';
+
 // The template with the verb the language uses for "have" and "be", and the pronouns it uses for "we" and polite "you".
 // { template, opts, owning, missing }: owning = the strategy that replaces "have" (possession.js), missing = "be" may be left out (copula.js).
 // { alternatives, opts } instead when the alternatives of the predicate do not take the same verb: a template for each.
@@ -371,7 +376,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const tense = shiftedBack ? 'present' : (template.tense ?? 'present');
     if (missing) {
         const v = template.V, own = ctx.morph.affixes.verb;
-        const host = !!(v.aspect || v.aux || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation));
+        const host = !!(v.aspect || v.aux || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation) || (asks(template) && ctx.morph.affixes.question));
         missing = !copulaShown(template, ctx.copula, tense, host);
     }
     const verbEntry = template.V && !missing ? ctx.alternatives(template.V.head)[0] : null;
@@ -390,8 +395,10 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const sPronoun = sHeads.length === 1 && sHeads[0].pos === 'pronoun' && sHeads[0].features.person ? sHeads[0] : null;
     const person = template.mood === 'imperative' ? 2 : opts.gap === 'S' && opts.person ? opts.person : (sPronoun?.features.person ?? 3);
     const personNumber = opts.gap === 'S' ? (opts.headNumber ?? 'singular') : template.S?.and ? 'plural' : (sPronoun?.features.number ?? template.S?.number ?? 'singular');
-    const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun);
-    return { template, opts, owning, missing, copula, tense, verbEntry, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
+    // with the verb in front, "understand-2SG?" would be the statement: the pronoun stays
+    const inverted = asks(template) && ctx.questions.system === 'inversion';
+    const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun && !inverted);
+    return { template, opts, owning, missing, copula, tense, verbEntry, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
 }
 
 function addSubject(c, ctx) {
@@ -428,7 +435,7 @@ function addVerb(c, ctx) {
         tense: c.tense, person: c.person, number: c.personNumber, imperative,
         negative: !!(v.neg && verbAffixes?.negation), potential: !!(v.aux === 'can:particle' && verbAffixes?.potential),
         optative: optative && !!verbAffixes?.optative, aspect: v.aspect && verbAffixes?.aspect ? v.aspect : null,
-        voice: voiceHow === 'affix' ? voice : null, converb: !!opts.converb, subordinator: opts.subordinator ?? null
+        voice: voiceHow === 'affix' ? voice : null, converb: !!opts.converb, subordinator: opts.subordinator ?? null, question: asks(template) && !!ctx.morph.affixes.question
     };
     if (voiceHow === 'particle') particle(`${voice} marker:particle`);
     // languages without the matching verb suffix use a separate word before the verb
@@ -516,7 +523,7 @@ function placeQuestionWords({ template, parts }, ctx) {
 
 // The slots of the clause in the order of the language. Always that order: a template cannot impose one (until 1.45.0 commands, questions and
 // some statements had the English order). Moves the possessor to its slot and adds the markers of topic and focus.
-function clauseOrder({ template, parts, owning, adpPos }, ctx) {
+function clauseOrder({ template, parts, owning, inverted, adpPos }, ctx) {
     const st = ctx.info, mark = (k, ref) => { parts[k] = [...parts[k], ctx.word(ctx.need(ref))]; };
     // possessor and thing possessed stand where "have" has its subject and its object; a possessor that is a topic comes first
     let places = ctx.spec.order.split('');
@@ -526,6 +533,7 @@ function clauseOrder({ template, parts, owning, adpPos }, ctx) {
         places = ['S', ...places.filter(k => k !== 'O').map(k => k === 'S' ? 'O' : k)];
         if (st.topic === 'particle' && ctx.index.resolve('topic marker:particle')) mark('S', 'topic marker:particle');
     }
+    if (inverted) places = ['V', ...places.filter(k => k !== 'V')];
     const base = [...(parts.initial ? ['initial'] : []), ...places, 'A', 'B'];
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     const order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
@@ -545,12 +553,18 @@ function clauseOrder({ template, parts, owning, adpPos }, ctx) {
     return [...lead, ...front, ...rest.filter(k => !lead.includes(k))];
 }
 
-// The particles of a whole sentence: question and politeness.
-function sentenceParticles(tokens, template, ctx, adpPos) {
-    const { wh, register } = ctx.local;
-    // yes/no question: a final particle in head-final languages, an initial one otherwise
-    if (template.q === 'yesno') tokens = place(tokens, ctx.word(ctx.need('question particle:particle')), adpPos);
-    if (isWh(template) && wh.particle) tokens = place(tokens, ctx.word(ctx.need('question particle:particle')), adpPos);
+// The question particle: in yes/no questions, and with question words where the language has it there. Null in all other sentences.
+const questionParticle = (template, ctx) => usesParticle(ctx.questions) && (asks(template) || (isWh(template) && ctx.local.wh.particle)) ? ctx.word(ctx.need(QUESTION_PARTICLE)) : null;
+// Phrases: the tokens of each slot, in order. The particle opens the clause or follows its first phrase; "hello" is not part of the clause.
+function insertParticle(phrases, particle, position, greeting) {
+    const at = Math.min((greeting ? 1 : 0) + (position === 'second' ? 1 : 0), phrases.length);
+    return [...phrases.slice(0, at), [particle], ...phrases.slice(at)];
+}
+
+// The particles that stand at the edge of a whole sentence: a final question particle and politeness.
+function sentenceParticles(tokens, template, ctx, particle) {
+    const { register } = ctx.local;
+    if (particle && ctx.questions.position === 'final') tokens = [...tokens, particle];
     if (template.polite && register.particle !== 'none') tokens = place(tokens, ctx.word(ctx.need('polite marker:particle')), register.particle);
     return tokens;
 }
@@ -558,20 +572,27 @@ function sentenceParticles(tokens, template, ctx, adpPos) {
 // Realises one clause (a main sentence, `top`, or a subordinate clause) and returns its token sequence.
 // The order of the steps matters: the first word that is missing is the one reported.
 function clauseTokens(template, ctx, top, opts = {}) {
+    const compared = comparisonClause(template, ctx.comparison, ctx.alternatives, ctx.index);
+    if (compared.pairs) return oneOf(compared.pairs.map(t => clauseTokens(t, ctx, top, opts)));
+    template = compared.template;
     const chosen = chooseConstruction(template, ctx, opts);
     if (chosen.alternatives) return [{ kind: 'alts', options: chosen.alternatives.map(t => clauseTokens(t, ctx, top, chosen.opts)) }];
-    const c = analyseClause(chosen, ctx), { parts } = c, { coord } = c.template;
+    const c = analyseClause(chosen, ctx), { parts } = c, { coord, beside } = c.template;
     addSubject(c, ctx);
     addObject(c, ctx);
     addVerb(c, ctx);
     addAdjuncts(c, ctx);
     const conjoined = addSubordinates(c, ctx);
     placeQuestionWords(c, ctx);
-    let tokens = clauseOrder(c, ctx).flatMap(k => parts[k] ?? []);
+    const particle = top ? questionParticle(c.template, ctx) : null, order = clauseOrder(c, ctx).filter(k => parts[k]?.length);
+    let phrases = order.map(k => parts[k]);
+    if (particle && ctx.questions.position !== 'final') phrases = insertParticle(phrases, particle, ctx.questions.position, order[0] === 'initial' && !isWh(c.template));
+    let tokens = phrases.flat();
     if (conjoined) tokens = [...conjoined, ctx.word(ctx.need('and:conjunction')), ...tokens];
     // coordinated clause: "A, and B" / "A, but B"
     if (coord) tokens = [...tokens, ctx.word(ctx.need(coord.conj)), ...clauseTokens(coord.clause, ctx, false)];
-    return top ? sentenceParticles(tokens, c.template, ctx, c.adpPos) : tokens;
+    if (beside) tokens = [...tokens, ...clauseTokens(beside, ctx, false)];          // "the road is long, the river is short"
+    return top ? sentenceParticles(tokens, c.template, ctx, particle) : tokens;
 }
 
 export function realize(template, lang) {
@@ -594,7 +615,7 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison };
 }
 
 // "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.
@@ -641,6 +662,23 @@ export function copulaExamples(lang) {
     return [{ en: 'You are my friend.', S: you, V, O: friend }, { en: 'You are not my friend.', S: you, V: { ...V, neg: true }, O: friend }, { en: 'I am hungry.', S: I, V, O: hungry },
         ...(own.affixes.verb ? [{ en: 'I was hungry.', S: I, V, O: hungry, tense: 'past' }] : []), { en: 'The dog is here.', S: dog, V, O: { head: 'here:adverb' } }]
         .map((t, i) => realize({ id: `copula${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// Statements and the questions made from them, for the guide and the tables.
+export function questionExamples(lang) {
+    const own = parts(lang), dog = { head: 'dog:noun', det: 'definite' }, man = { head: 'man:noun', det: 'definite' }, you = { head: 'pronoun.second_person_singular' };
+    const see = { S: dog, V: { head: 'see:verb' }, O: man }, help = { S: you, V: { head: 'help:verb' }, O: { head: 'pronoun.first_person_singular_object' } }, hungry = { S: you, V: { head: 'be:verb' }, O: { head: 'hungry:adjective' } };
+    return [{ en: 'The dog sees the man.', ...see }, { en: 'Does the dog see the man?', q: 'yesno', ...see }, { en: 'You help me.', ...help }, { en: 'Do you help me?', q: 'yesno', ...help },
+        { en: 'You are hungry.', ...hungry }, { en: 'Are you hungry?', q: 'yesno', ...hungry }]
+        .map((t, i) => realize({ id: `question${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// "The road is longer than the river" and the like, for the guide and the tables.
+export function comparisonExamples(lang) {
+    const own = parts(lang), road = { head: 'road:noun', det: 'definite' }, V = { head: 'be:verb' }, than = np => ({ adp: 'than:conjunction', case: 'ablative', np }), more = head => ({ head: `${head}:adjective`, degree: 'comparative' });
+    return [{ en: 'The road is long.', S: road, V, O: { head: 'long:adjective' } }, { en: 'The road is longer than the river.', S: road, V, O: more('long'), A: than({ head: 'river:noun', det: 'definite' }) },
+        { en: 'This is better than that.', S: { head: THIS }, V, O: more('good'), A: than({ head: THAT }) }]
+        .map((t, i) => realize({ id: `comparison${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 
 // Sentence sets. The template file holds { universal: [...], genres: { id: [...] } }; a plain array is a universal list.

@@ -19,7 +19,7 @@ test('different seeds change forms but not the selected senses', () => {
     const ids = new Set(b.lexicon.map(e => e.id));
     const shared = a.lexicon.filter(e => ids.has(e.id)).length;
     assert.ok(shared >= a.lexicon.length * 0.8, `${shared} of ${a.lexicon.length} senses shared`);
-    assert.ok(a.lexicon.filter(e => e.tier === 'core').every(e => ids.has(e.id)), 'core senses are always selected');
+    assert.ok(a.lexicon.filter(e => e.tier === 'core' && !['verb.have', 'verb.be', 'grammar.question_particle', 'grammar.exceed'].includes(e.id)).every(e => ids.has(e.id)), 'core senses are always selected');
     assert.notDeepEqual(a.lexicon.map(e => e.form), b.lexicon.map(e => e.form));
 });
 
@@ -41,6 +41,7 @@ test('lexicon: unique non-empty forms, at most 600 + the derivation extra (40%),
     assert.ok(L.lexicon.every(e => e.form && e.form.length >= 1));
     const ids = new Set(L.lexicon.map(e => e.id));
     if (L.syntax.possession !== 'have') { assert.ok(!ids.has('verb.have')); ids.add('verb.have'); }   // "have" is there only where possession is expressed with it (possession.js)
+    if (!['particle', 'both'].includes(L.syntax.questions.system)) { assert.ok(!ids.has('grammar.question_particle')); ids.add('grammar.question_particle'); }   // and the particle only where questions take it
     for (const e of vocabulary.filter(e => e.tier === 'core' && !(e.pos === 'determiner' && ['the', 'a'].includes(e.lemma)))) assert.ok(ids.has(e.id), e.id);
 });
 

@@ -15,7 +15,7 @@ import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { inalienableNouns } from './syntax/alienability.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -78,6 +78,10 @@ function paradigmSections(lang) {
     if (possessors.length) out.push({ title: 'Possessors', blocks: [{ type: 'para', text: lang.syntax.alienabilityText }, { type: 'table', head: ['English', 'Phrase'], rows: possessors.map(r => [r.english, tokenText(r.tokens)]) }] });
     const having = possessionExamples(lang);
     if (having.length) out.push({ title: 'Predicative possession', blocks: [{ type: 'para', text: lang.syntax.possessionText }, { type: 'table', head: ['English', 'Sentence'], rows: having.map(r => [r.english, tokenText(r.tokens)]) }] });
+    const asking = questionExamples(lang);
+    if (asking.length) out.push({ title: 'Yes/no questions', blocks: [{ type: 'para', text: lang.syntax.questionsText }, { type: 'table', head: ['English', 'Sentence'], rows: asking.map(r => [r.english, tokenText(r.tokens)]) }] });
+    const compared = comparisonExamples(lang);
+    if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
@@ -93,18 +97,19 @@ function paradigmSections(lang) {
             if (affixes.subordinators && Object.keys(affixes.subordinators).length) blocks.push({ type: 'para', text: `Subordinating suffixes (last on the verb): ${Object.entries(affixes.subordinators).map(([k, a]) => `${k} ${a}`).join(' · ')}.` });
             if (affixes.local?.prohibitive || Object.keys(affixes.local?.evidential ?? {}).length) blocks.push({ type: 'para', text: `${affixes.local.prohibitive ? `Prohibitive suffix (replaces the negation in the imperative): ${affixes.local.prohibitive}. ` : ''}${Object.keys(affixes.local.evidential).length ? `Evidential suffixes (after the agreement): ${Object.entries(affixes.local.evidential).map(([k, a]) => `${k} ${a}`).join(' · ')}.` : ''}` });
             if (affixes.voice && Object.keys(affixes.voice).length) blocks.push({ type: 'para', text: `Voice suffixes (right after the stem): ${Object.entries(affixes.voice).map(([k, a]) => `${k} ${a}`).join(', ')}.` });
-            blocks.push({ type: 'para', text: `Comparative suffix on adjectives: ${affixes.comparative} (stem – comparative – gender – number – case).` });
+            if (affixes.question) blocks.push({ type: 'para', text: `Question suffix (after all the others, in yes/no questions): ${affixes.question}.` });
+            if (affixes.comparative) blocks.push({ type: 'para', text: `Comparative suffix on adjectives: ${affixes.comparative} (stem – comparative – gender – number – case).` });
             if (affixes.possessive) blocks.push({ type: 'para', text: `Possessor suffixes (between number and case${lang.syntax.alienability === 'none' ? '' : `; only on ${inalienableNouns(lang.syntax.alienability)}`}): ${Object.entries(affixes.possessive).map(([cell, a]) => `${cellLabel(cell)} ${a}`).join(', ')}.` });
         } else blocks.push({ type: 'para', text: 'Fusional verbs: one portmanteau ending per tense, person and number. Negation, ability, aspect and the optative are separate words; the imperative is the bare stem.' });
         out.push({ title: 'Verbs', blocks });
     }
     const head = spec.order.indexOf('V') < spec.order.indexOf('O') ? 'before' : 'after';
     out.push({ title: 'Clause structure', blocks: [{ type: 'kv', rows: [
-        ['Yes/no questions', `question particle ${head === 'after' ? 'at the end' : 'at the start'} of the sentence`],
+        ['Yes/no questions', lang.syntax.questionsText],
         ['Subordinators', `${head === 'after' ? 'follow' : 'precede'} their clause`],
         ['Adverbial clauses', head === 'after' ? 'precede the main clause' : 'follow the main clause'],
         ['Complement clauses', 'take the place of the object'],
-        ['Comparison', `${affixes.comparative ? `suffix ${affixes.comparative}` : 'the word "more" before the adjective'}; the standard is marked with ${model.cases.includes('ablative') ? 'the ablative case' : 'the word "than"'}`],
+        ['Comparison', lang.syntax.comparisonText],
         ['Optative and aspect', affixes.verb?.optative ? 'verb suffixes' : 'separate words before the verb']
     ] }] });
     return out;
@@ -134,6 +139,8 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
         ['Reduplication', lang.syntax.reduplicationText],
         ['Copula', lang.syntax.copulaText],
+        ['Yes/no questions', lang.syntax.questionsText],
+        ['Comparison', lang.syntax.comparisonText],
         ['Possessors', lang.syntax.alienabilityText],
         ['Predicative possession', lang.syntax.possessionText],
         ...(lang.syntax.valencyText ? Object.entries(lang.syntax.valencyText).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]) : []),

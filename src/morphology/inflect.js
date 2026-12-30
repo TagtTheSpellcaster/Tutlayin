@@ -267,5 +267,6 @@ function inflectVerb(entry, f, morph, { parts, add, finish }) {
     add(v.agreement[cell], 'agreement', cell);
     if (f.evidential) add(morph.affixes.local?.evidential?.[f.evidential], 'evidential', f.evidential);
     if (f.subordinator) add(morph.affixes.subordinators?.[f.subordinator], 'subordinator', f.subordinator);
+    if (f.question) add(morph.affixes.question, 'question', 'question');
     return finish();
 }

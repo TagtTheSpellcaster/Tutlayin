@@ -16,7 +16,7 @@ export const ABBREVIATIONS = Object.freeze({
     COND: ['conditional', true], PROH: ['prohibitive', false], DIR: ['direct evidential', false], REP: ['reported evidential', false], INFR: ['inferential evidential', false],
     RSN: ['reason clause marker', false], TEMP: ['temporal clause marker', false], CONC: ['concessive clause marker', false], SIM: ['simultaneous clause marker', false],
     OBJ: ['object form of a pronoun', false], ADD: ['additive (“also”)', false], DEF: ['definite', true], INDF: ['indefinite', true], REFL: ['reflexive', true],
-    Q: ['question particle', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true],
+    Q: ['question marker (particle or suffix)', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true],
     INTS: ['intensive (“very”)', false], ITER: ['iterative (“again and again”)', false]
 });
 
@@ -67,6 +67,7 @@ export function glossOf(part, entry) {
         case 'agreement': return cell(m);
         case 'evidential': return need(EVID, m, 'evidential');
         case 'subordinator': return m === 'converb' ? 'CVB' : need(SUB, m, 'subordinator');
+        case 'question': return 'Q';
         case 'article': return 'DEF';
         case 'additive': return 'ADD';
         default: throw new Error(`no gloss for part kind "${part.kind}"`);

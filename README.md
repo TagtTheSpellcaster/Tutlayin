@@ -229,3 +229,14 @@ See `CHANGELOG.md`. `MAJOR.MINOR.PATCH`: a new feature raises MINOR (patch back 
 
 ## Tests
 `npm test` covers the schema, the vocabulary store (differences, migration), the export, the sentence grammar, the names, the engine, phonology (including clusters and genre sound bias), agglutination and fusion, syntax, the genres (each generates a complete language, signature vocabulary, exclusions, determinism, a sweep over genre × morphology × word order) and the sample sentences (reference integrity, sentence counts, every sentence realised).
+
+## License
+Copyright © 2026 by Alessandro Valli.
+
+Tutlayin is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the full text in [`LICENSE`](LICENSE).
+
+**Generated languages.** The languages you generate and the files you export (words, names, sentences, texts, grammar, description) are not subject to the GPL: as an additional permission, you may use, modify and publish them freely, in commercial works too, including the explanatory texts of the program they contain.
+
+## Credits
+- **Grambank**: `docs/grambank.md` reproduces the identifiers and the questions of its 195 features, with an analysis of Tutlayin added. Skirgård, Hedvig et al. (2023), “Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss”, *Science Advances* 9, eadg6175, <https://doi.org/10.1126/sciadv.adg6175>; data: <https://github.com/grambank/grambank>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the questions remain under that license.
+- **WALS**: some percentages were compared with chapters 117, 119 and 120 of the *World Atlas of Language Structures Online*, by Leon Stassen, <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.

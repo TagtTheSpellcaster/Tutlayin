@@ -2,6 +2,8 @@
   "name": "tutlayin",
   "version": "1.50.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
+  "author": "Alessandro Valli",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",

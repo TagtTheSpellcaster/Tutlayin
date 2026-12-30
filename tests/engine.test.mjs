@@ -4,6 +4,7 @@ import { generateLanguage } from '../src/engine.js';
 import { resolveSpec, OPTIONS } from '../src/spec.js';
 import { tokenText } from '../src/syntax/realize.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
+import { neededWords } from '../src/morphology/missing-words.js';
 
 const gen = (input = {}) => generateLanguage({ seed: 't1', articles: 'both', ...input }, vocabulary, templates, derivations);
 const text = L => L.samples.map(s => `${s.english} => ${tokenText(s.tokens)}`).join('\n');
@@ -36,7 +37,7 @@ test('seed "auto" is resolved, reported and reproducible', () => {
 
 test('lexicon: unique non-empty forms, at most 600 + the derivation extra (40%), core senses always present', () => {
     const L = gen();
-    assert.ok(L.lexicon.filter(e => e.domain !== 'taboo').length <= 600 * 1.4);   // the taboo words come on top (select.js)
+    assert.ok(L.lexicon.filter(e => e.domain !== 'taboo').length <= 600 * 1.4 + neededWords(L.syntax.information).length);   // the taboo words come on top (select.js)
     assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length);
     assert.ok(L.lexicon.every(e => e.form && e.form.length >= 1));
     const ids = new Set(L.lexicon.map(e => e.id));

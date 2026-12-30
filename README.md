@@ -94,6 +94,9 @@ The vocabulary manager does not copy the dictionary: it stores only the *differe
 - *Save to data/vocabulary.json* writes the merged dictionary back to the file (File System Access API, Chromium-based browsers; the file handle is remembered). Where that API is unavailable it downloads `vocabulary.json` for you to place in `data/`. The write-back is not covered by the automated tests (it needs a browser permission dialog).
 - *Reload* and *Reset* discard the local edits.
 
+## Everyday words
+`src/morphology/missing-words.js`. The lexicon of a genre leaves out many general words. The reflexives the language needs (one word, or one for each person), *quickly*, *silently*, *always* and *never* are added where they are missing, after every other word and ending, each with a random stream of its own. They are roots, not derived words; a word deleted from the dictionary is not added.
+
 ## Phonotactics of the daughter
 The settings describe the sounds of the mother. The sound changes give the daughter clusters and final consonants her mother did not allow, so her phonotactics are read off her own words (`observePhonotactics` in `src/phonology/words.js`: a sequence counts when more than a stray word has it). They decide where a linking vowel is needed between stem and ending, in numbers and in compound names, and how loanwords are adapted. The Phonology card, the Description and the exports show them. Invented names go through the sound changes of the language.
 The rules avoid implausible results: `k` and `sk` become *ʃ* together before *i, e* (or `sk` everywhere, as in Old English); a vowel is lost only between single consonants; a final vowel stays if its loss would leave a cluster that rises in sonority (*-tr*); word-initial clusters are not reduced.
@@ -264,6 +267,13 @@ A suffix whose second form would be confused with another suffix does not altern
 - `chainLines()` in `src/discourse/texts.js` joins neighbouring lines of a story, at most three, if they are affirmative events in the past with a character as subject, without subordinate clauses or quotations; the English is joined too. The realiser takes a chain as `template.chain`.
 - Limits: the shares are estimates; the means over the genres (about 20% and 11%) were compared with GB150 (29%) and GB151 (17%) of Grambank. Chains are seen in the stories, the guide and the tables only; *if*, *when* and *because* do not mark a change of subject.
 
+## Phrases of place and means
+`src/syntax/adjuncts.js`. Where the slots `A` and `B` of a template stand: phrases of place, source and means, the recipient, adverbs, the second term of a comparison.
+- **Before** the object, or before the verb where there is no object, in 85% of the languages where the object precedes the verb (drawn from the seed, with no control to force it): *house in bread eats*. **After** verb and object in all the others.
+- *Again* closes the clause in every language, and so does *exceed the river* in comparisons, which is a verb with its object. A question word that stays in place is in the slot of what it asks for.
+- **Case and adposition**: in languages with a locative the case alone says *in*, *on* and *at*; any other place has its adposition too, *house-LOC under*. The dative, the ablative and the instrumental still stand for *to* and *for*, *from*, *with* and *by*.
+- Limits: the share follows chapter 84 of WALS, where 298 of 342 languages in which the object precedes the verb (87%) have these phrases before the verb; it is the same for the three orders. The order between object and verb (*bread house in eats*) is not used, nor is a different place for times. In the stories a phrase of place has its adposition even where there is a case for it.
+
 ## Relative clauses
 `src/syntax/relative.js`. One strategy for each language:
 - **Next to the noun**: before it, closed by *that*, where the verb follows the object; after it, opened by *that*, otherwise.
@@ -331,7 +341,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 - Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THIS_ALL THAT WHO WHAT WHERE HOW WHY`. `THIS_ALL` is `THIS` with the further demonstratives of the language as alternatives. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can` (`enter:v/neg,can`).
-- `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts placed after the verb arguments. The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
+- `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts; the language decides whether they stand before or after verb and object (see *Phrases of place and means*). The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
 - Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first).
 
 ## Versioning
@@ -349,4 +359,4 @@ Tutlayin is free software: you can redistribute it and/or modify it under the te
 
 ## Credits
 - **Grambank**: `docs/grambank.md` reproduces the identifiers and the questions of its 195 features, with an analysis of Tutlayin added; the shares of serial verbs, chains of clauses, correlative clauses and logophoric pronouns were compared with its counts (GB118, 150, 151, 167, 330). Skirgård, Hedvig et al. (2023), “Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss”, *Science Advances* 9, eadg6175, <https://doi.org/10.1126/sciadv.adg6175>; data: <https://github.com/grambank/grambank>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the questions remain under that license.
-- **WALS**: some percentages were compared with chapters of the *World Atlas of Language Structures Online*: 27 (Carl Rubino), 59 (Johanna Nichols and Balthasar Bickel), 66 and 67 (Östen Dahl and Viveka Velupillai), 92, 112 and 116 (Matthew S. Dryer), 102 and 104 (Anna Siewierska), 106 (Elena Maslova and Vladimir P. Nedjalkov), 117, 119, 120 and 121 (Leon Stassen), <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.
+- **WALS**: some percentages were compared with chapters of the *World Atlas of Language Structures Online*: 27 (Carl Rubino), 59 (Johanna Nichols and Balthasar Bickel), 66 and 67 (Östen Dahl and Viveka Velupillai), 84 (Matthew S. Dryer with Orin D. Gensler), 92, 112 and 116 (Matthew S. Dryer), 102 and 104 (Anna Siewierska), 106 (Elena Maslova and Vladimir P. Nedjalkov), 117, 119, 120 and 121 (Leon Stassen), <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.

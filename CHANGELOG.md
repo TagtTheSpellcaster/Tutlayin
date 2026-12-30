@@ -4,6 +4,15 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.58.0
+- **Phrases of place and means before the verb** (`src/syntax/adjuncts.js`): until now they stood last in every language, *man sleeps house in*. In 85% of the languages where the object precedes the verb they now stand before the object, or before the verb if there is none: *house in bread eats*. The recipient, adverbs and what a thing is compared with go with them. *Again* still closes the clause, and so does *exceed the river*. The others, and all the languages where the verb precedes the object, keep the old order.
+- Fix: with a locative case *in the house*, *under the house* and *behind the house* had one form. Now only *in*, *on* and *at* are said by the case alone; any other place keeps its adposition, with the noun in the locative.
+- Fix: *who* and *what* were always in the base case. As object they are now in the accusative (*what do you see?*) and the subject of a transitive verb in an ergative language is in the ergative (*who sees you?*). Where the verb shows its object also with nouns, it shows *what* too.
+- **Everyday words** (`src/morphology/missing-words.js`): *quickly, silently, always, never* and the reflexives the language needs (*himself, itself, themselves*…) are now in every language. Those the choice of the lexicon left out are made after every other word and ending.
+- Guide: new topic *Phrases of place and means*; card among the tables, facts in the Description and in the *Texts* tab, new section in the exports.
+- Consequence for existing seeds: words and endings keep their shape, and every language gains some words. Sentences, stories and idioms change where these phrases now precede the verb; elsewhere only *who* and *what* as said above, *We dance under the moon*, *I fly over the mountain* and the idiom *a fox among friends*.
+- Tests: `adjuncts.test.mjs`.
+
 ## 1.57.0
 - **Serial verbs** (`src/syntax/serial.js`): two verbs in one clause with nothing that joins them, in 90% of the isolating, 45% of the agglutinative and 15% of the fusional languages. Three uses, a draw for each and at least one: **direction** (*we walk go the temple*), **recipient** (*I write a letter give you*), **instrument** (*the man take a knife cut the bread*). Both verbs have tense and person; negation, ability, question and the like are said once.
 - **Chains of clauses** (`src/syntax/chaining.js`), in agglutinative languages with a converb (75% of those where the verb follows the object, 20% of the others): in the stories up to three neighbouring lines become one sentence, in which only the last verb has tense. In 60% of these languages the subject may change and the verb says so (**switch reference**): the converb if the next clause has the same subject, a new suffix after the person if it has another.

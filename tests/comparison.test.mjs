@@ -9,6 +9,7 @@ import { grammarTablesHtml, samplesHtml } from '../src/ui/render.js';
 import { describeLanguage } from '../src/description/describe.js';
 import { languageDocument, toMarkdown, languageJson } from '../src/export.js';
 import { vocabulary, templates, derivations, everyTemplate } from './helpers.mjs';
+import { neededWords } from '../src/morphology/missing-words.js';
 
 const cache = new Map();
 const gen = input => { const k = JSON.stringify(input); if (!cache.has(k)) cache.set(k, generateLanguage(input, vocabulary, templates, derivations)); return cache.get(k); };
@@ -57,8 +58,10 @@ test('exceed: a plain adjective and a second verb, before the standard or after 
     for (const [order, tail] of [['SVO', [EXCEED, 'river']], ['SOV', ['river', EXCEED]]]) {
         const L = find('exceed', { ...ISO, order }), R = idOf(L, 'river:noun');
         assert.deepEqual(ids(compare(L, 'long:adjective')), [idOf(L, 'road:noun'), 'adjective.long', ...tail.map(x => x === 'river' ? R : x)]);
-        assert.equal(L.lexicon.at(-1).id, EXCEED);
-        assert.equal(L.lexicon.filter(e => e.form === L.lexicon.at(-1).form).length, 1);
+        // only the words the choice of the lexicon left out come after it
+        const word = L.lexicon.filter(e => !neededWords(L.syntax.information).includes(e.id)).at(-1);
+        assert.equal(word.id, EXCEED);
+        assert.equal(L.lexicon.filter(e => e.form === word.form).length, 1);
         assert.ok(L.history.lexicon.some(w => w.id === EXCEED));
     }
 });

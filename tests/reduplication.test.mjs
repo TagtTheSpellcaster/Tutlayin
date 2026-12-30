@@ -10,6 +10,7 @@ import { grammarTablesHtml, samplesHtml } from '../src/ui/render.js';
 import { describeLanguage } from '../src/description/describe.js';
 import { languageDocument, toMarkdown, languageJson } from '../src/export.js';
 import { vocabulary, templates, derivations, everyTemplate } from './helpers.mjs';
+import { neededWords } from '../src/morphology/missing-words.js';
 
 const cache = new Map();
 const gen = input => { const k = JSON.stringify(input); if (!cache.has(k)) cache.set(k, generateLanguage(input, vocabulary, templates, derivations)); return cache.get(k); };
@@ -112,7 +113,7 @@ test('the words are made late: templates do not ask for them, so no other word d
     assert.ok(t.length >= 20);
     for (const x of t) for (const ref of templateRefs(x)) assert.ok(!/^(very|again):|\.very$|\.again$/.test(ref));
     const L = find(r => r.system === 'none', { genre: 'war' });
-    assert.deepEqual(L.lexicon.map(e => e.id).filter(id => id !== 'grammar.exceed').slice(-2), [VERY, AGAIN]);
+    assert.deepEqual(L.lexicon.map(e => e.id).filter(id => id !== 'grammar.exceed' && !neededWords(L.syntax.information).includes(id)).slice(-2), [VERY, AGAIN]);
 });
 
 test('a dictionary without "again" loses only the sentences that need it', () => {

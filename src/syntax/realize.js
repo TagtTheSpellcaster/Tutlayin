@@ -14,11 +14,12 @@ import { chooseAlienability, isInalienable, pronounFor } from './alienability.js
 import { chooseQuestions, availableQuestions, usesParticle, QUESTION_PARTICLE } from './questions.js';
 import { chooseAuxiliaries, availableAuxiliaries } from './auxiliaries.js';
 import { tenseIn } from '../morphology/pasts.js';
-import { chooseComparison, availableComparison, comparisonClause } from './comparison.js';
+import { chooseComparison, availableComparison, comparisonClause, EXCEED } from './comparison.js';
 import { NO_SERIAL, serialClause } from './serial.js';
 import { correlate, WHICH } from './relative.js';
 import { DIFFERENT } from './chaining.js';
 import { LOGOPHOR } from './logophor.js';
+import { placeAdjuncts } from './adjuncts.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
 import { EACH_OTHER } from '../morphology/verb-person.js';
@@ -84,7 +85,7 @@ function makeContext(lang) {
         return found;
     };
     const copula = lang.copula ?? availableCopula(chooseCopula(spec), index);
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {}, auxiliaries: lang.auxiliaries ?? availableAuxiliaries(chooseAuxiliaries(spec, index, index.byId.has(HAVE) ? 'have' : null), index), serial: lang.serial ?? NO_SERIAL, relative: lang.relative ?? 'adnominal', logophor: lang.logophor ?? false };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {}, auxiliaries: lang.auxiliaries ?? availableAuxiliaries(chooseAuxiliaries(spec, index, index.byId.has(HAVE) ? 'have' : null), index), serial: lang.serial ?? NO_SERIAL, relative: lang.relative ?? 'adnominal', logophor: lang.logophor ?? false, adjuncts: lang.adjuncts ?? 'after' };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -325,14 +326,19 @@ function nounPhrase(np, role, ctx) {
     return { tokens, head: heads.length === 1 && !np.and ? heads[0] : null, heads: np.and ? [] : heads, number: p.numberShown };
 }
 
+// The locative says "in", "on" and "at" by itself. Any other place keeps its adposition, or "under the house" would be "in the house".
+const PLAIN_PLACES = new Set(['in', 'on', 'at']);
+const saidByCase = (pp, ctx) => pp.case !== 'locative' || PLAIN_PLACES.has(ctx.index.resolve(pp.adp)?.lemma ?? pp.adp.split(':')[0]);
+
 function prepositionalPhrase(pp, ctx, adpPos) {
     const { model, spec, word, need } = ctx;
     pp = { ...pp, np: whichDemonstrative(pp.np, ctx) };
     const heads = ctx.alternatives(pp.np.head);
     const objectPronoun = heads.some(h => h.pos === 'pronoun' && h.features.role === 'object');
     const caseMarked = ['cases', 'ergative'].includes(spec.relations) || (spec.relations === 'mixed' && CORE_ADPOSITION_CASES.has(pp.case));
-    if (caseMarked && model.cases.includes(pp.case) && !objectPronoun) return nounPhrase(pp.np, { case: pp.case }, ctx);
-    const inner = nounPhrase(pp.np, { case: model.baseCase }, ctx);
+    const marked = caseMarked && model.cases.includes(pp.case) && !objectPronoun;
+    if (marked && saidByCase(pp, ctx)) return nounPhrase(pp.np, { case: pp.case }, ctx);
+    const inner = nounPhrase(pp.np, { case: marked ? pp.case : model.baseCase }, ctx);
     const adp = word(need(pp.adp));
     return { tokens: adpPos === 'before' ? [adp, ...inner.tokens] : [...inner.tokens, adp], head: inner.head };
 }
@@ -407,6 +413,13 @@ function directObject(np, ctx) {
     return !!np.refl || (heads.length > 0 && heads.every(h => REFERS.has(h.pos)));
 }
 
+// The argument a question asks for, S or O, or null: "who sees you?", "what do you see?". Not with "be" and "exist", nor for places, times, reasons.
+const ARGUMENT_WORDS = new Set(['interrogative.who', 'interrogative.what']);
+function askedFor(t, verb, opts, ctx) {
+    if (!isWh(t) || !takesObject(verb, ctx) || !t.initial.every(np => asList(np.head).every(h => ARGUMENT_WORDS.has(h)))) return null;
+    return !t.S ? 'S' : !t.O && !opts.gap ? 'O' : null;
+}
+
 // The person of the object on the verb (verb-person.js): { cell, dropped }, or null. An object pronoun is dropped, unless it is topic or focus.
 function objectPerson(np, r, c, ctx) {
     const system = ctx.morph.affixes.person?.object ?? 'none';
@@ -438,11 +451,12 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const reflexive = reflexiveSuffix(template, verbEntry, ctx);
     if (reflexive) template = { ...template, O: undefined };         // the verb is then intransitive
     const copula = missing || verbEntry?.features.transitivity === 'copula';
-    const hasObject = (template.O && !template.O.adp) || opts.gap === 'O';
+    const asked = askedFor(template, verbEntry, opts, ctx);
+    const hasObject = (template.O && !template.O.adp) || opts.gap === 'O' || asked === 'O';
     const voice = template.V?.voice ?? null, voiceHow = voice ? ctx.valency[voice] : null;
     if (voice && !voiceHow) throw new Unavailable(`voice:${voice}`);
     // causative and applicative add an argument: an object is then a core argument whatever the verb says
-    const transitive = !!verbEntry && hasObject && (['transitive', 'ditransitive'].includes(verbEntry.features.transitivity) || (takesObject(verbEntry, ctx) && (opts.gap === 'O' || directObject(template.O, ctx))) || voice === 'causative' || voice === 'applicative');
+    const transitive = !!verbEntry && hasObject && (['transitive', 'ditransitive'].includes(verbEntry.features.transitivity) || (takesObject(verbEntry, ctx) && (opts.gap === 'O' || asked === 'O' || directObject(template.O, ctx))) || voice === 'causative' || voice === 'applicative');
     const ergative = model.alignment === 'ergative-absolutive';
     const caseS = ergative ? (transitive ? 'ergative' : 'absolutive') : 'nominative';
     const caseO = copula ? caseS : ergative ? 'absolutive' : (transitive ? 'accusative' : 'nominative');
@@ -455,7 +469,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     // with the verb in front, "understand-2SG?" would be the statement: the pronoun stays
     const inverted = asks(template) && ctx.questions.system === 'inversion';
     const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun && !inverted && sPronoun.id !== LOGOPHOR);
-    return { template, opts, owning, missing, copula, tense, verbEntry, reflexive, object: null, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
+    return { template, opts, owning, missing, copula, tense, verbEntry, reflexive, object: null, voice, voiceHow, asked, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
 }
 
 function addSubject(c, ctx) {
@@ -472,8 +486,8 @@ function addSubject(c, ctx) {
 
 function addObject(c, ctx) {
     let np = c.template.O;
-    // "the dog that the man sees": the object is the head of the relative clause
-    if (c.opts.gap === 'O' && ctx.morph.affixes.person?.object === 'always') c.object = cellOf(3, c.opts.headNumber);
+    // "the dog that the man sees": the object is the head of the relative clause; "what do you see?": it is the question word
+    if ((c.opts.gap === 'O' || c.asked === 'O') && ctx.morph.affixes.person?.object === 'always') c.object = cellOf(3, c.opts.headNumber);
     if (!np) return;
     if (np.refl) {
         const { sPronoun, person, personNumber } = c;
@@ -578,12 +592,12 @@ function addVerb(c, ctx) {
 // The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B): a prepositional phrase (adp + np) or a
 // bare noun phrase, e.g. "to me", "now".
 function addAdjuncts(c, ctx) {
-    const { template, parts } = c, bare = np => nounPhrase(np, { case: ctx.model.baseCase }, ctx).tokens;
+    const { template, parts } = c, inCase = name => np => nounPhrase(np, { case: name }, ctx).tokens, bare = inCase(ctx.model.baseCase);
     const phrase = np => np.adp ? prepositionalPhrase(np, ctx, c.adpPos).tokens : bare(np);
     if (template.P) parts.P = phrase(template.P);
-    if (template.initial) parts.initial = template.initial.flatMap(bare);
+    if (template.initial) parts.initial = template.initial.flatMap(c.asked ? inCase(c.asked === 'S' ? c.caseS : c.caseO) : bare);
     for (const key of ['A', 'B']) if (template[key]) parts[key] = phrase(template[key]);
-    if (template.V?.iterative && !ctx.reduplication.verb) parts.B = [...(parts.B ?? []), ctx.word(ctx.need(AGAIN))];
+    if (template.V?.iterative && !ctx.reduplication.verb) parts.AGAIN = [ctx.word(ctx.need(AGAIN))];
 }
 
 // Subordinate clauses. The subordinator follows its clause in head-final languages and precedes it otherwise.
@@ -662,7 +676,9 @@ function slotOrder({ template, parts, owning, inverted, adpPos, serial }, ctx) {
     // the auxiliary alone comes before the subject: "can you help me?"
     const finite = serial?.first ? 'V+' : 'V';
     if (inverted) places = parts.AUX ? ['AUX', ...places] : [finite, ...places.filter(k => k !== finite)];
-    const base = [...(parts.initial ? ['initial'] : []), ...places, 'A', 'B'];
+    // "exceed the river" is a verb with its object, not an adjunct: it closes the clause
+    const exceeds = template.A?.adp === EXCEED, phrases = placeAdjuncts(places, exceeds ? ['B'] : ['A', 'B'], ctx.adjuncts);
+    const base = [...(parts.initial ? ['initial'] : []), ...phrases, ...(exceeds ? ['A'] : []), 'AGAIN'];
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     const order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
     // information structure: the topic is fronted (and marked, if the language has a topic marker); focus is marked or fronted
@@ -763,7 +779,7 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries, serial: s.serial, relative: s.relative, logophor: s.logophor };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries, serial: s.serial, relative: s.relative, logophor: s.logophor, adjuncts: s.adjuncts };
 }
 
 // The examples of the guide and the tables for what is new in complex sentences: serial verbs, relative clauses, chains, the logophoric pronoun.
@@ -807,6 +823,13 @@ export function pluralExamples(lang) {
     const own = parts(lang), the = (head, more = {}) => ({ head: `${head}:noun`, det: 'definite', ...more }), many = { number: 'plural' };
     return [['the dog', the('dog')], ['the dogs', the('dog', many)], ['the men', the('man', many)], ['the good men', the('man', { ...many, adj: 'good:adjective' })], ['two dogs', { head: 'dog:noun', num: 2 }]]
         .map(([en, np], i) => realize({ id: `plural${i + 1}`, en, initial: [np] }, own)).filter(r => !r.skipped);
+}
+
+// "In the house", "under the tree", "from the river", for the guide and the tables.
+export function adjunctExamples(lang) {
+    const at = (adp, kase, noun) => ({ adp: `${adp}:adposition`, case: kase, np: NP(noun) }), under = at('under', 'locative', 'tree');
+    return shown(lang, 'adjunct', [{ en: 'The man sleeps in the house.', S: NP('man'), V: VB('sleep'), A: at('in', 'locative', 'house') }, { en: 'The man eats the bread in the house.', S: NP('man'), V: VB('eat'), O: NP('bread'), A: at('in', 'locative', 'house') },
+        { en: 'The dog sleeps under the tree.', S: NP('dog'), V: VB('sleep'), A: under }, { en: 'The woman comes from the river.', S: NP('woman'), V: VB('come'), A: at('from', 'ablative', 'river') }]);
 }
 
 // "Very" and "again and again", for the guide and the tables; the past where the language marks it.

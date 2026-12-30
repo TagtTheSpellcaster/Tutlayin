@@ -22,7 +22,7 @@ import { verbSlots, verbSuffixes, written } from '../morphology/verb-person.js';
 import { tensesOf, tenseLabel } from '../morphology/pasts.js';
 import { describeFusionalVerb } from '../syntax/auxiliaries.js';
 import { inalienableNouns, suffixedNoun } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, serialExamples, relativeExamples, chainExamples, logophorExamples, tokenText } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, serialExamples, relativeExamples, chainExamples, logophorExamples, tokenText } from '../syntax/realize.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -273,7 +273,7 @@ export function samplesHtml(lang) {
     const it = s.informationText, noteInfo = it ? `<div class="morph-note">Demonstratives: ${esc(it.demonstratives)} · reflexive: ${esc(it.reflexive)} · topic: ${esc(it.topic)} · focus: ${esc(it.focus)}</div>` : '';
     const st = s.subordinationText, noteSub = st ? `<div class="morph-note">Complement: ${esc(st.complement)} · adverbial: ${esc(st.adverbial)} · converb: ${esc(st.converb)} · reported speech: ${esc(st.reported)} · quotative: ${esc(st.quotative)}</div>` : '';
     const lt = s.localText, noteLocal = lt ? `<div class="morph-note">Prohibitive: ${esc(lt.prohibitive)} · question words: ${esc(lt.wh)} · evidentiality: ${esc(lt.evidentiality)} · tense sequence: ${esc(lt.tenseSequence)} · politeness: ${esc(lt.register)}</div>` : '';
-    return `<div class="sample-frame"><div class="morph-note">${note}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
+    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.adjunctsText)}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
 }
 
 import { historyStory } from '../history/story.js';
@@ -391,6 +391,7 @@ const pluralHtml = lang => clauseCard('plural', 'Plural', lang.syntax.pluralText
 const reduplicationHtml = lang => clauseCard('reduplication', 'Reduplication', lang.syntax.reduplicationText, reduplicationExamples(lang), 'Phrase');
 const questionHtml = lang => clauseCard('questions', 'Yes/no questions', lang.syntax.questionsText, questionExamples(lang));
 const comparisonHtml = lang => clauseCard('comparison', 'Comparison', lang.syntax.comparisonText, comparisonExamples(lang));
+const adjunctHtml = lang => clauseCard('adjuncts', 'Phrases of place and means', lang.syntax.adjunctsText, adjunctExamples(lang));
 const serialHtml = lang => clauseCard('serial', 'Serial verbs', lang.syntax.serialText, serialExamples(lang));
 const relativeHtml = lang => clauseCard('relative', 'Relative clauses', lang.syntax.relativeText, relativeExamples(lang));
 const chainHtml = lang => clauseCard('chains', 'Chains of clauses', lang.syntax.chainingText, chainExamples(lang));
@@ -401,7 +402,7 @@ const possessionHtml = lang => clauseCard('having', 'Saying “I have”', lang.
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${auxiliaryHtml(lang)}${verbPersonHtml(lang)}${reflexiveHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${pluralHtml(lang)}${reduplicationHtml(lang)}${copulaHtml(lang)}${possessorHtml(lang)}${possessionHtml(lang)}${questionHtml(lang)}${comparisonHtml(lang)}${relativeHtml(lang)}${serialHtml(lang)}${chainHtml(lang)}${logophorHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${auxiliaryHtml(lang)}${verbPersonHtml(lang)}${reflexiveHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${pluralHtml(lang)}${reduplicationHtml(lang)}${copulaHtml(lang)}${possessorHtml(lang)}${possessionHtml(lang)}${questionHtml(lang)}${comparisonHtml(lang)}${adjunctHtml(lang)}${relativeHtml(lang)}${serialHtml(lang)}${chainHtml(lang)}${logophorHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

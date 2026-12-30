@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { validateVocabulary, validateEntry, assertVocabulary, closeRelations, cloneEntry, label } from '../src/lexicon/schema.js';
 import { vocabularyFile, vocabulary } from './helpers.mjs';
 
@@ -14,12 +15,12 @@ test('shipped vocabulary is valid', () => {
 
 test('generated JSON Schema is in sync with schema.js', () => {
     const before = readFileSync(new URL('../schema/vocabulary.schema.json', import.meta.url), 'utf8');
-    execFileSync(process.execPath, [new URL('../tools/build-schema.mjs', import.meta.url).pathname]);
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/build-schema.mjs', import.meta.url))]);
     assert.equal(readFileSync(new URL('../schema/vocabulary.schema.json', import.meta.url), 'utf8'), before);
 });
 
 test('CLI validator exits 0 on the shipped file', () => {
-    execFileSync(process.execPath, [new URL('../tools/validate.mjs', import.meta.url).pathname]);
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/validate.mjs', import.meta.url))]);
 });
 
 test('validator rejects malformed entries', () => {

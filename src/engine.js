@@ -36,6 +36,10 @@ import { deriveAffixes, applyDerivation, derivationPhonology } from './derivatio
 import { chooseInformation, describeInformation } from './discourse/info.js';
 import { chooseValency, describeValency } from './syntax/valency.js';
 import { chooseSubordination, describeSubordination } from './syntax/subordination.js';
+import { chooseSerial, availableSerial, describeSerial } from './syntax/serial.js';
+import { chooseChaining, chainEnding, withChainEnding, describeChaining } from './syntax/chaining.js';
+import { chooseRelative, availableRelative, describeRelative, RELATIVISER } from './syntax/relative.js';
+import { chooseLogophor, addLogophor, describeLogophor } from './syntax/logophor.js';
 import { chooseLocal, describeLocal } from './syntax/local.js';
 import { choosePossession, availablePossession, describePossession, HAVE } from './syntax/possession.js';
 import { chooseAlienability, describeAlienability } from './syntax/alienability.js';
@@ -150,12 +154,13 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         choice: infoDraw.demonstrative, spec, motherForms: [...motherLexicon.map(e => e.form), ...pronouns.lexicon.map(e => e.protoForm)], convert: daughter.convertWord,
         taken: [...inUse, ...forms, ...texts(clusive)]
     });
-    // A language without the verb "have" or "be", the question particle or "than" loses it at the very end: harmony, endings and the other words are
+    // A language without the verb "have" or "be", the question particle, "than" or the relative "that" loses it at the very end: harmony, endings and the other words are
     // made as if it were there.
     const complete = demonstratives.lexicon, index = buildIndex(complete), possession = availablePossession(choosePossession(spec), index), copula = availableCopula(chooseCopula(spec), index);
     const questions = availableQuestions(chooseQuestions(spec, copula), index), comparison = availableComparison(chooseComparison(spec), index);
+    const relative = availableRelative(chooseRelative(spec), index), serial = availableSerial(chooseSerial(spec), index);
     const local = Object.freeze({ ...localDraw, wh: { ...localDraw.wh, particle: localDraw.wh.particle && usesParticle(questions) } });
-    const unused = id => (id === HAVE && possession !== 'have') || (id === BE && copula.system === 'never') || (id === QUESTION_PARTICLE && !usesParticle(questions)) || (id === THAN && comparison !== 'than');
+    const unused = id => (id === HAVE && possession !== 'have') || (id === BE && copula.system === 'never') || (id === QUESTION_PARTICLE && !usesParticle(questions)) || (id === THAN && comparison !== 'than') || (id === RELATIVISER && relative === 'correlative');
     const kept = complete.some(e => unused(e.id)) ? complete.filter(e => !unused(e.id)) : complete;
     // The plural word of an isolating language is made after them, "very" and "again" after it, and "exceed" last.
     const plurality = addPluralWord(kept, {
@@ -175,8 +180,13 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         choice: auxiliaries, spec, motherForms: [...motherLexicon, ...exceeding.lexicon].map(e => e.protoForm ?? e.form), convert: daughter.convertWord,
         taken: [...inUse, ...[...complete, ...exceeding.lexicon].map(e => e.form)]
     });
-    const lexicon = helping.lexicon, plural = plurality.choice, info = Object.freeze({ ...infoDraw, demonstrative: demonstratives.choice });
-    const newRoots = [...pronouns.roots, ...demonstratives.roots, ...plurality.roots, ...degrees.roots, ...exceeding.roots, ...helping.roots], gone = id => pronouns.shared.has(id) || demonstratives.dropped.has(id) || unused(id) || replacedByAuxiliary(id, auxiliaries);
+    // The logophoric pronoun is the last word of all.
+    const logophor = chooseLogophor(spec, subordination), reporting = addLogophor(helping.lexicon, {
+        choice: logophor, spec, motherForms: [...motherLexicon, ...helping.lexicon].map(e => e.protoForm ?? e.form), convert: daughter.convertWord,
+        taken: [...inUse, ...[...complete, ...helping.lexicon].map(e => e.form)]
+    });
+    const lexicon = reporting.lexicon, plural = plurality.choice, info = Object.freeze({ ...infoDraw, demonstrative: demonstratives.choice });
+    const newRoots = [...pronouns.roots, ...demonstratives.roots, ...plurality.roots, ...degrees.roots, ...exceeding.roots, ...helping.roots, ...reporting.roots], gone = id => pronouns.shared.has(id) || demonstratives.dropped.has(id) || unused(id) || replacedByAuxiliary(id, auxiliaries);
     // the words that share one form are one word in the history too
     const history = { ...baseHistory,
         sister: { ...baseHistory.sister, examples: baseHistory.sister.examples.filter(x => !gone(x.id)) },
@@ -185,30 +195,33 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const allForms = [...inUse, ...[...complete, ...lexicon].map(e => e.form), ...texts(clusive)];
     const protoQuestion = questionEnding(spec, questions, new Set([...allForms, ...texts(protoAffixes), ...texts(protoClusive)]));
     const question = protoQuestion && daughter.convertAffixes({ question: protoQuestion }, allForms).question;
-    // Objects, reflexive and reciprocal on the verb are made after them, and the endings of further past tenses last of all.
+    // Objects, reflexive and reciprocal on the verb are made after them, then the endings of further past tenses, and the suffix of a chain whose subject changes last of all.
     const verbPerson = chooseVerbPerson(spec), withQuestion = [...allForms, ...texts(question)];
     const protoPersons = personEndings(spec, verbPerson, pronouns.choice, new Set([...withQuestion, ...texts(protoAffixes), ...texts(protoClusive), ...texts(protoQuestion)]));
     const persons = protoPersons && daughter.convertAffixes(protoPersons, withQuestion);
     const pasts = choosePasts(spec), withPersons = [...withQuestion, ...texts(persons)];
     const protoPasts = pastEndings(spec, pasts, pronouns.choice, new Set([...withPersons, ...texts(protoAffixes), ...texts(protoClusive), ...texts(protoQuestion), ...texts(protoPersons)]));
     const pastForms = protoPasts && daughter.convertAffixes(protoPasts, withPersons);
-    const finished = (table, clusives, ending, own, past) => { const { comparative, ...rest } = withoutReplaced(withPasts(withClusivity(table, clusives), past), auxiliaries); return { ...rest, ...(comparative && hasDegree(comparison) ? { comparative } : {}), ...(ending ? { question: ending } : {}), ...own, person: verbPerson }; };
+    const chaining = chooseChaining(spec, subordination), withPastForms = [...withPersons, ...texts(pastForms)];
+    const protoChain = chainEnding(spec, chaining, new Set([...withPastForms, ...[protoAffixes, protoClusive, protoQuestion, protoPersons, protoPasts].flatMap(texts)]));
+    const chainForms = protoChain && daughter.convertAffixes(protoChain, withPastForms);
+    const finished = (table, clusives, ending, own, past, chain) => { const { comparative, ...rest } = withoutReplaced(withChainEnding(withPasts(withClusivity(table, clusives), past), chain), auxiliaries); return { ...rest, ...(comparative && hasDegree(comparison) ? { comparative } : {}), ...(ending ? { question: ending } : {}), ...own, person: verbPerson }; };
     // Inflection classes follow the mother's stems; irregular forms come from running the sound changes over whole words (inflect.js).
-    const affixes = { ...finished(converted, clusive, question, persons, pastForms), classMap: assignClasses(base, converted.classOverlays, spec), suppletion: Object.fromEntries(Object.entries((auxiliaries.future ? withoutFutureStems : x => x)(hasDegree(comparison) ? suppletion : withoutComparatives(suppletion))).filter(([id]) => !gone(id))), determiners, pronouns: pronouns.choice };
+    const affixes = { ...finished(converted, clusive, question, persons, pastForms, chainForms), classMap: assignClasses(base, converted.classOverlays, spec), suppletion: Object.fromEntries(Object.entries((auxiliaries.future ? withoutFutureStems : x => x)(hasDegree(comparison) ? suppletion : withoutComparatives(suppletion))).filter(([id]) => !gone(id))), determiners, pronouns: pronouns.choice };
     Object.defineProperty(determiners, 'entry', { value: the ?? null, enumerable: false });
     Object.freeze(determiners);
-    Object.defineProperty(affixes, 'history', { value: { proto: { ...finished(protoAffixes, protoClusive, protoQuestion, protoPersons, protoPasts), determiners: { ...determinerChoice, endings: protoEndings } }, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
+    Object.defineProperty(affixes, 'history', { value: { proto: { ...finished(protoAffixes, protoClusive, protoQuestion, protoPersons, protoPasts, protoChain), determiners: { ...determinerChoice, endings: protoEndings } }, spec, convert: daughter.convertWord, trace: daughter.traceWord, survive: 45 }, enumerable: false });
     // vowel harmony of the suffixes, a trait of the language of today
     // (a prefix does not alternate: it is no suffix of the language)
     const subjects = verbPerson.subject === 'prefix' ? [converted.verb.agreement, ...(converted.classOverlays?.verb ?? []).map(o => o?.agreement), clusive?.agreement].flatMap(texts) : [];
     const { object: objectForms, ...reflexives } = persons ?? {};
     const verbs = converted.verb ?? {}, replaced = [auxiliaries.ability && verbs.potential, auxiliaries.negation && verbs.negation, auxiliaries.perfect && verbs.aspect?.perfect, auxiliaries.progressive && verbs.aspect?.progressive,
         ...(auxiliaries.future ? [verbs.tense?.future, ...(converted.classOverlays?.verb ?? []).map(o => o?.tense?.future)] : [])].filter(Boolean);
-    const harmony = chooseHarmony(spec, converted, complete.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form), [...texts(clusive), ...texts(question), ...(verbPerson.place === 'suffix' ? texts(objectForms) : []), ...texts(reflexives), ...texts(pastForms)], [...new Set([...(hasDegree(comparison) ? [] : texts(converted.comparative)), ...subjects, ...replaced])]);
+    const harmony = chooseHarmony(spec, converted, complete.filter(e => !e.loan && ['noun', 'verb', 'adjective'].includes(e.pos)).map(e => e.form), [...texts(clusive), ...texts(question), ...(verbPerson.place === 'suffix' ? texts(objectForms) : []), ...texts(reflexives), ...texts(pastForms), ...texts(chainForms)], [...new Set([...(hasDegree(comparison) ? [] : texts(converted.comparative)), ...subjects, ...replaced])]);
     Object.defineProperty(affixes, 'harmony', { value: harmony, enumerable: false });
     Object.freeze(affixes);
     const alienability = chooseAlienability(spec);
-    const lang = { spec: daughter.spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local, possession, copula, alienability, plural, reduplication, questions, comparison, auxiliaries };
+    const lang = { spec: daughter.spec, model, affixes, lexicon, numerals: daughter.numerals, info, valency, subordination, local, possession, copula, alienability, plural, reduplication, questions, comparison, auxiliaries, serial, relative, chaining, logophor };
     const calendar = buildCalendar(calendarPlan, lang);
     const generated = generateSamples(templates, lang);
     const { samples } = generated;
@@ -225,7 +238,7 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         genre: spec.genre ? { id: spec.genre, label: GENRES[spec.genre].label, summary: GENRES[spec.genre].summary } : null,
         spec: daughter.spec, notes, phonology: Object.freeze({ ...phonology, today: daughter.phonotactics.today, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
         morphology: { model, affixes, gender: gendered.info, harmony, harmonyText: describeHarmony(harmony), roots: plurals.info, rootsText: describeRoots(plurals.info) },
-        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: { ...describeInformation(info), ...(verbPerson.reflexive === 'none' ? {} : { reflexive: describeReflexive(verbPerson, { ...persons, harmony }) }) }, verbPerson, verbPersonText: describeVerbPerson(verbPerson, spec), demonstrativesText: describeDemonstratives(info.demonstrative, spec, model, determiners), possession, possessionText: describePossession(possession, spec, model, info.topic === 'particle'), copula, copulaText: describeCopula(copula, spec), alienability, alienabilityText: describeAlienability(alienability, spec, model), plural, pluralText: describePlural(plural), reduplication, reduplicationText: describeReduplication(reduplication, spec), questions, questionsText: describeQuestions(questions, affixes.question), auxiliaries, auxiliariesText: describeAuxiliaries(auxiliaries, spec, questions), pasts, pastsText: describePasts(pasts), comparison, comparisonText: describeComparison(comparison, spec, model, affixes), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
+        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: { ...describeInformation(info), ...(verbPerson.reflexive === 'none' ? {} : { reflexive: describeReflexive(verbPerson, { ...persons, harmony }) }) }, verbPerson, verbPersonText: describeVerbPerson(verbPerson, spec), demonstrativesText: describeDemonstratives(info.demonstrative, spec, model, determiners), possession, possessionText: describePossession(possession, spec, model, info.topic === 'particle'), copula, copulaText: describeCopula(copula, spec), alienability, alienabilityText: describeAlienability(alienability, spec, model), plural, pluralText: describePlural(plural), reduplication, reduplicationText: describeReduplication(reduplication, spec), questions, questionsText: describeQuestions(questions, affixes.question), auxiliaries, auxiliariesText: describeAuxiliaries(auxiliaries, spec, questions), pasts, pastsText: describePasts(pasts), comparison, comparisonText: describeComparison(comparison, spec, model, affixes), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), serial, serialText: describeSerial(serial, spec), relative, relativeText: describeRelative(relative, spec, info.demonstrative.terms === 'one'), chaining, chainingText: describeChaining(chaining, spec), logophor, logophorText: describeLogophor(logophor), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
         numerals: daughter.numerals, calendar, history, texts: realizeStories(lang, storyPick.ids, storyPick.planned, pronouns.choice.third), semantics: { ...sem.semantics, idioms: realizeIdioms(lang, idiomPick.ids) }, derivation: { affixes: daughter.derivationAffixes, stats: derivationStats, phonology: derivationPhon }, lexicon, samples, skippedSamples: skipped, notApplicableSamples: notApplicable
     });
 }

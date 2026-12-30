@@ -16,7 +16,9 @@ import { REMOTE, TODAY, tensesOf } from '../morphology/pasts.js';
 import { hasAuxiliaries } from '../syntax/auxiliaries.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
 import { hasDegree } from '../syntax/comparison.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples } from '../syntax/realize.js';
+import { hasSerial } from '../syntax/serial.js';
+import { DIFFERENT } from '../syntax/chaining.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -103,7 +105,7 @@ function calqueOf(parts, entry) {
             case 'voice': return CALQUE_VERB[m];
             case 'evidential': return CALQUE_VERB[m];
             case 'question': return '?';
-            case 'converb': case 'subordinator': return { reason: 'because', condition: 'if', time: 'when', concession: 'although', simultaneous: 'while', converb: 'and-then' }[m] ?? 'then';
+            case 'converb': case 'subordinator': return { reason: 'because', condition: 'if', time: 'when', concession: 'although', simultaneous: 'while', converb: 'and-then', [DIFFERENT]: 'and-then-another' }[m] ?? 'then';
             default: return '?';
         }
     }).filter(Boolean);
@@ -145,8 +147,8 @@ function pickAdjective(lang) {
     return e ?? null;
 }
 
-const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP', 'grammar.plural_marker': 'PL', 'grammar.negative_verb': 'NEG', 'grammar.future_auxiliary': 'FUT' };
-const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for', PL: 'many', NEG: 'not', FUT: 'will' };
+const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP', 'grammar.plural_marker': 'PL', 'grammar.negative_verb': 'NEG', 'grammar.future_auxiliary': 'FUT', 'grammar.logophor': 'LOG' };
+const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for', PL: 'many', NEG: 'not', FUT: 'will', LOG: 'he-himself' };
 // a realised universal sentence, first alternative of every group, glossed word by word
 function sentenceExample(lang, re) {
     const s = lang.samples?.find(x => re.test(x.english));
@@ -578,7 +580,16 @@ function syntaxTopics(lang) {
     const than = add('comparison', 'Comparison', `comparison.${L.comparison}`, [], [L.comparisonText]);
     than.examples.push(...comparisonExamples(lang).map(s => glossSentence(lang, s)));
     if (than.examples.length) than.box = { lines: ['Word for word, in the order the language puts them.'], calque: (than.examples[1] ?? than.examples[0]).calque, note: NOTE };
+    const built = (id, title, key, text, sentences) => {
+        const t = add(id, title, key, [], [text]);
+        t.examples.push(...sentences.map(s => glossSentence(lang, s)));
+        if (t.examples.length) t.box = { lines: ['Word for word, in the order the language puts them.'], calque: t.examples[0].calque, note: NOTE };
+    };
+    built('relative-clauses', 'Relative clauses', L.relative === 'correlative' ? 'relative.correlative' : `relative.${L.adpositionPosition}`, L.relativeText, relativeExamples(lang));
+    if (hasSerial(L.serial)) built('serial-verbs', 'Serial verbs', 'serial', L.serialText, serialExamples(lang));
+    if (L.chaining) built('clause-chains', 'Chains of clauses', `chaining.${L.chaining}`, L.chainingText, chainExamples(lang));
     add('reported-speech', 'Reported speech', 'reported-speech', [/^He said that/, /^She said:/], [`Reported speech: ${L.subordinationText.reported}; quotation marker: ${L.subordinationText.quotative}. ${cap(L.localText.tenseSequence)}.`]);
+    if (L.logophor) built('logophor', 'Logophoric pronoun', 'logophor', L.logophorText, logophorExamples(lang));
     add('information', 'Information structure', 'information', [], [`Topic: ${L.informationText.topic}. Focus: ${L.informationText.focus}.`]);
     const D = L.information.demonstrative;
     const t = add('demonstratives', 'Demonstratives and reflexives', `demonstratives.${D.third ?? D.terms}`, [/^This is \[?large|^Who is this|^What is this|^This is good/, /^This is .* than that/, ...(extraTerms(D).length ? [/^Do not \[touch/] : [])], [...L.demonstrativesText, `Position: ${D.position} the noun; a demonstrative replaces the article. Reflexives: ${L.informationText.reflexive}. Politeness: ${L.localText.register}.`]);

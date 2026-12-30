@@ -2,6 +2,7 @@
 // glossWord(entry, features, morph) inflects a word with the real engine (inflect.js) and glosses every part the engine reports,
 // so the guide can never show a form the language does not produce. The test fails if inflect() yields a part kind without a gloss.
 import { inflect } from '../morphology/inflect.js';
+import { DIFFERENT } from '../syntax/chaining.js';
 import { REMOTE, TODAY } from '../morphology/pasts.js';
 
 // code -> [label, in the Leipzig list?]. Codes outside the list are the usual extensions and are marked as such on the page.
@@ -18,6 +19,7 @@ export const ABBREVIATIONS = Object.freeze({
     RSN: ['reason clause marker', false], TEMP: ['temporal clause marker', false], CONC: ['concessive clause marker', false], SIM: ['simultaneous clause marker', false],
     OBJ: ['object: form of a pronoun or affix of the verb', false], ADD: ['additive (“also”)', false], DEF: ['definite', true], INDF: ['indefinite', true], REFL: ['reflexive', true], RECP: ['reciprocal', true],
     Q: ['question marker (particle or suffix)', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true],
+    DS: ['different subject (in the next clause)', false], LOG: ['logophoric pronoun (the person whose words or thoughts are reported)', false],
     INTS: ['intensive (“very”)', false], ITER: ['iterative (“again and again”)', false]
 });
 
@@ -63,7 +65,7 @@ export function glossOf(part, entry) {
         case 'prohibitive': return 'PROH';
         case 'mood': return need(MOOD, m, 'mood');
         case 'aspect': return need(ASPECT, m, 'aspect');
-        case 'converb': return 'CVB';
+        case 'converb': return m === DIFFERENT ? 'DS' : 'CVB';
         case 'tense': return need(TENSE, m, 'tense');
         case 'agreement': return cell(m);
         case 'object': return `${cell(m)}.OBJ`;

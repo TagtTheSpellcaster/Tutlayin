@@ -18,7 +18,7 @@ import { inalienableNouns } from './syntax/alienability.js';
 import { verbSlots, verbSuffixes, written } from './morphology/verb-person.js';
 import { tensesOf, tenseLabel } from './morphology/pasts.js';
 import { describeFusionalVerb } from './syntax/auxiliaries.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -85,6 +85,9 @@ function paradigmSections(lang) {
     if (asking.length) out.push({ title: 'Yes/no questions', blocks: [{ type: 'para', text: lang.syntax.questionsText }, { type: 'table', head: ['English', 'Sentence'], rows: asking.map(r => [r.english, tokenText(r.tokens)]) }] });
     const compared = comparisonExamples(lang);
     if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, tokenText(r.tokens)]) }] });
+    const S = lang.syntax;
+    for (const [title, text, list] of [['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
+        if (list.length) out.push({ title, blocks: [{ type: 'para', text }, { type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
@@ -153,6 +156,10 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Copula', lang.syntax.copulaText],
         ['Yes/no questions', lang.syntax.questionsText],
         ['Comparison', lang.syntax.comparisonText],
+        ['Relative clauses', lang.syntax.relativeText],
+        ['Serial verbs', lang.syntax.serialText],
+        ...(lang.syntax.chainingText ? [['Chains of clauses', lang.syntax.chainingText]] : []),
+        ['Logophoric pronoun', lang.syntax.logophorText],
         ['Possessors', lang.syntax.alienabilityText],
         ['Predicative possession', lang.syntax.possessionText],
         ...(lang.syntax.valencyText ? Object.entries(lang.syntax.valencyText).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]) : []),

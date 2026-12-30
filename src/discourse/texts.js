@@ -8,6 +8,7 @@ import { rng } from '../core/rng.js';
 import { toTemplate, SUBJECT_ROLES } from '../syntax/frame.js';
 import { DiscourseState } from './state.js';
 import { planStories } from './planner.js';
+import { LONGEST } from '../syntax/chaining.js';
 const SUBJECT = new Set(SUBJECT_ROLES);
 // which role is the subject of the clause, by voice (the pronoun takes the subject form)
 const SUBJECT_OF = { passive: new Set(['patient', 'theme']), causative: new Set(['causer']) };
@@ -148,11 +149,28 @@ const SAME = { one: { female: 'male', neutral: 'male' }, two: { female: 'male' }
 // A story happened long ago: every past in it is a remote one, for the languages that have it (../morphology/pasts.js).
 const longAgo = node => Array.isArray(node) ? node.map(longAgo) : node && typeof node === 'object' ? { ...Object.fromEntries(Object.entries(node).map(([k, v]) => [k, longAgo(v)])), ...(node.tense === 'past' ? { distance: 'remote' } : {}) } : node;
 
+// Lines that may be a clause of a chain (../syntax/chaining.js): an event in the past said by a plain verb with a character as subject. "Then" is
+// not needed there, and "once" opens the first one.
+const STATES = new Set(['be', 'have', 'live', 'want', 'think', 'love', 'know'].map(v => `${v}:verb`));
+const only = (o, keys) => Object.keys(o).every(k => keys.includes(k));
+function subjectOfEvent(ln) {
+    const { frame, slots } = ln, role = SUBJECT_ROLES.find(r => frame.roles?.[r]), n = /^\$(\d+)$/.exec(typeof frame.roles?.[role] === 'string' ? frame.roles[role] : '')?.[1];
+    if (!n || !slots || ln.alt || ln.dem || ![undefined, 'once:adverb', 'then:conjunction'].includes(ln.link)) return null;
+    if (!only(frame, ['pred', 'roles', 'tense']) || frame.tense !== 'past' || !only(frame.pred, ['head']) || STATES.has(frame.pred.head)) return null;
+    return ln.en.replace(/^(Once|Then) /, '').startsWith(`{${n}} `) ? n : null;
+}
+// "The fox said that it was happy": the subject of the reported clause is the one who speaks (../syntax/logophor.js).
+function markSpeaker(frame, slots) {
+    const subject = f => { const role = SUBJECT_ROLES.find(r => f?.roles?.[r]), x = f?.roles?.[role]; return typeof x === 'string' && x[0] === '$' ? slots[x.slice(1) - 1] : null; };
+    const reported = frame.quote?.indirect ?? (frame.comp?.conj === 'that:conjunction' ? frame.comp.frame : null), speaker = subject(frame);
+    return !!speaker && subject(reported) === speaker;
+}
+
 export function compileStory(story, actors = story.actors ?? ACTORS, third = 'three') {
     const state = new DiscourseState(actors, x => SAME[third]?.[x] ?? x);
     return story.lines.map((ln, i) => {
         const id = `${story.id}:${i + 1}`;
-        let frame = ln.frame, en = ln.en, enDirect = null, enNoShift = null, alt = null;
+        let frame = ln.frame, en = ln.en, enDirect = null, enNoShift = null, alt = null, event = null;
         if (ln.slots) {
             // marks which slots are subjects (they take the subject form of a pronoun); the subject role depends on the voice
             const markWith = (node, kinds) => {
@@ -189,6 +207,8 @@ export function compileStory(story, actors = story.actors ?? ACTORS, third = 'th
                 .replace(/\{r(\d+)\}/g, (_, n) => EN_REFL[actors[ln.slots[n - 1]].pron]);
             frame = fill(skeleton);
             en = say(ln.en, kinds);
+            const doer = subjectOfEvent(ln);
+            if (doer) { const said = say(ln.en.replace(/^(Once|Then) /, ''), kinds).replace(/\.$/, ''), who = say(`{${doer}} `, kinds); event = { subject: ln.slots[doer - 1], number: actors[ln.slots[doer - 1]].pron === 'plural' ? 'plural' : 'singular', said, bare: said.slice(who.length), template: toTemplate(frame) }; }
             if (ln.enDirect) enDirect = say(ln.enDirect, kinds);
             if (ln.enNoShift) { enNoShift = say(ln.enNoShift, kinds); enNoShift = enNoShift[0].toUpperCase() + enNoShift.slice(1); }
             en = en[0].toUpperCase() + en.slice(1);
@@ -199,9 +219,10 @@ export function compileStory(story, actors = story.actors ?? ACTORS, third = 'th
             }
         }
         const build = (fr, text) => { const t = toTemplate(fr); return { id, en: text, ...t, ...(ln.link ? { initial: [{ head: ln.link }, ...(t.initial ?? [])] } : {}) }; };
-        const template = build(frame, en);
+        const template = build(frame, en), inner = template.quote?.indirect ?? template.comp?.clause;
+        if (ln.slots && inner?.S && markSpeaker(ln.frame, ln.slots)) inner.S = { ...inner.S, coref: true };
         if (alt) { alt.en = alt.en[0].toUpperCase() + alt.en.slice(1); alt.template = build(alt.frame, alt.en); }
-        return { id, speaker: ln.speaker, en, enDirect, enNoShift, frame, template, alt };
+        return { id, speaker: ln.speaker, en, enDirect, enNoShift, frame, template, alt, ...(event ? { event, link: ln.link } : {}) };
     });
 }
 
@@ -231,19 +252,47 @@ export function chooseStories(spec, vocabulary, count = 4) {
     return { ids: picked.map(s => s.id), entries, planned: picked.filter(s => s.planned) };
 }
 
+// Neighbouring lines joined in a chain where the language has them: at most LONGEST, and with one subject unless the verb tells when it changes. The
+// first line keeps its link; the subject is said again only when it changes, in English too.
+export function chainLines(lines, chaining) {
+    const out = [];
+    for (let i = 0; i < lines.length;) {
+        const group = [lines[i]];
+        while (group.length < LONGEST && lines[i].event) {
+            const next = lines[i + group.length];
+            if (!next?.event || next.link === 'once:adverb' || (chaining !== 'switch' && next.event.subject !== lines[i].event.subject)) break;
+            group.push(next);
+        }
+        out.push(group.length > 1 ? { ...group[0], alt: null, single: group, ...joined(group) } : lines[i]);
+        i += group.length;
+    }
+    return out;
+}
+function joined(group) {
+    const same = i => i > 0 && group[i].event.subject === group[i - 1].event.subject, last = group.length - 1;
+    const clauses = group.map(({ event, template }, i) => {
+        const { S, ...rest } = i ? event.template : template;
+        return same(i) ? { ...rest, omit: event.number } : { ...rest, S };
+    });
+    const chain = clauses.slice(0, last).map(({ tense, id, en, ...clause }, i) => ({ same: same(i + 1), clause }));
+    const text = group.map(({ event, en }, i) => i === 0 ? en.replace(/\.$/, '') : `${i < last ? ', ' : same(i) ? ' and ' : ', and '}${same(i) ? event.bare : event.said}`).join('');
+    return { en: `${text}.`, template: { ...clauses[last], id: group[0].id, en: `${text}.`, chain } };
+}
+
 export function realizeStories(lang, ids, planned = [], third = 'three') {
     const out = [];
     for (const id of ids) {
         const story = STORIES.find(s => s.id === id) ?? planned.find(s => s.id === id);
         if (!story) continue;
         const told = story.kind === 'narrative' ? longAgo : t => t;
-        const lines = compiledFor(story, third).map(l => {
+        const compiled = compiledFor(story, third), line = l => {
             let res = realize(told(l.template), lang), en = l.en;
             if (res.skipped === 'unavailable' && l.alt) { res = realize(told(l.alt.template), lang); en = l.alt.en; }
             if (res.quote === 'direct' && l.enDirect) en = l.enDirect;
             else if (res.noShift && l.enNoShift) en = l.enNoShift;
             return res.skipped ? null : { en, speaker: l.speaker, tokens: res.tokens };
-        });
+        };
+        const lines = lang.chaining && story.kind === 'narrative' ? chainLines(compiled, lang.chaining).flatMap(l => line(l) ?? (l.single ?? []).map(line)) : compiled.map(line);
         if (lines.some(l => !l)) continue;
         out.push({ id, title: story.title, kind: story.kind, lines });
     }

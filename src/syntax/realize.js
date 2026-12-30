@@ -15,6 +15,10 @@ import { chooseQuestions, availableQuestions, usesParticle, QUESTION_PARTICLE } 
 import { chooseAuxiliaries, availableAuxiliaries } from './auxiliaries.js';
 import { tenseIn } from '../morphology/pasts.js';
 import { chooseComparison, availableComparison, comparisonClause } from './comparison.js';
+import { NO_SERIAL, serialClause } from './serial.js';
+import { correlate, WHICH } from './relative.js';
+import { DIFFERENT } from './chaining.js';
+import { LOGOPHOR } from './logophor.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
 import { EACH_OTHER } from '../morphology/verb-person.js';
@@ -80,7 +84,7 @@ function makeContext(lang) {
         return found;
     };
     const copula = lang.copula ?? availableCopula(chooseCopula(spec), index);
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {}, auxiliaries: lang.auxiliaries ?? availableAuxiliaries(chooseAuxiliaries(spec, index, index.byId.has(HAVE) ? 'have' : null), index) };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula, alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, reduplication: lang.reduplication ?? NO_REDUPLICATION, questions: lang.questions ?? availableQuestions(chooseQuestions(spec, copula), index), comparison: lang.comparison ?? availableComparison(chooseComparison(spec), index), used: {}, auxiliaries: lang.auxiliaries ?? availableAuxiliaries(chooseAuxiliaries(spec, index, index.byId.has(HAVE) ? 'have' : null), index), serial: lang.serial ?? NO_SERIAL, relative: lang.relative ?? 'adnominal', logophor: lang.logophor ?? false };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -236,6 +240,17 @@ function withPluralWord(phrases, p, ctx) {
     return phrases.map((x, i) => marked[i] ? join(x) : x);
 }
 
+// What a demonstrative that stands for a noun agrees with (`like`: the "that" of a correlative, relative.js), or the reference of a pronoun without
+// gender (logophor.js): { gender }, or null.
+function likeness(np, ctx) {
+    const like = np?.like && ctx.index.resolve(asList(np.like)[0]);
+    return like ? { gender: genderOfHead(like, ctx.spec) } : null;
+}
+function standingAlone(np, role, ctx) {
+    const like = likeness(np, ctx), agreeing = like ? agreementOf('demonstrative', ctx.morph.affixes.determiners, { ...like, case: role.case }) : {};
+    return agreeing.agree ? agreeing : aloneFeatures(ctx.morph.affixes.determiners, ctx.spec, role.case);
+}
+
 // One of the alternatives of the head with its numeral and its adjective.
 function headPhrase(h, p, ctx) {
     const { np, role, determiner } = p, { number, tokens: counted } = countHead(h, p, ctx);
@@ -245,7 +260,7 @@ function headPhrase(h, p, ctx) {
     if (determiner && !suffixed) p.determiners.push(ctx.word(determiner.entry, agreementWith(h, determiner.kind, number, p, ctx)));
     const features = { case: role.case, number, possessor: p.possessor.cell ?? null, ...(suffixed ? { definite: true } : {}) };
     if (h.pos === 'adjective') return adjectiveHead(h, features, p, ctx);
-    const headToken = ctx.word(h, isDemonstrative(h) ? aloneFeatures(ctx.morph.affixes.determiners, ctx.spec, role.case) : features);
+    const headToken = ctx.word(h, isDemonstrative(h) ? standingAlone(np, role, ctx) : features);
     if (np.there) return [headToken, ctx.word(ctx.need(THERE))];
     const phrase = withAdjective(h, headToken, number, p, ctx);
     if (isPlural(h, p, ctx) && ctx.plural.system === 'repeat') phrase.splice(phrase.indexOf(headToken) + 1, 0, repeated(headToken));
@@ -270,6 +285,9 @@ function withGenitive(tokens, gen, owner, ctx, adpPos) {
     const g = owner ?? prepositionalPhrase({ adp: 'of:adposition', case: 'genitive', np: gen }, ctx, adpPos).tokens;
     return adpPos === 'after' ? [...g, ...tokens] : [...tokens, ...g];
 }
+
+// The word "which" of a correlative does not inflect, like the possessives.
+const whichWord = ctx => ctx.word({ ...ctx.need(WHICH), pos: 'determiner' });
 
 // relative clause: before the noun in head-final languages (closed by the relativiser), after it otherwise (opened by it)
 function withRelative(tokens, rel, number, ctx, adpPos) {
@@ -297,7 +315,7 @@ function nounPhrase(np, role, ctx) {
     let tokens = core;
     if (np.gen) tokens = withGenitive(tokens, np.gen, p.possessor.owner, ctx, adpPos);
     if (np.rel) tokens = withRelative(tokens, np.rel, p.number, ctx, adpPos);
-    tokens = [...before, ...(p.possessor.word ? [p.possessor.word] : []), ...tokens, ...after];
+    tokens = [...(np.which ? [whichWord(ctx)] : []), ...before, ...(p.possessor.word ? [p.possessor.word] : []), ...tokens, ...after];
     // coordination: "A and B"
     if (np.and) {
         const second = nounPhrase(np.and, role, ctx);
@@ -436,7 +454,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const personNumber = opts.gap === 'S' ? (opts.headNumber ?? 'singular') : template.S?.and ? 'plural' : (sPronoun?.features.number ?? template.S?.number ?? 'singular');
     // with the verb in front, "understand-2SG?" would be the statement: the pronoun stays
     const inverted = asks(template) && ctx.questions.system === 'inversion';
-    const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun && !inverted);
+    const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun && !inverted && sPronoun.id !== LOGOPHOR);
     return { template, opts, owning, missing, copula, tense, verbEntry, reflexive, object: null, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
 }
 
@@ -448,7 +466,7 @@ function addSubject(c, ctx) {
     if (S.num && !S.and) c.personNumber = r.number;
     // gender of the subject: the noun's own; for he, she and it the natural one; for a demonstrative that agrees neuter; null (I, you, they, A and B) = the first gender
     const subjectGender = h => !spec.genders.length ? null : isDemonstrative(h) ? aloneGender(ctx.morph.affixes.determiners, spec) : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
-    const genders = r.heads.map(subjectGender), mixed = new Set(genders).size > 1;
+    const like = likeness(S, ctx), genders = like ? [like.gender] : r.heads.map(subjectGender), mixed = new Set(genders).size > 1;
     if (r.heads.length || S.and) c.agree = { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: S.and ? 'plural' : S.num ? c.personNumber : (S.number ?? 'singular') };
 }
 
@@ -468,6 +486,21 @@ function addObject(c, ctx) {
     c.object = marked?.cell ?? c.object;
     c.parts.O = marked?.dropped ? [] : r.tokens;
 }
+
+// The second verb of a series (serial.js) and its object: { entry, first, object } and the slot 'O+'. The goal of "go" keeps the case of a goal.
+function addSecondVerb(c, ctx) {
+    const { serial } = c.template;
+    if (!serial) return;
+    const { spec, model } = ctx, entry = ctx.need(serial.head), goal = serial.use === 'direction';
+    const given = ['cases', 'ergative'].includes(spec.relations) && model.cases.includes('dative') ? 'dative' : model.baseCase;
+    const r = nounPhrase(serial.np, { case: goal ? given : model.alignment === 'ergative-absolutive' ? 'absolutive' : 'accusative' }, ctx);
+    const marked = goal ? null : objectPerson(serial.np, r, { ...c, verbEntry: entry, template: {} }, ctx);
+    c.parts['O+'] = marked?.dropped ? [] : r.tokens;
+    c.serial = { entry, first: serial.first, object: marked?.cell ?? null };
+}
+// What only one verb of a series says.
+const SAID_ONCE = ['negative', 'prohibitive', 'potential', 'question', 'evidential', 'subordinator'];
+const withoutSaidOnce = features => Object.fromEntries(Object.entries(features).filter(([k]) => !SAID_ONCE.includes(k)));
 
 // The parts of the verb phrase from the outside in: negation, future, ability, aspect. Each is an auxiliary verb (auxiliaries.js), a suffix of the
 // next verb further in, or a word that does not inflect. Returns { words, verbs, main }: words and auxiliaries in that order, the auxiliaries
@@ -506,7 +539,7 @@ function addVerb(c, ctx) {
     // what the outermost verb carries: tense, person, mood and the endings that close the word
     const finite = {
         tense: c.tense === 'future' && auxiliaries.future ? 'present' : c.tense, person: c.person, number: c.personNumber, imperative, optative: optative && !!verbAffixes?.optative,
-        converb: !!opts.converb, nonfinite: !!opts.infinitive, subordinator: opts.subordinator ?? null, question: asks(template) && !!affixes.question,
+        converb: opts.converb ?? false, nonfinite: !!opts.infinitive, subordinator: opts.subordinator ?? null, question: asks(template) && !!affixes.question,
         ...(ownSuffix ? { negative: true, prohibitive: true } : {})
     };
     // evidentiality: a suffix on the verb or a particle after it
@@ -517,20 +550,29 @@ function addVerb(c, ctx) {
         else evidence = ctx.word(ctx.need(EVIDENTIAL_ENTRY[template.evid]));
     }
     const helpers = words.map(x => x.entry ? ctx.word(x.entry, { ...x.features, ...(x === verbs[0] ? finite : { nonfinite: true }) }) : x);
-    let said = [];
+    let said = [], second = [];
     if (!c.missing) {
         // "again and again": the verb repeated, or the word "again" at the end of the clause (addAdjuncts)
         const heads = ctx.alternatives(v.head), kind = v.iterative ? ctx.reduplication.verb : null;
         const vf = { ...main, voice: voiceHow === 'affix' ? voice : null, object: c.object, reflexive: c.reflexive, ...(verbs.length ? { nonfinite: true } : finite) };
-        said = oneOf((heads.length > 1 ? heads : [c.verbEntry]).map(e => repeatable(e, vf, kind, 'again', ctx)));
+        // in a series the first verb says what is said once where the verb precedes the object, the last one otherwise
+        const { serial } = c, hosts = !serial || serial.first === (c.adpPos === 'after');
+        said = oneOf((heads.length > 1 ? heads : [c.verbEntry]).map(e => repeatable(e, hosts ? vf : withoutSaidOnce(vf), kind, 'again', ctx)));
+        if (serial) { const other = { ...vf, voice: null, reflexive: null, object: serial.object }; second = [ctx.word(serial.entry, hosts ? withoutSaidOnce(other) : other)]; }
     }
     const closing = evidence ? [evidence] : [];
-    if (!verbs.length) { c.parts.V = [...voiceWord, ...lead, ...helpers, ...said, ...closing]; return; }
+    // what stands before the verb, or the first verb of a series, and what stands after it, or after the last one
+    const put = (before, after) => {
+        if (!c.serial) c.parts.V = [...before, ...said, ...after];
+        else if (c.serial.first) { c.parts['V+'] = [...before, ...second]; c.parts.V = [...said, ...after]; }
+        else { c.parts.V = [...before, ...said]; c.parts['V+'] = [...second, ...after]; }
+    };
+    if (!verbs.length) { put([...voiceWord, ...lead, ...helpers], closing); return; }
     // auxiliaries follow the main verb where the verb follows the object, the outermost last; words that do not inflect stay before it
-    if (c.adpPos === 'after') { c.parts.V = [...lead, ...helpers.filter((_, i) => !words[i].entry), ...voiceWord, ...said, ...helpers.filter((_, i) => words[i].entry).reverse(), ...closing]; return; }
+    if (c.adpPos === 'after') { put([...lead, ...helpers.filter((_, i) => !words[i].entry), ...voiceWord], [...helpers.filter((_, i) => words[i].entry).reverse(), ...closing]); return; }
     const cut = c.inverted ? words.indexOf(verbs[0]) + 1 : 0;
     if (cut) c.parts.AUX = [...lead, ...helpers.slice(0, cut)];
-    c.parts.V = [...(cut ? [] : lead), ...helpers.slice(cut), ...voiceWord, ...said, ...closing];
+    put([...(cut ? [] : lead), ...helpers.slice(cut), ...voiceWord], closing);
 }
 
 // The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B): a prepositional phrase (adp + np) or a
@@ -550,6 +592,8 @@ const sameSubject = c => ({ gap: 'S', headNumber: c.personNumber, person: c.pers
 
 function complementClause(comp, c, ctx) {
     const { complement } = ctx.sub;
+    // "he said that he came", of himself
+    if (ctx.logophor && comp.clause.S?.coref) comp = { ...comp, clause: { ...comp.clause, S: { head: LOGOPHOR, like: comp.clause.S.head } } };
     if (comp.control) return clauseTokens(comp.clause, ctx, false, { ...sameSubject(c), infinitive: true });   // "I want [to] eat": no subject, no complementizer
     const inner = clauseTokens(comp.clause, ctx, false, { underPast: c.template.tense === 'past' });
     if (comp.conj === 'that:conjunction') return complement.mode === 'none' ? inner : place(inner, ctx.word(ctx.need(comp.conj)), complement.position);
@@ -575,6 +619,7 @@ function reportedSpeech(quote, c, ctx) {
 // head-initial ones (clauseOrder). Returns the clause that is joined with "and" for want of a converb, or null.
 function addSubordinates(c, ctx) {
     const { template, parts } = c;
+    if (template.fronted) parts.REL = template.fronted.flatMap(clause => clauseTokens(clause, ctx, false));
     if (template.comp) parts.O = [...(parts.O ?? []), ...complementClause(template.comp, c, ctx)];
     if (template.adv) parts.SUB = adverbialClause(template.adv, ctx);
     if (template.quote) parts.O = [...(parts.O ?? []), ...reportedSpeech(template.quote, c, ctx)];
@@ -594,7 +639,16 @@ function placeQuestionWords({ template, parts }, ctx) {
 
 // The slots of the clause in the order of the language. Always that order: a template cannot impose one (until 1.45.0 commands, questions and
 // some statements had the English order). Moves the possessor to its slot and adds the markers of topic and focus.
-function clauseOrder({ template, parts, owning, inverted, adpPos }, ctx) {
+function clauseOrder(c, ctx) {
+    const order = slotOrder(c, ctx), at = order[0] === 'initial' ? 1 : 0;
+    return c.parts.REL ? [...order.slice(0, at), 'REL', ...order.slice(at)] : order;          // a correlative clause opens the sentence
+}
+// The verbs of a series, each with its object: "man knife take bread cut". The subject comes first or, where it closes the clause, last.
+function seriesOrder(places, { first }) {
+    const last = places.at(-1) === 'S', second = k => k === 'S' ? k : `${k}+`, main = k => k, [one, two] = first ? [second, main] : [main, second];
+    return [...places.filter(k => k !== 'S' || !last).map(one), ...places.filter(k => k !== 'S').map(two), ...(last ? ['S'] : [])];
+}
+function slotOrder({ template, parts, owning, inverted, adpPos, serial }, ctx) {
     const st = ctx.info, mark = (k, ref) => { parts[k] = [...parts[k], ctx.word(ctx.need(ref))]; };
     // possessor and thing possessed stand where "have" has its subject and its object; a possessor that is a topic comes first
     let places = ctx.spec.order.split('');
@@ -604,8 +658,10 @@ function clauseOrder({ template, parts, owning, inverted, adpPos }, ctx) {
         places = ['S', ...places.filter(k => k !== 'O').map(k => k === 'S' ? 'O' : k)];
         if (st.topic === 'particle' && ctx.index.resolve('topic marker:particle')) mark('S', 'topic marker:particle');
     }
+    if (serial) places = seriesOrder(places, serial);
     // the auxiliary alone comes before the subject: "can you help me?"
-    if (inverted) places = parts.AUX ? ['AUX', ...places] : ['V', ...places.filter(k => k !== 'V')];
+    const finite = serial?.first ? 'V+' : 'V';
+    if (inverted) places = parts.AUX ? ['AUX', ...places] : [finite, ...places.filter(k => k !== finite)];
     const base = [...(parts.initial ? ['initial'] : []), ...places, 'A', 'B'];
     const sequence = parts.SUB ? (adpPos === 'after' ? ['SUB', ...base] : [...base, 'SUB']) : base;
     const order = parts.CONV ? [...sequence.filter(k => k === 'initial'), 'CONV', ...sequence.filter(k => k !== 'initial')] : sequence;
@@ -641,17 +697,36 @@ function sentenceParticles(tokens, template, ctx, particle) {
     return tokens;
 }
 
+// The template with its relative clauses made correlative, or null without any. "The [man|woman] who loves me": where the nouns differ in gender the
+// demonstrative does too, and there is a template for each.
+function correlatives(template, ctx) {
+    const oneTerm = ctx.info.demonstrative?.terms === 'one', key = ['S', 'O'].find(k => template[k]?.rel && asList(template[k].head).length > 1);
+    const whole = correlate(template, oneTerm);
+    if (!whole || !key) return whole && [whole];
+    const heads = ctx.alternatives(template[key].head);
+    if (new Set(heads.map(h => genderOfHead(h, ctx.spec))).size < 2) return [whole];
+    return heads.map(h => correlate({ ...template, [key]: { ...template[key], head: h.id } }, oneTerm));
+}
+
 // Realises one clause (a main sentence, `top`, or a subordinate clause) and returns its token sequence.
 // The order of the steps matters: the first word that is missing is the one reported.
 function clauseTokens(template, ctx, top, opts = {}) {
     const compared = comparisonClause(template, ctx.comparison, ctx.alternatives, ctx.index);
     if (compared.pairs) return oneOf(compared.pairs.map(t => clauseTokens(t, ctx, top, opts)));
     template = compared.template;
+    if (ctx.relative === 'correlative') {
+        const variants = correlatives(template, ctx);
+        if (variants?.length > 1) return [{ kind: 'alts', options: variants.map(t => clauseTokens(t, ctx, top, opts)) }];
+        if (variants) template = variants[0];
+    }
+    if (opts.gap !== 'O') template = serialClause(template, ctx.serial, ctx.index, !!ctx.valency.applicative);
+    if (template.omit) opts = { ...opts, gap: 'S', person: 3, headNumber: template.omit };          // the subject of the clause before, in a chain
     const chosen = chooseConstruction(template, ctx, opts);
     if (chosen.alternatives) return [{ kind: 'alts', options: chosen.alternatives.map(t => clauseTokens(t, ctx, top, chosen.opts)) }];
     const c = analyseClause(chosen, ctx), { parts } = c, { coord, beside } = c.template;
     addSubject(c, ctx);
     addObject(c, ctx);
+    addSecondVerb(c, ctx);
     addVerb(c, ctx);
     addAdjuncts(c, ctx);
     const conjoined = addSubordinates(c, ctx);
@@ -660,6 +735,7 @@ function clauseTokens(template, ctx, top, opts = {}) {
     let phrases = order.map(k => parts[k]);
     if (particle && ctx.questions.position !== 'final') phrases = insertParticle(phrases, particle, ctx.questions.position, order[0] === 'initial' && !isWh(c.template));
     let tokens = phrases.flat();
+    if (c.template.chain) tokens = [...c.template.chain.flatMap(({ same, clause }) => clauseTokens(clause, ctx, false, { converb: same || DIFFERENT })), ...tokens];
     if (conjoined) tokens = [...conjoined, ctx.word(ctx.need('and:conjunction')), ...tokens];
     // coordinated clause: "A, and B" / "A, but B"
     if (coord) tokens = [...tokens, ctx.word(ctx.need(coord.conj)), ...clauseTokens(coord.clause, ctx, false)];
@@ -687,7 +763,33 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural, reduplication: s.reduplication, questions: s.questions, comparison: s.comparison, auxiliaries: s.auxiliaries, serial: s.serial, relative: s.relative, logophor: s.logophor };
+}
+
+// The examples of the guide and the tables for what is new in complex sentences: serial verbs, relative clauses, chains, the logophoric pronoun.
+const NP = (lemma, more = { det: 'definite' }) => ({ head: `${lemma}:noun`, ...more }), VB = lemma => ({ head: `${lemma}:verb` });
+const shown = (lang, name, list) => list.filter(Boolean).map((t, i) => realize({ id: `${name}${i + 1}`, ...t }, parts(lang))).filter(r => !r.skipped);
+export function serialExamples(lang) {
+    const { serial } = lang.syntax, to = np => ({ adp: 'to:adposition', case: 'dative', np }), walk = { S: NP('man'), V: VB('walk'), A: to(NP('river')) };
+    return shown(lang, 'serial', [serial.direction && { en: 'The man walks to the river.', ...walk }, serial.direction && { en: 'The man does not walk to the river.', ...walk, V: { ...VB('walk'), neg: true } },
+        serial.recipient && { en: 'The man brings the bread to the child.', S: NP('man'), V: VB('bring'), O: NP('bread'), A: to(NP('child')) },
+        serial.instrument && { en: 'The man cuts the bread with a knife.', S: NP('man'), V: VB('cut'), O: NP('bread'), A: { adp: 'with:adposition', case: 'instrumental', np: NP('knife', { det: 'indefinite' }) } }]);
+}
+export function relativeExamples(lang) {
+    const rel = (role, clause) => ({ det: 'definite', rel: { role, clause } }), here = { V: VB('be'), O: { head: 'here:adverb' } };
+    return shown(lang, 'relative', [{ en: 'The man who sees the dog is here.', S: NP('man', rel('S', { V: VB('see'), O: NP('dog') })), ...here },
+        { en: 'The dog that the man sees is here.', S: NP('dog', rel('O', { S: NP('man'), V: VB('see') })), ...here },
+        { en: 'I see the dog that eats.', S: { head: 'pronoun.first_person_singular' }, V: VB('see'), O: NP('dog', rel('S', { V: VB('eat') })) }]);
+}
+export function chainExamples(lang) {
+    const { chaining } = lang.syntax, see = { S: NP('man'), V: VB('see'), O: NP('dog') };
+    return shown(lang, 'chain', [chaining && { en: 'The man saw the dog and ate.', tense: 'past', chain: [{ same: true, clause: see }], omit: 'singular', V: VB('eat') },
+        chaining && { en: 'The man came, saw the dog and ate.', tense: 'past', chain: [{ same: true, clause: { S: NP('man'), V: VB('come') } }, { same: true, clause: { omit: 'singular', V: VB('see'), O: NP('dog') } }], omit: 'singular', V: VB('eat') },
+        chaining === 'switch' && { en: 'The man saw the dog, and the dog ate.', tense: 'past', chain: [{ same: false, clause: see }], S: NP('dog'), V: VB('eat') }]);
+}
+export function logophorExamples(lang) {
+    const he = { head: 'pronoun.third_person_singular_male' }, said = (en, S) => ({ en, tense: 'past', S: he, V: VB('say'), comp: { conj: 'that:conjunction', clause: { tense: 'past', S, V: VB('come') } } });
+    return lang.syntax.logophor ? shown(lang, 'logophor', [said('He said that he (himself) came.', { ...he, coref: true }), said('He said that he (somebody else) came.', he)]) : [];
 }
 
 // "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.

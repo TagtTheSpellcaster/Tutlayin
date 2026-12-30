@@ -247,6 +247,35 @@ A suffix whose second form would be confused with another suffix does not altern
 - In the first two the adjective takes the comparative suffix (agglutinative) or the word *more*; a comparative from another root, like *better*, takes neither. In the last two the adjective is plain, and the language has neither the suffix nor such stems.
 - Limits: the shares by type are estimates; the means over the genres were compared with chapter 121 of WALS. Nothing marks the pause between the two clauses; no superlative, no *as long as*, no *less*.
 
+## Serial verbs
+`src/syntax/serial.js`. Drawn from the seed, with no control to force it: 90% of the isolating languages, 45% of the agglutinative, 15% of the fusional. Three uses, 60% each, at least one in a language that has them:
+- **Direction**: *we walk go the temple*. *Go* follows a verb of motion; the goal keeps the dative where there is one.
+- **Recipient**: *I write a letter give you*, after verbs such as *write, bring, offer, send*.
+- **Instrument**: *the man take a knife cut the bread*. It also says the applicative sentence in languages without that voice.
+- `serialClause()` rewrites a template with *to* or *with*; the verbs of motion and transfer and the tools are closed lists, so *pray to the god* and *dance with me* stay as they are. A clause whose verb is already *go* or *give* has no series.
+- Both verbs have tense, person, aspect and mood; negation, ability, question, evidential and subordinating suffixes are on the first verb where the verb precedes the object, on the last one otherwise. After an auxiliary both are bare stems.
+- Limits: the shares are estimates; the mean over the genres (about 48%) was compared with GB118 of Grambank (53%). Few sentences can show a series, most of them in the genres and the stories. No series of more than two verbs, no causative or resultative series. *Exceed* in comparisons is a separate choice.
+
+## Chains of clauses
+`src/syntax/chaining.js`. Only in agglutinative languages with a converb: 75% of those where the verb follows the object, 20% of the others.
+- Only the last verb of a chain is finite; the clauses before it come first in every word order. The subject is said once and again when it changes.
+- **Same subject** (40%): every clause has the same subject and its verb is a converb.
+- **Switch reference** (60%): the converb says that the next clause has the same subject; the suffix `affixes.subordinators['different subject']`, made after every other ending, that it has another. The second follows the person of the subject, without tense.
+- `chainLines()` in `src/discourse/texts.js` joins neighbouring lines of a story, at most three, if they are affirmative events in the past with a character as subject, without subordinate clauses or quotations; the English is joined too. The realiser takes a chain as `template.chain`.
+- Limits: the shares are estimates; the means over the genres (about 20% and 11%) were compared with GB150 (29%) and GB151 (17%) of Grambank. Chains are seen in the stories, the guide and the tables only; *if*, *when* and *because* do not mark a change of subject.
+
+## Relative clauses
+`src/syntax/relative.js`. One strategy for each language:
+- **Next to the noun**: before it, closed by *that*, where the verb follows the object; after it, opened by *that*, otherwise.
+- **Correlative** (20% / 5%): *which man the dog sees, that is here*. The clause opens the sentence and keeps the noun, with its case; the demonstrative of the main clause has the case it needs there and, where demonstratives agree, the gender of the noun (*this* in a language with one demonstrative). *Which* does not inflect. The relative *that* leaves the lexicon.
+- Limits: the shares are estimates; the mean over the genres (about 13%) was compared with GB330 of Grambank (12%). Only three sentences have a relative clause; no language has both strategies; a relative clause inside a possessor or a coordinated noun phrase is not made correlative.
+
+## Logophoric pronoun
+`src/syntax/logophor.js`. 12% of the isolating languages, 8% of the agglutinative, 3% of the fusional, and never where speech is only quoted.
+- A new word (`grammar.logophor`), made after all the others, for the person whose words or thoughts are reported; singular, without gender, never dropped. An adjective said of it has the gender of that person.
+- Templates mark the subject of the reported clause with `coref`; in the stories `compileStory()` finds it.
+- Limits: the shares are estimates; the mean over the genres (about 4%) was compared with GB167 of Grambank (7%). It is seen in two sentences and one story, always as a subject; no plural.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 
@@ -284,6 +313,7 @@ Every sentence is realised with the language's own word order, case or adpositio
 - **Optative** (`mood=optative`): a verb suffix in agglutinative languages (it replaces the tense, agreement is kept); the word *may* in the others.
 - **Subordinate clauses** (`comp=` and `adv=`): the subordinator follows its clause in head-final languages and precedes it otherwise. A complement clause takes the place of the object; an adverbial clause comes first in head-final languages and last in the others.
 - **Comparatives** (`cmp` on an adjective, with `A=than:c>…`): the construction of the language (see *Comparison*). The suffix of agglutinative languages stands before gender, number and case.
+- **Relative clauses** (`rel` in a noun phrase), **reported speech** and the phrases with *to* and *with*: see *Relative clauses*, *Logophoric pronoun* and *Serial verbs*.
 - **Very** (`very` in a noun phrase) and **again and again** (`/iter` on a verb): a repeated adjective or verb, or the words *very* and *again* (see *Reduplication*). Not with a comparative or an aspect.
 - **Aspect** (`/prog`, `/perf` on a verb): a suffix between negation and tense in agglutinative languages, otherwise a marker word before the verb. Fusional verbs use marker words for aspect and the optative. Many languages have an auxiliary verb for aspect (see *Auxiliary verbs*).
 
@@ -318,5 +348,5 @@ Tutlayin is free software: you can redistribute it and/or modify it under the te
 **Generated languages.** The languages you generate and the files you export (words, names, sentences, texts, grammar, description) are not subject to the GPL: as an additional permission, you may use, modify and publish them freely, in commercial works too, including the explanatory texts of the program they contain.
 
 ## Credits
-- **Grambank**: `docs/grambank.md` reproduces the identifiers and the questions of its 195 features, with an analysis of Tutlayin added. Skirgård, Hedvig et al. (2023), “Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss”, *Science Advances* 9, eadg6175, <https://doi.org/10.1126/sciadv.adg6175>; data: <https://github.com/grambank/grambank>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the questions remain under that license.
+- **Grambank**: `docs/grambank.md` reproduces the identifiers and the questions of its 195 features, with an analysis of Tutlayin added; the shares of serial verbs, chains of clauses, correlative clauses and logophoric pronouns were compared with its counts (GB118, 150, 151, 167, 330). Skirgård, Hedvig et al. (2023), “Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss”, *Science Advances* 9, eadg6175, <https://doi.org/10.1126/sciadv.adg6175>; data: <https://github.com/grambank/grambank>. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the questions remain under that license.
 - **WALS**: some percentages were compared with chapters of the *World Atlas of Language Structures Online*: 27 (Carl Rubino), 59 (Johanna Nichols and Balthasar Bickel), 66 and 67 (Östen Dahl and Viveka Velupillai), 92, 112 and 116 (Matthew S. Dryer), 102 and 104 (Anna Siewierska), 106 (Elena Maslova and Vladimir P. Nedjalkov), 117, 119, 120 and 121 (Leon Stassen), <https://wals.info>, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No data of the atlas are included.

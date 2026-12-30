@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0; le voci GB257, 260, 262, 263, 264, 265, 266, 270, 273, 285 e 286 alla 1.54.0; le voci GB090, 092, 093, 094, 114, 115, 305 e 306 alla 1.55.0; le voci GB084, 107, 119, 120, 121, 298, 299, 309 e 520 alla 1.56.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0; le voci GB257, 260, 262, 263, 264, 265, 266, 270, 273, 285 e 286 alla 1.54.0; le voci GB090, 092, 093, 094, 114, 115, 305 e 306 alla 1.55.0; le voci GB084, 107, 119, 120, 121, 298, 299, 309 e 520 alla 1.56.0; le voci GB118, 150, 151, 167 e 330 alla 1.57.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale. Identificativi e domande: © autori di GramBank (Skirgård et al. 2023, [doi:10.1126/sciadv.adg6175](https://doi.org/10.1126/sciadv.adg6175)), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); stato, note e analisi sono aggiunte di Tutlayin.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 132 | – |
-| in parte | 10 | 7 facili, 3 medie |
-| assente | 53 | 20 facili, 29 medie, 4 difficili |
+| generata | 137 | – |
+| in parte | 9 | 7 facili, 2 medie |
+| assente | 49 | 20 facili, 25 medie, 4 difficili |
 
 Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -42,7 +42,7 @@ Emerse durante il controllo della 1.45.0 e descritte com'erano allora. Tutte cor
 
 ## Casi dubbi
 
-19 voci: GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB150, GB151, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
+17 voci: GB042, GB047, GB048, GB049, GB053, GB065, GB071, GB073, GB079, GB098, GB126, GB136, GB140, GB187, GB321, GB401, GB408. Il motivo è nelle note. Quelle che dipendono di più da una scelta di analisi:
 
 - **GB047, 048, 049, 187**: un affisso regolare ma limitato alle coppie del dizionario è "produttivo"?
 - **GB071, 098, 408**: *I/me* va contato come caso suppletivo? Se sì, ogni lingua ha un residuo di allineamento accusativo, anche quelle ergative.
@@ -67,7 +67,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 6 | Domande e comparativi (fatto, 1.54.0) | GB257, 260, 264, 285, 286, 265, 270 | Fino alla 1.53.0 ogni lingua aveva la particella e un comparativo con *than* o l'ablativo. |
 | 7a | Persona sul verbo, riflessivo e reciproco (fatto, 1.55.0) | GB090, 092, 093, 094, 114, 115 | Fino alla 1.54.0 il verbo mostrava solo il soggetto, sempre come suffisso. |
 | 7b | Tempi e ausiliari (fatto, 1.56.0) | GB309, 119, 120, 121, 298 | Fino alla 1.55.1 c'era un solo passato e nessun ausiliare flesso. |
-| 8 | Frase complessa | GB118, 150, 151, 167, 330 | Utile nei testi lunghi, più costoso. |
+| 8 | Frase complessa (fatto, 1.57.0) | GB118, 150, 151, 167, 330 | Fino alla 1.56.0 un solo converbo, nessun verbo seriale e relative sempre accanto al nome. |
 | – | Da rimandare | GB116, 129, 291, 329, 336 | Costo alto o resa scarsa nella pagina scritta. |
 
 Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppletivismo di *see*) richiede una sola riga e può entrare in qualunque versione.
@@ -146,7 +146,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB115 | Is there a phonologically bound reciprocal marker on the verb? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0: forma unica con il riflessivo o suffisso proprio. |
 | GB116 | Do verbs classify the shape, size or consistency of absolutive arguments by means of incorporated nouns, verbal affixes or suppletive verb stems? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [vocabulary.json](../data/vocabulary.json) | difficile | Mancano i dati semantici nel dizionario. |
 | GB117 | Is there a copula for predicate nominals? | generata | 0/1 | [copula.js](../src/syntax/copula.js) | – | Dalla 1.50.0. Dove la copula manca solo al presente il valore resta da decidere (⚠). |
-| GB118 | Are there serial verb constructions? | assente | 0 | [subordination.js](../src/syntax/subordination.js), [realize.js](../src/syntax/realize.js) | media |  |
+| GB118 | Are there serial verb constructions? | generata | 0/1 | [serial.js](../src/syntax/serial.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.57.0; direzione, destinatario e strumento. Circa 48% delle lingue. |
 | GB119 | Can mood be marked by an inflecting word ("auxiliary verb")? | generata | 0/1 | [auxiliaries.js](../src/syntax/auxiliaries.js) | – | *Can* come verbo. L'ottativo resta suffisso o particella. |
 | GB120 | Can aspect be marked by an inflecting word ("auxiliary verb")? | generata | 0/1 | [auxiliaries.js](../src/syntax/auxiliaries.js) | – | Perfetto con *have* o *be*, progressivo con *be* o *stay*. |
 | GB121 | Can tense be marked by an inflecting word ("auxiliary verb")? | generata | 0/1 | [auxiliaries.js](../src/syntax/auxiliaries.js) | – | Futuro con *go* o con un verbo proprio. |
@@ -171,8 +171,8 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB147 | Is there a morphological passive marked on the lexical verb? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | – |  |
 | GB148 | Is there a morphological antipassive marked on the lexical verb? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | – | Solo agglutinanti ergative. |
 | GB149 | Is there a morphologically marked inverse on verbs? | assente | 0 | [valency.js](../src/syntax/valency.js), [realize.js](../src/syntax/realize.js) | media |  |
-| GB150 | Is there clause chaining? | in parte | 0/1 | [subordination.js](../src/syntax/subordination.js), [realize.js](../src/syntax/realize.js) | media | ⚠ Il converbo unisce una sola clausola ridotta alla principale; niente catene più lunghe. |
-| GB151 | Is there an overt verb marker dedicated to signalling coreference or noncoreference between the subject of one clause and an argument of an adjacent clause ("switch reference")? | assente | 0 | [subordination.js](../src/syntax/subordination.js), [affixes.js](../src/morphology/affixes.js) | media | ⚠ Il converbo implica lo stesso soggetto, ma non è una marca dedicata e manca quella di soggetto diverso. |
+| GB150 | Is there clause chaining? | generata | 0/1 | [chaining.js](../src/syntax/chaining.js), [texts.js](../src/discourse/texts.js) | – | Dalla 1.57.0; fino a tre frasi, nei racconti delle agglutinanti con il converbo. Circa 20% delle lingue. |
+| GB151 | Is there an overt verb marker dedicated to signalling coreference or noncoreference between the subject of one clause and an argument of an adjacent clause ("switch reference")? | generata | 0/1 | [chaining.js](../src/syntax/chaining.js), [inflect.js](../src/morphology/inflect.js) | – | Dalla 1.57.0; un suffisso per il soggetto diverso, il converbo per lo stesso, solo nelle catene. Circa 11% delle lingue. |
 | GB152 | Is there a morphologically marked distinction between simultaneous and sequential clauses? | generata | 0/1 | [subordination.js](../src/syntax/subordination.js), [affixes.js](../src/morphology/affixes.js) | – | Suffisso *while* nelle agglutinanti con subordinatori suffissali. |
 | GB155 | Are causatives formed by affixes or clitics on verbs? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | – |  |
 | GB156 | Is there a causative construction involving an element that is unmistakably grammaticalized from a verb for 'to say'? | assente | 0 | [valency.js](../src/syntax/valency.js), [vocabulary.json](../data/vocabulary.json) | facile |  |
@@ -181,7 +181,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB160 | Are elements apart from verbs or nouns reduplicated? | generata | 0/1 | [reduplication.js](../src/morphology/reduplication.js), [inflect.js](../src/morphology/inflect.js) | – | Dalla 1.53.0, aggettivi con valore intensivo: 65% delle isolanti, 45% delle agglutinanti, 30% delle flessive. |
 | GB165 | Is there productive morphological trial marking on nouns? | assente | 0 | [spec.js](../src/spec.js), [affixes.js](../src/morphology/affixes.js) | facile | Come il duale, ma tocca anche numerali e pagine. |
 | GB166 | Is there productive morphological paucal marking on nouns? | assente | 0 | [spec.js](../src/spec.js), [affixes.js](../src/morphology/affixes.js) | facile | Come GB165. |
-| GB167 | Is there a logophoric pronoun? | assente | 0 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | media | Il discorso riportato esiste già; serve la coreferenza. |
+| GB167 | Is there a logophoric pronoun? | generata | 0/1 | [logophor.js](../src/syntax/logophor.js) | – | Dalla 1.57.0; solo singolare e soggetto. Circa 4% delle lingue. |
 | GB170 | Can an adnominal property word agree with the noun in gender/noun class? | generata | 0/1 | [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | – |  |
 | GB171 | Can an adnominal demonstrative agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
 | GB172 | Can an article agree with the noun in gender/noun class? | generata | 0/1 | [determiners.js](../src/morphology/determiners.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.46.0; non nelle isolanti. |
@@ -247,7 +247,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB327 | Can the relative clause follow the noun? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Sempre legata all'ordine VO. |
 | GB328 | Can the relative clause precede the noun? | generata | 0/1 | [realize.js](../src/syntax/realize.js) | – | Sempre legata all'ordine OV. |
 | GB329 | Are there internally-headed relative clauses? | assente | 0 | [realize.js](../src/syntax/realize.js) | difficile | La testa è costruita fuori dalla relativa. |
-| GB330 | Are there correlative relative clauses? | assente | 0 | [realize.js](../src/syntax/realize.js) | media |  |
+| GB330 | Are there correlative relative clauses? | generata | 0/1 | [relative.js](../src/syntax/relative.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.57.0; unica strategia dove c'è. Circa 13% delle lingue. |
 | GB331 | Are there non-adjacent relative clauses? | assente | 0 | [realize.js](../src/syntax/realize.js) | media |  |
 | GB333 | Is there a decimal numeral system? | generata | 0/1 | [system.js](../src/numerals/system.js) | – |  |
 | GB334 | Is there synchronic evidence for any element of a quinary numeral system? | generata | 0/1 | [system.js](../src/numerals/system.js) | – |  |

@@ -4,6 +4,51 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.45.0
+- **Root-and-pattern morphology** for the Semitic consonant model and the genres that use it (draconic, undead): until now the model was only a syllable structure. Verbs, adjectives and most nouns are built on a root of three consonants; agent, action, result, place and diminutive are patterns of the same root; part of the nouns have a broken plural. New topic in the Grammar guide, tables in the Word formation tab, roots and plurals in the lexicon and in the exports (two new columns at the end of the CSV).
+- The Semitic model allows two consonants inside a word, one closing a syllable and one opening the next (*maktab*), also without clusters chosen; before, it excluded them.
+- Fix: English plurals in the examples of the guide (*feet*, not *foots*).
+- Consequence for existing seeds: languages with the Semitic model are entirely different from 1.44.0, mother language included; all the others are unchanged.
+- Tests: `rootpattern.test.mjs`.
+
+## 1.44.0
+- **Phonotactics of the daughter language**, read off her own words instead of taken from the mother's settings: used for linking vowels, numbers, compound names and the adaptation of loanwords, and shown in the Phonology card, the Description and the exports (clusters at the beginning, inside and at the end of a word, final consonants).
+- **Vowel harmony** in the suffixes of some agglutinative languages (`src/morphology/harmony.js`): palatal (*-lar / -ler*, *-na / -næ*) or height harmony. Shown with both forms of each suffix in the tables, in a new topic of the Grammar guide, in the Description and in the exports.
+- **Sound changes**: new rule *sk → ʃ*; palatalisation takes *sk* together with *k* (no more *sʃip* from *skip*); syncope only between single consonants (no more *rumnzu*); no final clusters that rise in sonority; the reduction of three consonants no longer touches the beginning of a word (*stras* stays) and keeps stop + liquid.
+- Fix: languages with open syllables whose genre excludes clusters received syncope, against the README, and with it clusters.
+- The loss of final vowels, which the checks always rejected, is now possible (it appears mostly in languages with many closed syllables, such as the orcish ones).
+- Invented names (persons, clans, markers of the naming customs) go through the sound changes of the language.
+- Consequence for existing seeds: the words of almost every language are different from 1.43.0; the mother's forms of the words are unchanged.
+- Tests: `harmony.test.mjs`, `daughter-phonotactics.test.mjs`.
+
+## 1.43.0
+- **The page no longer freezes while a language is generated.** The generator runs in a web worker (`src/ui/session.js`, `worker.js`, `client.js`); where module workers are not available it runs in the page, as before.
+- **Tabs are made when they are opened**, not at every generation: about 600 page elements after *Generate* instead of about 32,000.
+- **Generation is about three times faster.** The search for the sound changes keeps the result of each rule on each word and does not repeat the rules that two attempts have in common; a language and its sister share the search; the index of the lexicon is made once.
+- Buttons are disabled while a language is being made; of several requests only the last one is shown.
+- No language changes: the same code gives the same language as 1.42.0 (compared on 76 languages), apart from the warning about the version.
+- Tests: `session.test.mjs`; the tests that only count systems, calendars or affixes over many seeds no longer generate whole languages.
+
+## 1.42.0
+- **Grammatical gender with a system** (`src/morphology/gender.js`). Until now the gender of a noun was arbitrary and *woman* could be masculine. Every language with genders now has a semantic system (meaning decides; some semantic fields belong to a gender by custom) or a formal one (meaning for people and sexed animals; for the others the ending of the stem in the mother language, the head of a compound, the ending of a loanword, and about 7% of exceptions). The seed chooses. Sister languages agree on the gender of inherited words.
+- The gender is shown in the Lexicon and Dictionary tabs, in the language sheet, in a new last column of the CSV and in the JSON; new card *Gender assignment* in the Grammar tab; the guide explains the system of the language, with *man*, *woman* and a thing of each gender as examples; the Description names the system.
+- Fix: a predicate adjective took the masculine after *she* and *it*, and after subjects given as alternatives (`The [stone|boulder] is heavy`); it now agrees, with one form for each alternative when their genders differ.
+- Fix: paradigm tables of the guide, calendar tables and the header no longer run off a narrow screen.
+- Consequence for existing seeds: words and endings are unchanged; the gender of the nouns, hence the agreement of adjectives and the endings of nouns in fusional languages, is different.
+- Tests: `gender.test.mjs`.
+
+## 1.41.1
+- Fix: **the same language code could give different languages in different browsers.** Four lists were shuffled with a random comparator in `sort()`, whose result depends on the sorting algorithm of the browser; they now use a seeded Fisher-Yates shuffle (`shuffle` in `src/core/rng.js`). Alphabetical ordering inside the engine uses a fixed locale instead of the browser's language.
+- Fix: **grammatical gender hardly depended on the seed.** With two genders only two distributions existed over all seeds, one the mirror of the other, because the lowest bit of the hash is a parity. The choice now goes through the generator (`hashIndex`). The same defect affected the inflection class of exceptional words and of rare stem endings. Gender is still arbitrary (*woman* can be masculine).
+- Fix: the **Expanded letters** boxes, described in the README but missing from the page, are back under the cluster boxes. They show the genre's choice; nothing checked means no expanded letters. A language code that contains expanded letters no longer loses them when it is loaded.
+- Fix: the **language code** carries a fingerprint of the vocabulary; loading it with a different dictionary (words edited in the vocabulary manager) gives a warning. Older codes still load.
+- Fix: the note under the filters said that they never exclude words; era and biome do.
+- Fix: the tables of the History tab and the rows of the Lexicon tab no longer run off a narrow screen.
+- Fix: `tools/try.mjs` and `tools/genres-probe.mjs` read the current format of the sentence file and use the derivations.
+- README: corrected the number of universal sentences and the limits of the History section.
+- Consequence for existing seeds: languages with genders and languages whose shuffled lists changed differ from 1.41.0; sister languages differ most.
+- Tests: `determinism.test.mjs`; vocabulary fingerprint in `language-code.test.mjs`.
+
 ## 1.41.0
 - **Insults, vulgar and taboo words.** New dictionary domain `taboo` (305 entries, source `tools/lexicon/15-taboo.txt`) in four kinds: insults (persons and qualities), rude acts, oaths and interjections (`fuck off`, `shut up`, `damn!`), vulgar words for body and sex, and taboo words (anatomy, bodily functions, menstruation, adultery, incest, euphemisms such as `pass away`, words about names of the dead, blasphemy, forbidden things). Insults concern behaviour, character, animals and sexual morality; there are no ethnic, religious, disability or sexual-orientation slurs.
 - Every language receives the groups ending in `_basic` (64 words) and a share of the others drawn from the seed: 35% by default, more for orcish, thieves, war, infernal and giant languages, less for sacred, fey, machine and hive ones. They are added after the ordinary vocabulary and do not count against its limit, so the other words are not displaced.

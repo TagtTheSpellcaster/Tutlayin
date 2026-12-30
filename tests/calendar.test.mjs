@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
+import { resolveSpec } from '../src/spec.js';
+import { resolveCalendar } from '../src/calendar/plan.js';
 import { languageDocument, languageJson } from '../src/export.js';
 import { GENRE_IDS } from '../src/genres.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
 
 const gen = (input = {}) => generateLanguage({ seed: 'cal', ...input }, vocabulary, templates, derivations);
+// The plan of the calendar is decided before any word exists: rules on many seeds are checked on the plan.
+const plan = input => resolveCalendar(resolveSpec({ seed: 'cal', ...input }).spec).config;
 const ERAS = ['prehistoric', 'ancient', 'medieval', 'renaissance', 'modern', 'futuristic'];
 
 test('calendar: deterministic, with logic table and the expected sections', () => {
@@ -20,11 +24,12 @@ test('calendar: rigidity follows the era chosen and never decreases with it', ()
     for (let i = 0; i < 40; i++) {
         let last = -1;
         for (const era of ERAS) {
-            const r = gen({ seed: `r${i}`, era: [era] }).calendar.config.rigidity;
+            const r = plan({ seed: `r${i}`, era: [era] }).rigidity;
             assert.ok(r >= last, `${era} ${i}`);
             last = r;
         }
     }
+    for (const era of ERAS) assert.deepEqual(gen({ era: [era] }).calendar.config, plan({ era: [era] }));
     assert.equal(gen({ era: ['prehistoric'] }).calendar.config.rigidity, 0);
     assert.equal(gen({ era: ['modern'] }).calendar.config.rigidity, 3);
 });
@@ -47,7 +52,7 @@ test('calendar: no fixed months, hours or clocks before writing; no ancient word
 
 test('calendar: agricultural societies never use a pure lunar year', () => {
     for (let i = 0; i < 150; i++) {
-        const c = gen({ seed: `a${i}`, culture: ['agrarian'] }).calendar.config;
+        const c = plan({ seed: `a${i}`, culture: ['agrarian'] });
         assert.ok(!['lunar', 'ecological'].includes(c.year), `${i} ${c.year}`);
     }
 });

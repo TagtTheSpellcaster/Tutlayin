@@ -92,7 +92,9 @@ test('same seed and clusters give the same language; a different cluster choice 
 
 test('without a cluster choice the previous default behaviour is kept for cluster-free models', () => {
     const v = ['a', 'e', 'i', 'o', 'u'];
-    for (const consonants of ['isolated', 'japanese', 'semitic']) for (const w of forms(gen({ consonants }))) assert.ok(runs(w, v).every(r => r.length === 1), `${consonants}: ${w}`);
+    for (const consonants of ['isolated', 'japanese']) for (const w of forms(gen({ consonants }))) assert.ok(runs(w, v).every(r => r.length === 1), `${consonants}: ${w}`);
+    // the Semitic model joins a closed syllable to the next one, but begins and ends a word with a single consonant
+    for (const w of forms(gen({ consonants: 'semitic' }))) assert.ok(runs(w, v).every(r => r.length <= 2) && !/^[^aeiou]{2}|[^aeiou]{2}$/.test(w), `semitic: ${w}`);
 });
 
 test('option sweep with clusters: unique forms, nothing skipped', () => {

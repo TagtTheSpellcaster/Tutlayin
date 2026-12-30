@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
-import { encodeLanguageCode, decodeLanguageCode, CODE_KEYS } from '../src/code.js';
+import { encodeLanguageCode, decodeLanguageCode, vocabularyPrint, CODE_KEYS } from '../src/code.js';
 import { VERSION } from '../src/version.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
 
@@ -42,4 +42,25 @@ test('damaged, foreign and other-version codes', () => {
     assert.ok(decodeLanguageCode(`  ${code.slice(0, 10)}\n${code.slice(10)} `).ok, 'line breaks and spaces from a text editor are ignored');
     const old = decodeLanguageCode(encodeLanguageCode({ seed: 'x' }, 'daughter', '1.2.3'));
     assert.ok(old.ok && !old.versionMatch && /1\.2\.3/.test(old.warning) && old.warning.includes(VERSION));
+});
+
+test('the code warns when the vocabulary is not the one the language was made with', () => {
+    const print = vocabularyPrint(vocabulary);
+    const edited = vocabulary.map((e, i) => i === 10 ? { ...e, lemma: `${e.lemma}x` } : e);
+    assert.notEqual(vocabularyPrint(edited), print);
+    assert.equal(vocabularyPrint(structuredClone(vocabulary)), print);
+    const code = encodeLanguageCode({ seed: 'x' }, 'daughter', undefined, print);
+    const same = decodeLanguageCode(code, undefined, print), other = decodeLanguageCode(code, undefined, vocabularyPrint(edited));
+    assert.ok(same.ok && same.vocabularyMatch && !same.warning);
+    assert.ok(other.ok && !other.vocabularyMatch && /vocabulary/.test(other.warning));
+    assert.deepEqual(same.input, { seed: 'x' }, 'the fingerprint is not an option of the generator');
+    assert.ok(!decodeLanguageCode(encodeLanguageCode({ seed: 'x' }), undefined, print).warning, 'a code without fingerprint loads silently');
+});
+
+test('expanded letters survive the code', () => {
+    const a = gen({ seed: 'x1', genre: 'war', script: ['nordic'] });
+    const b = gen(decodeLanguageCode(encodeLanguageCode(a.input)).input);
+    assert.deepEqual(a.spec.script, ['nordic']);
+    assert.deepEqual(b.lexicon.map(e => e.form), a.lexicon.map(e => e.form));
+    assert.deepEqual(gen({ seed: 'x1', genre: 'dwarven', script: ['none'] }).spec.script, []);
 });

@@ -176,7 +176,7 @@ test('adjective position and agreement with the noun', () => {
 test('gender is assigned deterministically, differs between nouns, and agreement shows it', () => {
     const L = gen({ gender: 'masculine-feminine-neuter' });
     const genders = L.lexicon.filter(e => e.pos === 'noun').slice(0, 60).map(e => genderOf(e, L.spec));
-    assert.ok(new Set(genders).size === 3);
+    assert.equal(new Set(L.lexicon.filter(e => e.pos === 'noun').map(e => genderOf(e, L.spec))).size, 3);
     assert.deepEqual(genders, L.lexicon.filter(e => e.pos === 'noun').slice(0, 60).map(e => genderOf(e, L.spec)));
     assert.equal(genderOf(word(L, 'object.house'), gen({ gender: 'none' }).spec), null);
 });

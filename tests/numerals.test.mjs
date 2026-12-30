@@ -1,17 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
+import { resolveSpec } from '../src/spec.js';
 import { NUMERAL_TYPES, GENRE_DEFAULT } from '../src/numerals/choose.js';
 import { numeralMeaning, numeralForm, numeralParts, isDefined, maxDefined, MAX_NUMERAL, sampleNumbers } from '../src/numerals/system.js';
 import { GENRE_IDS } from '../src/genres.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
 
 const gen = (input = {}) => generateLanguage({ seed: 'num', ...input }, vocabulary, templates, derivations);
+// The system is decided with the options, before any word exists: distributions are counted without generating whole languages.
+const systemOf = input => resolveSpec(input).spec;
 
 test('numerals: deterministic and the type distribution is dominated by decimal', () => {
     assert.deepEqual(gen().numerals.config, gen().numerals.config);
+    for (const seed of ['d0', 'd1', 'd2', 'd3']) assert.equal(gen({ seed }).numerals.config.type, systemOf({ seed }).numeralSystem.type);
     const counts = {};
-    for (let i = 0; i < 300; i++) { const t = gen({ seed: `d${i}` }).numerals.config.type; counts[t] = (counts[t] ?? 0) + 1; }
+    for (let i = 0; i < 300; i++) { const t = systemOf({ seed: `d${i}` }).numeralSystem.type; counts[t] = (counts[t] ?? 0) + 1; }
     assert.ok(counts.decimal > 150 && counts.decimal < 260, JSON.stringify(counts));
     assert.ok(counts.vigesimal > 0 && counts.quinary > 0, JSON.stringify(counts));
 });
@@ -66,7 +70,7 @@ test('classifiers: obligatory classifiers switch plural marking off and numerals
 
 test('position: the numeral usually follows the adjective position, and can be forced', () => {
     let same = 0;
-    for (let i = 0; i < 200; i++) { const L = gen({ seed: `p${i}` }); if (L.numerals.config.position === L.spec.adjPosition) same++; }
+    for (let i = 0; i < 200; i++) { const s = systemOf({ seed: `p${i}` }); if (s.numeralSystem.position === s.adjPosition) same++; }
     assert.ok(same >= 140 && same <= 180, String(same));
     assert.equal(gen({ numeralPosition: 'after', adjPosition: 'before' }).numerals.config.position, 'after');
 });

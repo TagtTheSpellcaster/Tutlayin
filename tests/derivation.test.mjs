@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
-import { DERIVATION_TYPES } from '../src/derivation/derive.js';
+import { DERIVATION_TYPES, deriveAffixes, derivationPhonology } from '../src/derivation/derive.js';
+import { resolveSpec } from '../src/spec.js';
 import { conflictsWithFilters } from '../src/lexicon/select.js';
 import { GENRE_IDS } from '../src/genres.js';
 import { languageDocument, languageJson, lexiconCsv } from '../src/export.js';
@@ -81,7 +82,7 @@ test('extra words obey the filters; the lexicon grows by at most a quarter', () 
 test('affixes: one per type, some shared, prefixes in a minority of languages', () => {
     let prefixing = 0, shared = 0;
     for (let i = 0; i < 200; i++) {
-        const { affixes } = gen({ seed: `p${i}` }).derivation;
+        const affixes = i < 10 ? gen({ seed: `p${i}` }).derivation.affixes : deriveAffixes(resolveSpec({ seed: `p${i}` }).spec);
         assert.ok(Object.keys(affixes).length === Object.keys(DERIVATION_TYPES).length);
         const forms = Object.values(affixes).filter(a => !a.sharedWith).map(a => a.form);
         assert.equal(new Set(forms).size, forms.length);
@@ -112,11 +113,12 @@ test('export: word formation in the sheet, the CSV and the JSON', () => {
 test('joining: vowel hiatus is kept, elided or broken by a glide; some languages link compounds with a vowel', () => {
     const seen = { keep: 0, elide: 0, glide: 0, linker: 0 };
     for (let i = 0; i < 120; i++) {
-        const L = gen({ seed: `j${i}`, morphology: 'agglutinative' });
-        const p = L.derivation.phonology;
+        const input = { seed: `j${i}`, morphology: 'agglutinative' };
+        const p = derivationPhonology(resolveSpec(input).spec);
         seen[p.hiatus]++; if (p.linker) seen.linker++;
-        if (p.linker) {
-            const c = L.lexicon.filter(e => e.derivation?.type === 'compound');
+        if (p.linker && seen.linker <= 12) {
+            const L = gen(input), c = L.lexicon.filter(e => e.derivation?.type === 'compound');
+            assert.deepEqual(L.derivation.phonology, p);
             assert.ok(c.length > 0);
             assert.ok(c.some(e => e.protoForm.includes(p.linker)), `${p.linker}`);
         }

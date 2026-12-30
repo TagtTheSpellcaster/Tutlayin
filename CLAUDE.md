@@ -76,10 +76,17 @@ Da verificare (autore):
 1. Correzioni: fatto (1.45.1).
 2. Accordo dei determinanti e articolo posposto: fatto (1.46.0).
 3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
-4. **Prossimo:** possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117). Da decidere: quali costruzioni oltre a "I have", quando la copula manca. Proposte, **non ancora approvate**:
-   - Possesso predicativo, una strategia per lingua: *have* (oggi l'unica), "a me è" (dativo), "presso di me è" (locativo), "il mio X è" (genitivo), "sono con X" (comitativo). Percentuali da fissare.
-   - Copula: sempre presente, assente solo al presente, sempre assente. Da decidere se vale anche con aggettivi e luoghi, e come si comportano le isolanti, che non marcano il tempo.
-   - Possesso inalienabile (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`.
+4. **Prossimo:** possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117), in tre versioni. Tutto quello che segue è proposto, **non ancora approvato**:
+   - **1.49.0, possesso predicativo.** Proposta completa, in attesa del sì dell'autore. Una strategia per lingua, decisa dal seed, senza selettore. Percentuali (isolanti / agglutinanti / flessive): *have* 30/20/40, dativo 5/15/25, locativo 5/15/15, genitivo 0/20/5, comitativo 25/20/15, topic 35/10/0. La ripartizione per tipo è una stima; la media sui 18 generi è stata confrontata con WALS 117.
+     - Verbo: *exist* in tutte le strategie tranne *have*, così non dipende dalla copula.
+     - Ordine: possessore al posto del soggetto, cosa posseduta al posto dell'oggetto. Con il topic il possessore è sempre in testa; con il genitivo c'è un solo sintagma, soggetto.
+     - Marca: il caso se la lingua lo ha, altrimenti *to*, *at*, *of*, *with*; il comitativo usa lo strumentale. *Me* e *you* tengono l'adposizione anche nelle lingue con casi, come oggi.
+     - Accordo con la cosa posseduta, con il possessore nel comitativo. Da gestire: oggi un soggetto con numerale ("two dogs exist") lascia il verbo al singolare.
+     - *Have* esce dal lessico dove non si usa, senza spostare le altre parole.
+     - La guida deve avere un esempio semplice: le due frasi universali con *have* contengono numerali.
+     - Limiti: posseduto definito ("I have the purse", "The queen has the brood") poco naturale con un esistenziale; nelle isolanti SOV topic e *have* differiscono solo per il verbo.
+   - **1.50, copula:** sempre presente, assente solo al presente, sempre assente; nelle isolanti, che non marcano il tempo, solo sempre presente o sempre assente. Da decidere: percentuali e se vale anche con aggettivi e luoghi.
+   - **1.51, possesso inalienabile** (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`. Da decidere: quale costruzione e percentuali.
 5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
 6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
 7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
@@ -94,3 +101,9 @@ Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può ent
 - Dimostrativi: *here* e *there* con gli stessi termini, forme plurali da soli (*these are good*), termini aggiuntivi nei testi.
 - Selettori per sistema di genere, armonia, posizione dell'articolo, pronomi e dimostrativi, oggi decisi dal seed.
 - Registro cortese/onorifico; fusione di due generi linguistici; parole bloccabili o modificabili; famiglie lessicali più ricche.
+
+### Proposte a lungo termine (da approvare)
+- **Pronuncia delle frasi** (idea dell'autore): fattibile, voce robotica. Non cambia nessuna lingua, sarebbe una MINOR; proposta dopo il blocco 4. Primo passo: un prototipo separato con eSpeak NG in WebAssembly e una trentina di parole che coprano tutti i simboli di `src/ipa.js`, giudicate dall'autore; se i suoni non inglesi non reggono, sintesi a formanti (`klatt-syn`). Da decidere: licenza (eSpeak NG è GPL v3 e il repository non ha un file di licenza) ed eccezione alla regola "senza dipendenze", limitata a un modulo caricato al primo clic. L'IPA è calcolata parola per parola: pause e intonazione della frase sono da aggiungere.
+- **Compositore di frasi, candidato alla 2.0:** composizione guidata (tipo di frase, verbo, partecipanti, tempo, polarità, modificatori), non traduzione libera dall'inglese. Dopo il blocco 8. Da verificare: quanto `src/syntax/realize.js` sia riusabile e se il dizionario abbia la reggenza dei verbi. Le costruzioni nuove vanno scritte da subito come funzioni usabili con parole qualsiasi.
+- **Albero di famiglia:** più discendenti della stessa madre, a più livelli. Dopo il compositore.
+- **Regola per MAJOR:** quando cambia ciò che il programma fa per l'utente, o quando i vecchi codici non si possono più caricare (`TUT1` → `TUT2`).

@@ -12,8 +12,8 @@ Do not eat the food. | mood=imperative | V=eat:v/neg | O=the food:n
 The moon is bright. | S=the moon:n | V=be:v | O=bright:a
 The dew is on the [flower|leaf]. | S=the dew:n | V=be:v | O=on>the flower:n|leaf:n
 The mist comes. | S=the mist:n | V=come:v
-The star sings. | S=the star:n | V=sing:v
-The flower dies. | S=the flower:n | V=die:v
+The stars sing. | S=the pl star:n | V=sing:v
+The flowers die. | S=the pl flower:n | V=die:v
 The gossamer is [fine|bright]. | S=the gossamer:n | V=be:v | O=fine:a|bright:a
 
 ## Dance and song

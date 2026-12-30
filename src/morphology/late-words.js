@@ -1,4 +1,4 @@
-// Words made after the lexicon is finished (pronouns.js, demonstratives.js): own random stream, so that no other form depends on them.
+// Words made after the lexicon is finished (pronouns.js, demonstratives.js, ../syntax/plural.js): own random stream, so that no other form depends on them.
 import { createWordFactory } from '../phonology/words.js';
 import { attach } from './inflect.js';
 

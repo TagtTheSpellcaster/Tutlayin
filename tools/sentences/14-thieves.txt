@@ -8,7 +8,7 @@ The heist is [tonight|tomorrow]. | S=the heist:n | V=be:v | O=tonight:adv|tomorr
 The lockpick opens the lock. | S=the lockpick:n | V=open:v | O=the lock:n
 
 ## Guards and danger
-The guard sleeps. | S=the guard:n | V=sleep:v
+The guards sleep. | S=the pl guard:n | V=sleep:v
 The guard sees me. | S=the guard:n | V=see:v | O=ME
 Hide! | mood=imperative | V=hide:v
 Do not run! | mood=imperative | V=run:v/neg
@@ -18,7 +18,7 @@ Quiet! | init=quiet:a
 ## Loot and fence
 The fence buys the loot. | S=the fence:n | V=buy:v | O=the loot:n
 I have the purse. | S=I | V=have:v | O=the purse:n
-Where is the coin? | init=WHERE | V=be:v | S=the coin:n
+Where are the coins? | init=WHERE | V=be:v | S=the pl coin:n
 I do not know you. | S=I | V=know:v/neg | O=YOU_O
 
 ## Signals and slang

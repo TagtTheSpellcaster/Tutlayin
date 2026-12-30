@@ -94,7 +94,7 @@ export function resolveSpec(rawInput = {}) {
     // Options that depend on each other.
     if (spec.morphology === 'isolating') {
         if (spec.relations !== 'prepositions') notes.push('Isolating morphology: grammatical relations are expressed with adpositions only.');
-        if (spec.plural !== 'none') notes.push('Isolating morphology: no productive plural marker.');
+        if (spec.plural !== 'none') notes.push('Isolating morphology: no plural affix; the plural, where the language has one, is a separate word or a repeated noun.');
         if (spec.gender !== 'none') notes.push('Isolating morphology: no grammatical gender.');
         spec.relations = 'prepositions'; spec.plural = 'none'; spec.gender = 'none';
     }

@@ -126,7 +126,7 @@ function grammarSection(lang, id, r) {
         `Grammatically, ${cap(lang.name)} is ${T(morphTitle, spec.morphology)}, with ${T(orderTitle, orderLow)} order, ${syntax.adjectivePosition === 'after' ? 'adjectives after' : 'adjectives before'} the noun and ${syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}.`
     ]);
     const nouns = [];
-    nouns.push(spec.numbers.length > 1 ? `Nouns are marked for ${T('Grammatical number', 'number')} (${spec.numbers.join(', ')})${spec.plural === 'prefix' ? ', the plural by a prefix' : spec.plural === 'suffix' ? ', the plural by a suffix' : ''}.` : 'Nouns are not marked for number.');
+    nouns.push(spec.numbers.length > 1 ? `Nouns are marked for ${T('Grammatical number', 'number')} (${spec.numbers.join(', ')})${spec.plural === 'prefix' ? ', the plural by a prefix' : spec.plural === 'suffix' ? ', the plural by a suffix' : ''}.` : syntax.pluralText ?? 'Nouns are not marked for number.');
     nouns.push(spec.genders.length ? `There are ${spec.genders.length} ${T('Grammatical gender', 'genders')}: ${spec.genders.join(', ')}.${lang.morphology.gender ? ` ${lang.morphology.gender.system === 'semantic' ? 'Gender follows the meaning of the noun' : 'Gender follows sex for people and animals and the ending of the stem for other nouns'}.` : ''}` : 'There is no grammatical gender.');
     nouns.push({ none: 'There are no articles.', both: 'Definite and indefinite articles are used.', definite: 'There is a definite article only.', indefinite: 'There is an indefinite article only.' }[spec.articles] + (['suffix', 'after'].includes(syntax.determiners.article) ? ` ${syntax.determinersText.article}` : ''));
     if (spec.morphology !== 'isolating') nouns.push(syntax.determinersText.agreement);

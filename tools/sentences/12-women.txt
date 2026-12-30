@@ -8,9 +8,9 @@ The letter is sweet. | S=the letter:n | V=be:v | O=sweet:a
 I miss my sister. | S=I | V=miss:v | O=my sister:n
 
 ## Needlework
-I embroider the [flower|bird]. | S=I | V=embroider:v | O=the flower:n|bird:n
+I embroider the [flowers|birds]. | S=I | V=embroider:v | O=the pl flower:n|bird:n
 The thread is [red|fine]. | S=the thread:n | V=be:v | O=red:a|fine:a
-The needle is small. | S=the needle:n | V=be:v | O=small:a
+The needles are small. | S=the pl needle:n | V=be:v | O=small:a
 I weave the cloth. | S=I | V=weave:v | O=the cloth:n
 
 ## Marriage and birth

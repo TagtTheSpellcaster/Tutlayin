@@ -14,7 +14,7 @@ My fire burns. | S=my fire:n | V=burn:v
 My scale is strong. | S=my scale:n | V=be:v | O=strong:a
 I fly over the mountain. | S=I | V=fly:v | A=over>the mountain:n
 You are [small|weak]. | S=YOU | V=be:v | O=small:a|weak:a
-The knight fears me. | S=the knight:n | V=fear:v | O=ME
+The knights fear me. | S=the pl knight:n | V=fear:v | O=ME
 
 ## Dominion and age
 This is my dominion. | S=THIS | V=be:v | O=my dominion:n
@@ -26,4 +26,4 @@ I remember everything. | S=I | V=remember:v | O=everything:pr
 My wrath is fire. | S=my wrath:n | V=be:v | O=fire:n
 The village burns. | S=the village:n | V=burn:v
 I wake. | S=I | V=wake:v
-The jewel is in the cave. | S=the jewel:n | V=be:v | O=in>the cave:n
+The jewels are in the cave. | S=the pl jewel:n | V=be:v | O=in>the cave:n

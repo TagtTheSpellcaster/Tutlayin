@@ -5,13 +5,13 @@ I cast a spell. | S=I | V=cast:v | O=a spell:n
 The spell is [strong|weak]. | S=the spell:n | V=be:v | O=strong:a|weak:a
 Say the incantation! | mood=imperative | V=say:v | O=the incantation:n
 I scry the future. | S=I | V=scry:v | O=the future:n
-The rune burns. | S=the rune:n | V=burn:v
+The runes burn. | S=the pl rune:n | V=burn:v
 
 ## Books and study
 The grimoire is old. | S=the grimoire:n | V=be:v | O=old:a
 The wizard reads the grimoire. | S=the wizard:n | V=read:v | O=the grimoire:n
 I study magic. | S=I | V=study:v | O=magic:n
-The mage teaches the apprentice. | S=the mage:n | V=teach:v | O=the apprentice:n
+The mage teaches the apprentices. | S=the mage:n | V=teach:v | O=the pl apprentice:n
 The staff is in my hand. | S=the staff:n | V=be:v | O=in>my hand:n
 
 ## Power and danger

@@ -15,7 +15,7 @@ import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { inalienableNouns } from './syntax/alienability.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -70,6 +70,8 @@ function paradigmSections(lang) {
     const pronouns = pronounTable(lang);
     const being = copulaExamples(lang);
     if (being.length) out.push({ title: 'Copula', blocks: [{ type: 'para', text: lang.syntax.copulaText }, { type: 'table', head: ['English', 'Sentence'], rows: being.map(r => [r.english, tokenText(r.tokens)]) }] });
+    const plurals = pluralExamples(lang);
+    if (plurals.length) out.push({ title: 'Plural', blocks: [{ type: 'para', text: lang.syntax.pluralText }, { type: 'table', head: ['English', 'Phrase'], rows: plurals.map(r => [r.english, tokenText(r.tokens)]) }] });
     const possessors = possessorExamples(lang);
     if (possessors.length) out.push({ title: 'Possessors', blocks: [{ type: 'para', text: lang.syntax.alienabilityText }, { type: 'table', head: ['English', 'Phrase'], rows: possessors.map(r => [r.english, tokenText(r.tokens)]) }] });
     const having = possessionExamples(lang);
@@ -124,7 +126,7 @@ export function languageDocument(lang, version = '', opts = {}) {
     sections.push({ title: 'Overview', blocks: [{ type: 'kv', rows: [
         ['Genre', lang.genre ? `${lang.genre.label} — ${lang.genre.summary}` : 'none'],
         ['Seed', s.seed], ['Lexicon', `${lang.lexicon.length} entries`],
-        ['Word order', s.order], ['Morphology', s.morphology], ['Articles', [s.articles, lang.syntax.determinersText.article].filter(Boolean).join('. ')], ['Agreement of determiners', lang.syntax.determinersText.agreement], ['Number', s.numbers.join(', ')],
+        ['Word order', s.order], ['Morphology', s.morphology], ['Articles', [s.articles, lang.syntax.determinersText.article].filter(Boolean).join('. ')], ['Agreement of determiners', lang.syntax.determinersText.agreement], ['Number', lang.syntax.pluralText ?? s.numbers.join(', ')],
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],

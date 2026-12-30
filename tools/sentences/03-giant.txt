@@ -3,8 +3,8 @@
 ## Size and weight
 I am large. | S=I | V=be:v | O=large:a
 The mountain is old. | S=the mountain:n | V=be:v | O=old:a
-The [stone|boulder] is heavy. | S=the stone:n|boulder:n | V=be:v | O=heavy:a
-I carry the boulder. | S=I | V=carry:v | O=the boulder:n
+The [stones|boulders] are heavy. | S=the pl stone:n|boulder:n | V=be:v | O=heavy:a
+I carry the boulders. | S=I | V=carry:v | O=the pl boulder:n
 I stomp. | S=I | V=stomp:v
 
 ## Time and memory

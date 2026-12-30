@@ -43,6 +43,7 @@ export function glossOf(part, entry) {
         case 'stem': case 'stem-alt': return lemmaGloss(entry);
         case 'broken': return `${lemmaGloss(entry)}\\PL`;              // a change inside the stem (Leipzig rule 4D)
         case 'suppletive': return `${lemmaGloss(entry)}.${m === 'more' ? 'CMPR' : need(TENSE, m, 'tense')}`;
+        case 'repeated': return 'PL';                                    // the second time a noun is said (plural.js)
         case 'number': return need(NUMBER, m, 'number');
         case 'gender': return need(GENDER, m, 'gender');
         case 'case': return need(CASE, m, 'case');

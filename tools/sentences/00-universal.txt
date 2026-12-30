@@ -42,7 +42,7 @@ I come from [here|there]. | S=I | V=come:v | A=from>here:adv|there:adv
 
 ## Place and resources
 Where is the [water|food|road]? | init=WHERE | V=be:v | S=the water:n|food:n|road:n
-Where is my [mother|child|friend]? | init=WHERE | V=be:v | S=my mother:n|child:n|friend:n
+Where are my [children|friends]? | init=WHERE | V=be:v | S=my pl child:n|friend:n
 The [water|food] is [here|there]. | S=the water:n|food:n | V=be:v | O=here:adv|there:adv
 [Come|Stay] here. | mood=imperative | V=come:v|stay:v | O=here:adv
 [Where|When|Why] do you go? | init=WHERE|WHY|when:c | S=YOU | V=go:v

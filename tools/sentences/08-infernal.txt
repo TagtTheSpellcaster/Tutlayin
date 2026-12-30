@@ -25,5 +25,5 @@ I do not lie. | S=I | V=lie:v/neg
 The contract is [binding|false]. | S=the infernal_contract:n | V=be:v | O=binding:a|false:a
 I read the fine print. | S=I | V=read:v | O=the fine_print:n
 The price is your soul. | S=the price:n | V=be:v | O=your soul:n
-The devil lies. | S=the devil:n | V=lie:v
-I collect the debt. | S=I | V=collect:v | O=the debt:n
+The devils lie. | S=the pl devil:n | V=lie:v
+I collect the debts. | S=I | V=collect:v | O=the pl debt:n

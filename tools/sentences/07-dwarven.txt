@@ -16,7 +16,7 @@ The master teaches the apprentice. | S=the master:n | V=teach:v | O=the apprenti
 
 ## Clan and halls
 My clan is old. | S=my clan:n | V=be:v | O=old:a
-The hall is [deep|large]. | S=the hall:n | V=be:v | O=deep:a|large:a
+The halls are [deep|large]. | S=the pl hall:n | V=be:v | O=deep:a|large:a
 My father has a beard. | S=my father:n | V=have:v | O=a beard:n
 We keep our oath. | S=WE | V=keep:v | O=our oath:n
 I do not forget. | S=I | V=forget:v/neg
@@ -24,6 +24,6 @@ I do not forget. | S=I | V=forget:v/neg
 ## Grudges and honour
 I remember the wrong. | S=I | V=remember:v | O=the wrong:n
 The grudge is old. | S=the grudge:n | V=be:v | O=old:a
-The clan honors the ancestor. | S=the clan:n | V=honor:v | O=the ancestor:n
+The clan honors the ancestors. | S=the clan:n | V=honor:v | O=the pl ancestor:n
 Where is the mine? | init=WHERE | V=be:v | S=the mine:n
 The vein is [rich|deep]. | S=the vein:n | V=be:v | O=rich:a|deep:a

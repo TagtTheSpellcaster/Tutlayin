@@ -12,7 +12,7 @@ import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -76,6 +76,7 @@ function calqueOf(parts, entry) {
             case 'stem': case 'stem-alt': return entry.lemma.replace(/\s+/g, '_');
             case 'broken': return `${entry.lemma.replace(/\s+/g, '_')}[many]`;
             case 'suppletive': return `${entry.lemma}[${glossOf(p, entry).split('.').pop()}]`;
+            case 'repeated': return 'many';
             case 'number': return m === 'dual' ? 'two' : 'many';
             case 'gender': return `(${m[0]})`;
             case 'case': return CASE_CALQUE[m];
@@ -135,8 +136,8 @@ function pickAdjective(lang) {
     return e ?? null;
 }
 
-const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP' };
-const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for' };
+const FUNCTION_CODES = { 'function.the': 'DEF', 'function.a': 'INDF', 'grammar.prohibitive_marker': 'PROH', 'grammar.question_particle': 'Q', 'grammar.that': 'COMP', 'function.that_relative': 'REL', 'grammar.progressive_marker': 'PROG', 'grammar.perfect_marker': 'PRF', 'grammar.passive_marker': 'PASS', 'grammar.applicative_marker': 'APPL', 'grammar.causative_marker': 'CAUS', 'grammar.antipassive_marker': 'ANTIP', 'grammar.witnessed_marker': 'DIR', 'grammar.reported_marker': 'REP', 'grammar.polite_marker': 'HON', 'grammar.more': 'CMPR', 'grammar.topic_marker': 'TOP', 'grammar.plural_marker': 'PL' };
+const CODE_CALQUE = { DEF: 'the', INDF: 'a', PROH: 'do-not', Q: '?', COMP: 'that', REL: 'that', PROG: 'ing', PRF: 'have', PASS: 'be-done', APPL: 'for', CAUS: 'make', ANTIP: 'someone', DIR: 'seen', REP: 'told', HON: 'sir', CMPR: 'more', TOP: 'as-for', PL: 'many' };
 // a realised universal sentence, first alternative of every group, glossed word by word
 function sentenceExample(lang, re) {
     const s = lang.samples?.find(x => re.test(x.english));
@@ -193,7 +194,14 @@ function morphTypeTopic(lang, noun) {
 }
 
 function numberTopic(lang, noun) {
-    const { spec } = morphOf(lang);
+    const { spec } = morphOf(lang), { plural } = lang.syntax;
+    if (plural) {
+        const t = topic('number', 'Number', `number.${plural.system}`);
+        t.local.push(lang.syntax.pluralText);
+        t.examples.push(...pluralExamples(lang).map(s => glossSentence(lang, s)));
+        if (t.examples.length) t.box = { lines: ['Word for word, in the order the language puts them.'], calque: (t.examples[1] ?? t.examples[0]).calque, note: NOTE };
+        return t;
+    }
     if (spec.morphology === 'isolating' || !noun || !spec.numbers.includes('plural')) return null;
     const t = topic('number', 'Number', spec.numbers.includes('dual') ? 'number.dual' : 'number.plural');
     let last;

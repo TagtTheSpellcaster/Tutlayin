@@ -11,6 +11,7 @@ import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
 import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE } from './possession.js';
 import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
 import { chooseAlienability, isInalienable, pronounFor } from './alienability.js';
+import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -72,7 +73,7 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), alienability: lang.alienability ?? chooseAlienability(spec), plural: lang.plural ?? null, used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -135,11 +136,18 @@ function chooseNumerals(np, ctx) {
     return usable;
 }
 
+// A number the endings of the language do not have is not looked for: a dual is then a plural, a plural the plain noun.
+// (Isolating languages have no endings: the plural stays, for pluralWord().)
+function shownNumber(number, { numbers, morphology }) {
+    if (numbers.includes(number) || morphology === 'isolating') return number;
+    return number === 'dual' && numbers.includes('plural') ? 'plural' : 'singular';
+}
+
 // What the parts of a noun phrase need to know of each other. `determiners` gets the form of the determiner for each head, in headPhrase().
 function analysePhrase(np, role, ctx) {
     const heads = ctx.alternatives(np.head), determiner = chooseDeterminer(np, ctx);
     const possessor = choosePossessor(np, heads, ctx), numerals = chooseNumerals(np, ctx);
-    return { np, role, heads, determiner, possessor, numerals, number: np.number ?? role.agree?.number ?? 'singular', determiners: [] };
+    return { np, role, heads, determiner, possessor, numerals, number: shownNumber(np.number ?? role.agree?.number ?? 'singular', ctx.spec), determiners: [] };
 }
 
 // The number of a counted noun: no plural marking with classifiers.
@@ -194,6 +202,19 @@ function withAdjective(h, headToken, number, p, ctx) {
     return spec.adjPosition === 'before' ? [adjective, headToken] : [headToken, adjective];
 }
 
+// The plural of isolating languages (plural.js): the noun said twice, or a word before or after noun and adjective. Never with a numeral.
+const isPlural = (h, p, ctx) => p.np.number === 'plural' && !p.numerals && showsPlural(h, ctx.plural);
+const repeated = token => ({ ...token, gloss: `${token.gloss} (plural: the noun said twice)`, parts: [{ text: token.form, kind: 'repeated', meaning: 'plural' }] });
+// One plural word for all the alternatives if they all take it, otherwise one for each that does. Returns the phrases.
+function withPluralWord(phrases, p, ctx) {
+    if (ctx.plural?.system !== 'word') return phrases;
+    const marked = p.heads.map(h => isPlural(h, p, ctx));
+    if (!marked.includes(true)) return phrases;
+    const join = phrase => place(phrase, ctx.word(ctx.need(PLURAL_MARKER)), ctx.plural.place);
+    if (phrases.length > 1 && marked.every(Boolean)) return [join([{ kind: 'alts', options: phrases }])];
+    return phrases.map((x, i) => marked[i] ? join(x) : x);
+}
+
 // One of the alternatives of the head with its numeral and its adjective.
 function headPhrase(h, p, ctx) {
     const { np, role, determiner } = p, { number, tokens: counted } = countHead(h, p, ctx);
@@ -206,6 +227,7 @@ function headPhrase(h, p, ctx) {
     const headToken = ctx.word(h, isDemonstrative(h) ? aloneFeatures(ctx.morph.affixes.determiners, ctx.spec, role.case) : features);
     if (np.there) return [headToken, ctx.word(ctx.need(THERE))];
     const phrase = withAdjective(h, headToken, number, p, ctx);
+    if (isPlural(h, p, ctx) && ctx.plural.system === 'repeat') phrase.splice(phrase.indexOf(headToken) + 1, 0, repeated(headToken));
     return ctx.numerals?.config.position === 'after' ? [...phrase, ...counted] : [...counted, ...phrase];
 }
 
@@ -250,7 +272,7 @@ function nounPhrase(np, role, ctx) {
     const mixed = np.and ? null : mixedPossession(np, role, ctx);
     if (mixed) return mixed;
     const p = analysePhrase(np, role, ctx), { heads } = p, adpPos = adpositionPosition(ctx.spec.order);
-    const { before, core, after } = placeDeterminer(heads.map(h => headPhrase(h, p, ctx)), p);
+    const { before, core, after } = placeDeterminer(withPluralWord(heads.map(h => headPhrase(h, p, ctx)), p, ctx), p);
     let tokens = core;
     if (np.gen) tokens = withGenitive(tokens, np.gen, p.possessor.owner, ctx, adpPos);
     if (np.rel) tokens = withRelative(tokens, np.rel, p.number, ctx, adpPos);
@@ -354,7 +376,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const person = template.mood === 'imperative' ? 2 : opts.gap === 'S' && opts.person ? opts.person : (sPronoun?.features.person ?? 3);
     const personNumber = opts.gap === 'S' ? (opts.headNumber ?? 'singular') : template.S?.and ? 'plural' : (sPronoun?.features.number ?? template.S?.number ?? 'singular');
     const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun);
-    return { template, opts, owning, missing, tense, verbEntry, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
+    return { template, opts, owning, missing, copula, tense, verbEntry, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
 }
 
 function addSubject(c, ctx) {
@@ -377,7 +399,8 @@ function addObject(c, ctx) {
         const cls = typeof np.refl === 'string' ? np.refl : sPronoun?.tags?.includes('male') ? 'male' : sPronoun?.tags?.includes('female') ? 'female' : 'neutral';
         np = { head: reflexiveRef(ctx.info, person, personNumber, personNumber === 'plural' && person === 3 ? 'plural' : cls) };
     }
-    c.parts.O = (np.adp ? prepositionalPhrase(np, ctx, c.adpPos) : nounPhrase(np, { case: c.caseO, agree: c.agree }, ctx)).tokens;
+    // only what is said of the subject agrees with it: "the workers carry the nectar" has one nectar
+    c.parts.O = (np.adp ? prepositionalPhrase(np, ctx, c.adpPos) : nounPhrase(np, { case: c.caseO, agree: c.copula ? c.agree : undefined }, ctx)).tokens;
 }
 
 function addVerb(c, ctx) {
@@ -536,7 +559,7 @@ function clauseTokens(template, ctx, top, opts = {}) {
 
 export function realize(template, lang) {
     const { spec } = lang;
-    if (template.requires?.number && !spec.numbers.includes(template.requires.number)) return { id: template.id, english: template.en, skipped: 'unavailable' };
+    if (template.requires?.number && !spec.numbers.includes(template.requires.number) && !(template.requires.number === 'plural' && hasPlural(lang.plural))) return { id: template.id, english: template.en, skipped: 'unavailable' };
     if (template.requires?.gender && !spec.genders.length) return { id: template.id, english: template.en, skipped: 'unavailable' };
     const ctx = makeContext(lang);
     try {
@@ -554,7 +577,7 @@ export function realize(template, lang) {
 
 // What realize() needs of a finished language.
 function parts({ spec, morphology: { model, affixes }, syntax: s, lexicon, numerals }) {
-    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability };
+    return { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula, alienability: s.alienability, plural: s.plural };
 }
 
 // "My mother", "my hand", "my dog", "the hand of the man" and the like, for the guide and the tables.
@@ -564,6 +587,14 @@ export function possessorExamples(lang) {
         { en: `my ${n}`, initial: [{ head: `${n}:noun`, poss: 'my:determiner' }] },
         { en: `the ${n} of the man`, initial: [{ head: `${n}:noun`, det: 'definite', gen: man }] }
     ]).map((t, i) => realize({ id: `possessor${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// "The dog", "the dogs" and the like in an isolating language, for the guide and the tables.
+export function pluralExamples(lang) {
+    if (!lang.syntax.plural) return [];
+    const own = parts(lang), the = (head, more = {}) => ({ head: `${head}:noun`, det: 'definite', ...more }), many = { number: 'plural' };
+    return [['the dog', the('dog')], ['the dogs', the('dog', many)], ['the men', the('man', many)], ['the good men', the('man', { ...many, adj: 'good:adjective' })], ['two dogs', { head: 'dog:noun', num: 2 }]]
+        .map(([en, np], i) => realize({ id: `plural${i + 1}`, en, initial: [np] }, own)).filter(r => !r.skipped);
 }
 
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.

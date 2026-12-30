@@ -3,7 +3,7 @@
 
 ## Voice and valency
 The [door|window] was opened by the man. | tense=past | S=the door:n|window:n | V=open:v/passive | A=by>the man:n
-The [wolf|dog] was killed by the hunter. | tense=past | S=the wolf:n|dog:n | V=kill:v/passive | A=by>the hunter:n
+The [wolf|dog] was killed by the hunters. | tense=past | S=the wolf:n|dog:n | V=kill:v/passive | A=by>the pl hunter:n
 The bread was eaten. | tense=past | S=the bread:n | V=eat:v/passive
 The [man|woman] is eating. | S=the man:n|woman:n | V=eat:v/antipassive,prog
 The woman ate bread. | tense=past | S=the woman:n | V=eat:v/antipassive | A=to>bread:n

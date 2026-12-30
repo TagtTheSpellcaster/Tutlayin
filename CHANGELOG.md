@@ -4,6 +4,19 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.52.0
+- **Plural in isolating languages** (`src/syntax/plural.js`), which had none until now. One system for each language, drawn from the seed:
+  - **plural word** (60%): *PL dog* or *dog PL*, a root of its own (50%), the word for *they* (35%; never without a copula) or for *all* (15%); in 80% of the languages before the noun if the verb precedes the object, after it otherwise;
+  - **reduplication** (15%): the noun is said twice, *dog dog*;
+  - **none** (25%).
+- With obligatory classifiers the shares are 30 / 0 / 70, and the plural word goes only with nouns for people, gods and spirits. A counted noun is never marked.
+- **Sentences**: three universal sentences and one or two in each genre now have a plural (*The runes burn*); no sentence was added. Three genre sentences that were plural only in English (*The raiders come from the mountain, I exhume the bones, We trade horses*) are now plural in the language too. A language without plural shows the plain noun.
+- Fix: the object took the number of a plural subject (*the workers carry the nectar* had a plural *nectar*); it could not be seen, since the only sentence with a plural subject had a plural object. Only a predicate agrees with the subject.
+- Fix: in languages with endings but without plural a noun or an adjective in the plural lost its endings of gender and case.
+- *Number* topic of the Grammar guide for isolating languages, with a text for each system; new card *Plural* among the tables, facts in the Description and in the *Texts* tab, new section *Plural* in the exports.
+- Consequence for existing seeds: words and endings are unchanged; the plural word is an added entry. In isolating languages the sentences and the two idioms with a plural (*the road of the ships, a fox among friends*) change or appear; in the others only the sentences that were made plural.
+- Tests: `plural.test.mjs`.
+
 ## 1.51.1
 - Fix: the six idioms with *of* (*a heart of stone, the tongue of a snake, a hand of iron, the eye of the day, the road of the ships, the tooth of war*) never appeared in any language: their genitive was written in a form the realiser cannot read, and they were left out without notice.
 - Consequence for existing seeds: languages that had drawn one of them now show it, so that every language has its twelve idioms; nothing else changes.

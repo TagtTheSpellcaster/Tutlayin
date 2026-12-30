@@ -2,7 +2,7 @@
 
 ## Water and weather
 The tide [rises|falls]. | S=the tide:n | V=rise:v|fall:v
-The wave is large. | S=the wave:n | V=be:v | O=large:a
+The waves are large. | S=the pl wave:n | V=be:v | O=large:a
 The current is strong. | S=the current:n | V=be:v | O=strong:a
 The water is deep. | S=the water:n | V=be:v | O=deep:a
 The storm comes. | S=the storm:n | V=come:v
@@ -18,7 +18,7 @@ Land! | init=land:n
 Where is the shore? | init=WHERE | V=be:v | S=the shore:n
 
 ## Creatures of the deep
-We hunt the whale. | S=WE_IN | V=hunt:v | O=the whale:n
+We hunt the whales. | S=WE_IN | V=hunt:v | O=the pl whale:n
 The harpoon is in the whale. | S=the harpoon:n | V=be:v | O=in>the whale:n
 The fish swims in the kelp. | S=the fish:n | V=swim:v | A=in>the kelp:n
 The shoal is large. | S=the shoal:n | V=be:v | O=large:a

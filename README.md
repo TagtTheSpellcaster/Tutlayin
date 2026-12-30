@@ -179,6 +179,16 @@ A suffix whose second form would be confused with another suffix does not altern
 - Alternatives of different classes in one sentence (*my [friend|mother]*) become a whole phrase each (`mixedPossession` in `realize.js`).
 - Limits: the shares are estimates (the mean over the genres was compared with chapter 59 of WALS); two classes at most; no obligatory possessor (*a mother* is possible) and no possessive classifiers; in isolating languages without articles *I hand* can be ambiguous, above all where possession is expressed with a topic (*I, a hand exists*).
 
+## Plural in isolating languages
+`src/syntax/plural.js`. The other languages have a plural affix (options *Plural* and *Number*); isolating languages have one of these systems, drawn from the seed, with no control to force it:
+- **Plural word** (60%): a separate word in the noun phrase, *PL dog* or *dog PL*, outside the adjective and inside the article. It is a root of its own (50%), the word for *they* (35%) or the word for *all* (15%); in languages without a copula never *they*, or *they dog* would also be *they are dogs*. It stands before the noun in verb–object languages and after it in object–verb ones (80%), or the other way round.
+- **Reduplication** (15%): the noun is said twice, *dog dog*.
+- **None** (25%): *dog* is one or many; the sentences that need a plural are skipped.
+- **With obligatory classifiers** the shares are 30 / 0 / 70, and the plural word goes only with nouns for people, gods and spirits.
+- A counted noun is never marked: *two dog*.
+- The plural word is made after every other word, so no other form depends on it. `spec.plural` stays `none` and `spec.numbers` `['singular']`: they speak of affixes, and classifiers and language codes depend on them; the system is in `lang.syntax.plural`.
+- Limits: the shares are estimates, not checked against WALS; the plural is always marked where the sentence has one, while in many natural languages it is optional; no words for singular or dual, no associative plural (*John and the others*); demonstratives have no plural of their own; only whole nouns are repeated, and long ones too.
+
 ## Export
 After generating a language, the result panel offers: **Language sheet (HTML)** (standalone, printable), **Markdown**, **Lexicon (CSV)** (UTF-8 with BOM, opens in spreadsheets) and **Language (JSON)** (spec, phonology, morphology, lexicon, sentences). The sheet holds overview, phonology, noun/adjective/verb paradigms, clause structure, universal and specialised sentences and the full lexicon.
 

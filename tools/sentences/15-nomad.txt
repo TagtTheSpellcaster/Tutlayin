@@ -2,7 +2,7 @@
 
 ## Herd and camp
 We migrate with the herd. | S=WE | V=migrate:v | A=with>the herd:n
-The horse is [fast|strong]. | S=the horse:n | V=be:v | O=fast:a|strong:a
+The horses are [fast|strong]. | S=the pl horse:n | V=be:v | O=fast:a|strong:a
 The yurt is [warm|small]. | S=the yurt:n | V=be:v | O=warm:a|small:a
 We drink mare's milk. | S=WE | V=drink:v | O=mare's_milk:n
 The herd eats the grass. | S=the herd:n | V=eat:v | O=the grass:n
@@ -31,4 +31,4 @@ I ride the horse. | S=I | V=ride:v | O=the horse:n
 The guest is holy. | S=the guest:n | V=be:v | O=holy:a
 The khan rides at dawn. | S=the khan:n | V=ride:v | A=at>the dawn:n
 The pasture is [green|dry]. | S=the pasture:n | V=be:v | O=green:a|dry:a
-We trade horses. | S=WE | V=trade:v | O=horse:n
+We trade horses. | S=WE | V=trade:v | O=pl horse:n

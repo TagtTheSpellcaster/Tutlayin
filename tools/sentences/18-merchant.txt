@@ -24,7 +24,7 @@ The ledger is open. | S=the ledger:n | V=be:v | O=open:a
 ## Weights and measures
 The weight is [large|small]. | S=the weight:n | V=be:v | O=large:a|small:a
 Measure the [salt|cloth]. | mood=imperative | V=measure:v | O=the salt:n|cloth:n
-I count the coin. | S=I | V=count:v | O=the coin:n
+I count the coins. | S=I | V=count:v | O=the pl coin:n
 The scale is [true|false]. | S=the scale:n | V=be:v | O=true:a|false:a
 The market is [open|closed]. | S=the market:n | V=be:v | O=open:a|closed:a
 We trade in [salt|silk]. | S=WE | V=trade:v | A=in>salt:n|silk:n

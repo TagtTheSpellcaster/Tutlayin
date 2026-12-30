@@ -8,8 +8,8 @@ The queen has the brood. | S=the queen:n | V=have:v | O=the brood:n
 We build the hive. | S=WE | V=build:v | O=the hive:n
 
 ## Work and swarm
-The worker carries the nectar. | S=the worker:n | V=carry:v | O=the nectar:n
-The drone does not work. | S=the drone:n | V=work:v/neg
+The workers carry the nectar. | S=the pl worker:n | V=carry:v | O=the nectar:n
+The drones do not work. | S=the pl drone:n | V=work:v/neg
 The swarm comes. | S=the swarm:n | V=come:v
 The swarm flies. | S=the swarm:n | V=fly:v
 We are many. | S=WE | V=be:v | O=many:d

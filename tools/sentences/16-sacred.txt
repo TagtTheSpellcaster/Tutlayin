@@ -10,7 +10,7 @@ The god is [good|great]. | S=the god:n | V=be:v | O=good:a|great:a
 ## Pilgrimage
 We walk to the temple. | S=WE_IN | V=walk:v | A=to>the temple:n
 The pilgrimage is long. | S=the pilgrimage:n | V=be:v | O=long:a
-The pilgrim is tired. | S=the pilgrim:n | V=be:v | O=tired:a
+The pilgrims are tired. | S=the pl pilgrim:n | V=be:v | O=tired:a
 
 ## Sin and mercy
 The priest absolves my sin. | S=the priest:n | V=absolve:v | O=my sin:n

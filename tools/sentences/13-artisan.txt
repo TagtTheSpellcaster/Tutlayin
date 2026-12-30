@@ -3,7 +3,7 @@
 ## Workshop and guild
 The workshop is [warm|large]. | S=the workshop:n | V=be:v | O=warm:a|large:a
 I work in the workshop. | S=I | V=work:v | A=in>the workshop:n
-The master teaches the apprentice. | S=the master:n | V=teach:v | O=the apprentice:n
+The master teaches the apprentices. | S=the master:n | V=teach:v | O=the pl apprentice:n
 The journeyman leaves the workshop. | S=the journeyman:n | V=leave:v | O=the workshop:n
 The guild is old. | S=the guild:n | V=be:v | O=old:a
 
@@ -22,7 +22,7 @@ The work is good. | S=the work:n | V=be:v | O=good:a
 The master looks at my work. | S=the master:n | V=look:v | A=at>my work:n
 
 ## Trade and craft secrets
-The joint is [tight|loose]. | S=the joint:n | V=be:v | O=tight:a|loose:a
+The joints are [tight|loose]. | S=the pl joint:n | V=be:v | O=tight:a|loose:a
 The glue is dry. | S=the glue:n | V=be:v | O=dry:a
 I polish the work. | S=I | V=polish:v | O=the work:n
 The master has a secret. | S=the master:n | V=have:v | O=a secret:n

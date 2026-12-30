@@ -9,6 +9,7 @@ import { describeGender } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
+import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
@@ -477,6 +478,11 @@ function verbalTopics(lang) {
 }
 const syntaxProdrop = lang => lang.syntax.prodrop ? 'Subject pronouns are dropped.' : 'Subject pronouns are always expressed.';
 
+function demonstrativeWord(lang, row) {
+    const e = lang.lexicon.find(x => x.id === row.id), parts = row.cells[0].parts;
+    return { words: [{ form: parts.map(p => p.text).join(''), seg: parts.map(p => p.text).join('-'), gloss: parts.map(p => glossOf(p, e)).join('-') }], translation: row.label };
+}
+
 // ---- syntactic topics: realised sentences ----
 function syntaxTopics(lang) {
     const L = lang.syntax, out = [];
@@ -496,7 +502,10 @@ function syntaxTopics(lang) {
     add('comparison', 'Comparison', 'comparison', [/^The road is/, /^This is (better|worse)/], ['Standard of comparison: the word for “than”.']);
     add('reported-speech', 'Reported speech', 'reported-speech', [/^He said that/, /^She said:/], [`Reported speech: ${L.subordinationText.reported}; quotation marker: ${L.subordinationText.quotative}. ${cap(L.localText.tenseSequence)}.`]);
     add('information', 'Information structure', 'information', [], [`Topic: ${L.informationText.topic}. Focus: ${L.informationText.focus}.`]);
-    add('demonstratives', 'Demonstratives and reflexives', 'demonstratives', [/^This is \[?large|^Who is this|^What is this|^This is good/], [`Demonstratives: ${L.informationText.demonstratives}. Reflexives: ${L.informationText.reflexive}. Politeness: ${L.localText.register}.`]);
+    const D = L.information.demonstrative;
+    const t = add('demonstratives', 'Demonstratives and reflexives', `demonstratives.${D.third ?? D.terms}`, [/^This is \[?large|^Who is this|^What is this|^This is good/, /^This is .* than that/, ...(extraTerms(D).length ? [/^Do not \[touch/] : [])], [...L.demonstrativesText, `Position: ${D.position} the noun; a demonstrative replaces the article. Reflexives: ${L.informationText.reflexive}. Politeness: ${L.localText.register}.`]);
+    // the words themselves come first, in their base form; the contrast of a language with one term is seen in the sentences
+    t.examples.unshift(...demonstrativeTable(lang).rows.filter(r => r.cells[0].tail === null).map(r => demonstrativeWord(lang, r)));
     return out;
 }
 

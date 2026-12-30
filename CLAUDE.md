@@ -12,7 +12,7 @@ Architettura, sistemi e limiti sono descritti in `README.md`; la storia delle sc
 - `python3 -m http.server` nella cartella, poi `http://localhost:8000` (su Windows può essere `python`). Da `file://` non funziona. Con Python 3.14 su Windows il server a volte tronca `render.js` e la pagina resta su "Loading vocabulary…": ricaricare, o usare un altro server statico.
 - `npm test`: tutta la suite, circa 6 minuti su 2 core, 3-4 su 8. Un solo file: `node --test tests/gender.test.mjs`.
 - `node tools/validate.mjs`: controllo del dizionario.
-- `node tools/fingerprint.mjs > before.txt`: impronte di 76 lingue, da rifare dopo la modifica e confrontare. Non aggiungere questi file al repository.
+- `node tools/fingerprint.mjs > before.txt`: impronte di 76 lingue, da rifare dopo la modifica e confrontare. Non aggiungere questi file al repository. Usa solo i seed `g1` e `g2`: i sistemi decisi dal solo seed (pronomi, dimostrativi) vi compaiono in pochi tipi, quindi per quelli confronta anche altri seed.
 
 ## Procedura per ogni versione
 1. Se la richiesta lascia aperta una scelta linguistica, proponi una soluzione e chiedi prima di iniziare.
@@ -33,7 +33,7 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - **Madre e figlia:** lessico e affissi nascono nella lingua madre; `src/history/changes.js` li porta alla figlia. `protoForm` è la forma madre, `form` quella attuale. `lang.spec` porta la fonotassi della figlia, `affixes.history.spec` quella della madre.
 - **Proprietà non enumerabili:** `affixes.history` e `affixes.harmony` si perdono copiando `affixes` con lo spread. Passa l'oggetto originale a `inflect()`.
 - **Celle di persona:** nelle lingue con due "noi" la cella `1.plural` diventa `1.exclusive` e `1.inclusive` (così il duale). Per elencarle usa `personCells(spec, affixes)`, per cercarne una `cellIn()`.
-- **Aggiunte tardive:** parole e desinenze di una funzione nuova nascono dopo tutte le altre, con generatori propri (come in `pronouns.js`), così le lingue esistenti non cambiano. I pronomi aggiunti non sono nel dizionario: non dare per scontato che ogni voce del lessico ci sia.
+- **Aggiunte tardive:** parole e desinenze di una funzione nuova nascono dopo tutte le altre, con generatori propri (come in `pronouns.js` e `demonstratives.js`, tramite `late-words.js`), così le lingue esistenti non cambiano. I pronomi e i dimostrativi aggiunti non sono nel dizionario: non dare per scontato che ogni voce del lessico ci sia.
 - **Oggetti in cache:** lessico, spec e vocabolario sono chiavi di `WeakMap`: non modificarli sul posto.
 - **Regole fonetiche:** l'etichetta deve descrivere del tutto la regola, perché la cache dei risultati usa `id|label`. `src/writing/system.js` legge l'etichetta della palatalizzazione.
 - `data/sentence-templates.json` è generato da `tools/sentences/`: modifica i sorgenti, non il JSON.
@@ -52,17 +52,22 @@ Versioni: MAJOR.MINOR.PATCH. Nuova funzione = MINOR, correzione = PATCH.
 - Pronomi nelle flessive con genere: *he, she, it* e i riflessivi hanno le desinenze del proprio genere, gli altri quelle del primo.
 - Determinanti (1.46.0, `src/morphology/determiners.js`): gerarchia articolo → dimostrativo → aggettivo; numerali solo *uno* o *uno e due*, solo nelle flessive; nessun accordo nelle isolanti. Desinenze proprie al nominativo singolare nelle flessive. Solo l'articolo definito può essere posposto; il suffisso sta sul nome, mai sull'aggettivo. Decide il seed, senza selettore; i possessivi restano invariabili.
 - Pronomi (1.47.0, `src/morphology/pronouns.js`): inclusivo/esclusivo nel 30% delle lingue, anche in desinenze verbali e possessivi; *we* si segna frase per frase (`WE` esclusivo, `WE_IN` inclusivo); duale in tutte le lingue con il duale; *you* femminile nel 10% delle lingue con genere; nessun genere in prima persona; terza persona unica solo nelle lingue senza genere. Decide il seed, senza selettori.
+- Dimostrativi (1.48.0, `src/morphology/demonstratives.js`): un termine 5%, due 50%, tre 30%, due + altezza 7%, due + visibilità 8%; mai più di una dimensione aggiuntiva. Terzo termine: metà delle volte vicino a chi ascolta, metà molto lontano. Altezza: *that* + *up/down*, *that* semplice per lo stesso livello. Visibilità: radice propria per ciò che non si vede. Da solo prende sempre il caso; dove i dimostrativi si accordano è neutro (maschile se manca il neutro) e l'aggettivo del predicato concorda. Lingue a un termine: niente *that* nel lessico, nei confronti *this* + *there*; *here* e *there* restano due. Decide il seed, senza selettore.
 
-## Stato: 1.47.0
-Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47).
+## Stato: 1.48.0
+Fatto di recente: genere grammaticale (1.42), Web Worker e velocità (1.43), fonotassi della figlia e armonia vocalica (1.44), radici e schemi per il modello semitico (1.45), cinque correzioni nate dal confronto con GramBank (1.45.1), accordo dei determinanti e articolo posposto (1.46), pronomi (1.47), dimostrativi (1.48).
+
+Controlli fatti sulla 1.48.0: suite completa (328 test); 108 lingue confrontate con la 1.47.0, dove cambiano solo i dimostrativi e le frasi che li contengono o che hanno un predicato con più aggettivi; scheda e guida nel browser integrato, anche a 390 px.
 
 Da verificare (autore):
 - Firefox e Safari reali, soprattutto "Copy lexicon" in Safari.
-- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*` e i due `pronouns.*`.
+- Gli esempi di lingue naturali in `src/grammar/texts.js`, scritti senza fonti, compresi i due testi `determiners.*`, i due `pronouns.*` e i sei `demonstratives.*`.
 - Gli elenchi di parole maschili e femminili in `src/morphology/gender.js`.
 - Le percentuali dei determinanti e la soglia di 5 nomi per i campi semantici: sono stime.
 - La lunghezza dell'articolo suffisso: usa la forma intera di *the*, anche di due sillabe.
 - Quali frasi con *we* sono inclusive (`WE_IN` in `tools/sentences/`) e le percentuali dei pronomi.
+- La posizione di *there* in *this there*: sempre dopo, in ogni lingua.
+- I termini di altezza e visibilità come alternative in "Do not [touch|eat|take] this": il piano parlava solo del terzo termine, e "that out of sight" con *touch* ed *eat* è forzato. Per toglierli basta limitare `whichDemonstrative()` in `src/syntax/realize.js` al sistema a tre termini.
 - I casi dubbi (⚠) di `docs/grambank.md`.
 
 ### Piano: GramBank
@@ -70,13 +75,11 @@ Da verificare (autore):
 
 1. Correzioni: fatto (1.45.1).
 2. Accordo dei determinanti e articolo posposto: fatto (1.46.0).
-3. Pronomi: fatto (1.47.0). **Prossimo: dimostrativi, 1.48.0** (GB035, 036, 037). Scelte già approvate:
-   - Sistemi: un termine 5%, due 50%, tre 30%, due + altezza 7%, due + visibilità 8%; mai più di una dimensione aggiuntiva.
-   - Terzo termine: metà delle volte vicino a chi ascolta, metà molto lontano. Compare come alternativa in "Do not [touch|eat|take] this".
-   - Altezza: *that* + *up/down*; *that* semplice per lo stesso livello. Visibilità: radice propria per ciò che non si vede.
-   - Dimostrativo da solo: prende sempre il caso; dove i dimostrativi si accordano è neutro (maschile se manca il neutro) e l'aggettivo del predicato concorda.
-   - Lingue a un termine: *that* sparisce dal lessico e nei confronti diventa *this* + *there* (oggi è un errore). *Here* e *there* restano due.
-4. Possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117). Da decidere: quali costruzioni oltre a "I have", quando la copula manca.
+3. Pronomi: fatto (1.47.0). Dimostrativi: fatto (1.48.0).
+4. **Prossimo:** possesso e copula (GB059, 252, 253, 254, 256; valore 0 per GB117). Da decidere: quali costruzioni oltre a "I have", quando la copula manca. Proposte, **non ancora approvate**:
+   - Possesso predicativo, una strategia per lingua: *have* (oggi l'unica), "a me è" (dativo), "presso di me è" (locativo), "il mio X è" (genitivo), "sono con X" (comitativo). Percentuali da fissare.
+   - Copula: sempre presente, assente solo al presente, sempre assente. Da decidere se vale anche con aggettivi e luoghi, e come si comportano le isolanti, che non marcano il tempo.
+   - Possesso inalienabile (GB059): corpo e parentela con una costruzione diversa; il dizionario ha già i domini `body` e `family`.
 5. Numero e reduplicazione (GB318 con 316 e 317, 046, 158, 159, 160). Da decidere: parola di plurale nelle isolanti, plurale associativo, funzioni della reduplicazione.
 6. Domande e comparativi (GB257, 260, 264, 285, 286, 265, 270). Da decidere anche se alcune lingue SVO invertono verbo e soggetto nelle domande: oggi nessuna lo fa.
 7. Verbo (GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298). Tocca il cuore della flessione.
@@ -88,5 +91,6 @@ Da rimandare: GB116, 129, 291, 329, 336. GB402 richiede una riga sola e può ent
 - Verbi semitici coniugati per schemi; consonanti doppie e vocali lunghe.
 - Pronomi di terza persona secondo il genere grammaticale; accordo di genere nei verbi e nei possessivi; articolo suffisso che passa all'aggettivo (bulgaro, rumeno).
 - Genere in prima persona (GB197); frasi rivolte a una donna, per mostrare il *you* femminile; *mine* e *ours* inclusivi ed esclusivi.
-- Selettori per sistema di genere, armonia, posizione dell'articolo e pronomi, oggi decisi dal seed.
+- Dimostrativi: *here* e *there* con gli stessi termini, forme plurali da soli (*these are good*), termini aggiuntivi nei testi.
+- Selettori per sistema di genere, armonia, posizione dell'articolo, pronomi e dimostrativi, oggi decisi dal seed.
 - Registro cortese/onorifico; fusione di due generi linguistici; parole bloccabili o modificabili; famiglie lessicali più ricche.

@@ -26,7 +26,7 @@ I want to [sleep|eat|drink]. | S=I | V=want:v | O=sleep:v|eat:v|drink:v
 [Danger|Fire]! | init=danger:n|fire:n
 [Run|Hide|Stop]! | mood=imperative | V=run:v|hide:v|stop:v
 Help me! | mood=imperative | V=help:v | O=ME
-Do not [touch|eat|take] this. | mood=imperative | V=touch:v|eat:v|take:v/neg | O=THIS
+Do not [touch|eat|take] this. | mood=imperative | V=touch:v|eat:v|take:v/neg | O=THIS_ALL
 
 ## Affection and kinship
 I [love|trust|help] you. | S=I | V=love:v|trust:v|help:v | O=YOU_O

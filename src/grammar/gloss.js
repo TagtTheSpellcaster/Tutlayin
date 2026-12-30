@@ -33,7 +33,8 @@ const cell = c => { const [p, n] = String(c).split('.'); return `${p}${NUMBER[n]
 // a personal pronoun: 1SG, 2SG.F, 1PL.INCL, 1SG.OBJ
 export const pronounGloss = e => `${cell(`${e.features.person}.${e.features.number ?? 'singular'}`)}${e.features.person === 2 && e.tags?.includes('female') ? '.F' : ''}${e.features.role === 'object' ? '.OBJ' : ''}`;
 const need = (map, key, what) => { if (!(key in map)) throw new Error(`no gloss for ${what} "${key}"`); return map[key]; };
-const lemmaGloss = e => e.lemma.replace(/[\s']+/g, '.');
+// the terms a language has besides this and that are told apart by their gloss: that.near.you
+const lemmaGloss = e => (e.gloss && e.id?.startsWith('demonstrative.') ? `${e.lemma} ${e.gloss}` : e.lemma).replace(/[\s']+/g, '.');
 
 // meaning (as inflect() reports it) -> gloss codes joined with dots
 export function glossOf(part, entry) {

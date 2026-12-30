@@ -4,6 +4,7 @@
 //   adjectives: stem - GENDER - NUMBER - CASE
 //   an additive clitic (features.additive) closes the word of a noun, pronoun or adjective: stem - ... - CASE - ADD
 //   determiners (features.agree): the endings of an adjective; in fusional languages the unmarked cell has endings of its own (determiners.js)
+//   a demonstrative that stands alone (features.alone) and does not agree takes the case ending only, as a pronoun does
 //   a definite article that is a suffix (features.definite) follows the endings of the noun and has its own agreement: stem - ... - CASE - ART - ADD
 //   verbs:      stem - POTENTIAL - NEGATION - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
 import { hash, hashIndex } from '../core/rng.js';
@@ -185,7 +186,8 @@ function inflectCore(entry, features = {}, morph) {
     };
     const finish = () => ({ stem, parts, form: built() });
     const determiner = !!features.agree && ['determiner', 'numeral'].includes(entry.pos);
-    if (!(INFLECTS.has(entry.pos) || determiner) || spec.morphology === 'isolating') return finish();       // (the isolating particle is a separate word, see the grammar guide)
+    const alone = !!features.alone && entry.pos === 'determiner';
+    if (!(INFLECTS.has(entry.pos) || determiner || alone) || spec.morphology === 'isolating') return finish();       // (the isolating particle is a separate word, see the grammar guide)
 
     if (entry.pos === 'verb') return inflectVerb(entry, features, { ...morph, affixes, supp }, { parts, add, finish });
 

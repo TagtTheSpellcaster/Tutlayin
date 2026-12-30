@@ -20,7 +20,7 @@ const ids = r => r.tokens.map(t => t.id);
 
 test('information: strategies are deterministic, drawn from the allowed values, and all of them occur', () => {
     const seen = { topic: new Set(), focus: new Set(), reflexive: new Set(), position: new Set(), terms: new Set() };
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 120; i++) {
         const spec = { seed: `s${i}`, order: ['SVO', 'SOV', 'VSO'][i % 3], adjPosition: i % 2 ? 'before' : 'after' };
         const a = chooseInformation(spec), b = chooseInformation(spec);
         assert.deepEqual(a, b);
@@ -30,7 +30,7 @@ test('information: strategies are deterministic, drawn from the allowed values, 
     assert.deepEqual([...seen.focus].sort(), ['front', 'none', 'particle']);
     assert.deepEqual([...seen.reflexive].sort(), ['invariant', 'person']);
     assert.deepEqual([...seen.position].sort(), ['after', 'before']);
-    assert.deepEqual([...seen.terms].sort(), ['one', 'two']);
+    assert.deepEqual([...seen.terms].sort(), ['height', 'one', 'three', 'two', 'visibility']);
 });
 
 test('information: the reflexive follows person and number, or is a single word', () => {

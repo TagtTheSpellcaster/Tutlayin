@@ -9,6 +9,7 @@ import { chooseValency } from './valency.js';
 import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
 import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
+import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
 import { numeralForm, numeralAsEntry, isDefined, classifierFor } from '../numerals/system.js';
 
@@ -71,11 +72,23 @@ function makeContext(lang) {
     return { spec, model, index, morph, partial, word, need, alternatives, numerals, lang, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), used: {} };
 }
 
+// A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
+// "that" is "this there".
+function whichDemonstrative(np, ctx) {
+    const d = ctx.info.demonstrative;
+    if (np.head === THAT && d?.terms === 'one') return { ...np, head: THIS, there: true };
+    if (np.terms !== 'all' || Array.isArray(np.head)) return np;
+    const extra = extraTerms(d).filter(t => ctx.index.byId.has(t.id));
+    if (!extra.length) return np;
+    ctx.used.terms = extra.map(t => t.english);
+    return { ...np, head: [np.head, ...extra.map(t => t.id)] };
+}
 const genderOfHead = (h, spec) => h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
 
 // features: { case, number, agree: {gender, number} }
 function nounPhrase(np, role, ctx) {
     const { spec, word, need, alternatives } = ctx;
+    np = whichDemonstrative(np, ctx);
     const heads = alternatives(np.head);
     const pre = [];
     const D = ctx.morph.affixes.determiners;
@@ -138,13 +151,17 @@ function nounPhrase(np, role, ctx) {
         const features = { case: role.case, number: numberHere, possessor, ...(suffixed ? { definite: true } : {}) };
         if (determiner && !suffixed) determiners.push(determinerFor(h, numberHere));
         // subjects given as alternatives of different genders: one form of the predicate for each, in the same order
-        const perSubject = h.pos === 'adjective' && heads.length === 1 && !np.degree && !np.adj ? role.agree?.genders : null;
-        if (perSubject?.length > 1) return [{ kind: 'alts', options: perSubject.map(gender => [word(h, { ...features, gender })]) }];
+        const perSubject = h.pos === 'adjective' && !np.degree && !np.adj ? role.agree?.genders : null;
+        if (perSubject?.length > 1) {
+            const forms = perSubject.map(gender => word(h, { ...features, gender }));
+            return heads.length > 1 && forms.every(w => w.form === forms[0].form) ? [forms[0]] : [{ kind: 'alts', options: forms.map(w => [w]) }];
+        }
         if (h.pos === 'adjective') features.gender = role.agree?.gender ?? spec.genders[0] ?? null;
         // comparative: a suffix in agglutinative languages, otherwise the word "more" before the adjective
         const comparative = np.degree === 'comparative' && h.pos === 'adjective';
         if (comparative) features.degree = 'comparative';
-        const headTok = word(h, features);
+        const headTok = isDemonstrative(h) ? word(h, aloneFeatures(D, spec, role.case)) : word(h, features);
+        if (np.there) return [headTok, word(need(THERE))];
         const around = phrase => (counted ? (ctx.numerals.config.position === 'after' ? [...phrase, ...counted] : [...counted, ...phrase]) : phrase);
         if (comparative && !ctx.morph.affixes.comparative) return [word(need('more:adverb')), headTok];
         if (!np.adj) return around([headTok]);
@@ -187,6 +204,7 @@ function nounPhrase(np, role, ctx) {
 
 function prepositionalPhrase(pp, ctx, adpPos) {
     const { model, spec, word, need } = ctx;
+    pp = { ...pp, np: whichDemonstrative(pp.np, ctx) };
     const heads = ctx.alternatives(pp.np.head);
     const objectPronoun = heads.some(h => h.pos === 'pronoun' && h.features.role === 'object');
     const caseMarked = ['cases', 'ergative'].includes(spec.relations) || (spec.relations === 'mixed' && CORE_ADPOSITION_CASES.has(pp.case));
@@ -254,8 +272,8 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         const r = nounPhrase(template.S, { case: caseS }, ctx);
         parts.S = prodrop ? [] : r.tokens; subjectHead = r.head; subjectHeads = r.heads;
     }
-    // gender of the subject: the noun's own; for he, she and it the natural one; null (I, you, they, A and B) = the first gender
-    const subjectGender = h => !spec.genders.length ? null : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
+    // gender of the subject: the noun's own; for he, she and it the natural one; for a demonstrative that agrees neuter; null (I, you, they, A and B) = the first gender
+    const subjectGender = h => !spec.genders.length ? null : isDemonstrative(h) ? aloneGender(ctx.morph.affixes.determiners, spec) : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
     const genders = subjectHeads.map(subjectGender), mixed = new Set(genders).size > 1;
     const agree = subjectHead || subjectHeads.length || template.S?.and ? { gender: mixed ? null : genders[0] ?? null, genders: mixed ? genders.map(g => g ?? spec.genders[0]) : null, number: template.S.and ? 'plural' : (template.S.number ?? 'singular') } : undefined;
     let objectNp = template.O;
@@ -394,7 +412,7 @@ export function realize(template, lang) {
     try {
         const tokens = clauseTokens(template, lang, ctx, true);
         // a direct quotation changes the English of the sentence
-        const english = ctx.used.quote === 'direct' && template.enDirect ? template.enDirect : ctx.used.noShift && template.enNoShift ? template.enNoShift : template.en;
+        const english = ctx.used.quote === 'direct' && template.enDirect ? template.enDirect : ctx.used.noShift && template.enNoShift ? template.enNoShift : ctx.used.terms ? template.en.replace(/\bthis\b/, `[this|${ctx.used.terms.join('|')}]`) : template.en;
         const note = WE_NOTE[ctx.used.we];          // who "we" are, where the language says it
         return { id: template.id, english: note ? `${english} (${note})` : english, quote: ctx.used.quote, noShift: ctx.used.noShift, tokens, partial: ctx.partial.length ? [...ctx.partial] : undefined };
     } catch (e) {

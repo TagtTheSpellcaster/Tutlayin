@@ -1,6 +1,7 @@
 import { inflect } from './inflect.js';
 import { numeralAsEntry } from '../numerals/system.js';
 import { agreementOf } from './determiners.js';
+import { extraTerms } from './demonstratives.js';
 
 // Example words used to illustrate paradigms (on screen and in exports).
 export function exampleNoun(lexicon) {
@@ -31,7 +32,8 @@ export function determinerTables(lang) {
     const two = spec.numbers.includes('dual') ? 'dual' : 'plural';
     const columns = [
         ['the', 'definite', D.agree.definite && at('function.the')], ['a', 'indefinite', D.agree.indefinite && at('function.a')],
-        ['this', 'demonstrative', D.agree.demonstrative && at('demonstrative.this')], ['that', 'demonstrative', D.agree.demonstrative && lang.syntax.information.demonstrative.terms === 'two' && at('demonstrative.that')],
+        ['this', 'demonstrative', D.agree.demonstrative && at('demonstrative.this')], ['that', 'demonstrative', D.agree.demonstrative && at('demonstrative.that')],
+        ...extraTerms(lang.syntax.information.demonstrative).map(t => [`that (${t.gloss})`, 'demonstrative', D.agree.demonstrative && at(t.id)]),
         ['one', 1, D.agree.numerals >= 1 && numeralAsEntry(lang.numerals, 1, spec, at)], ['two', 2, D.agree.numerals >= 2 && numeralAsEntry(lang.numerals, 2, spec, at)]
     ].filter(x => x[2]);
     const fits = (kind, number) => kind === 1 || kind === 'indefinite' ? number === 'singular' : kind === 2 ? number === two : true;

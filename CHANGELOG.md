@@ -4,6 +4,22 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.48.0
+- **Demonstratives** (`src/morphology/demonstratives.js`), drawn from the seed; a language has at most one dimension besides the distance from the speaker:
+  - **one term** (5%): *that* is no longer in the lexicon, and the second of two things compared is *this there*;
+  - **two terms** (50%): *this, that*;
+  - **three terms** (30%): the third is near the hearer in half of the languages, very far in the other half;
+  - **two terms and height** (7%): *that* joined with *up* or *down*; plain *that* is for the same level;
+  - **two terms and visibility** (8%): a word of its own for what is out of sight.
+- **A demonstrative that stands alone** (*this is good*) takes the case endings. Where demonstratives agree it is neuter (masculine without a neuter), and the adjective of the predicate agrees with it.
+- The further terms are alternatives in one universal sentence, *Do not [touch|eat|take] [this|that near you]* (`THIS_ALL` in `tools/sentences/`).
+- New card *Demonstratives* among the tables, a text for each system in the Grammar guide, facts in the Description, new section in the exports, more columns in the table of the determiners.
+- Fix: languages with one demonstrative used *that* in comparisons.
+- Fix: a predicate with several adjectives (*[he|she] is [here|good]*) did not agree with each of the alternatives of the subject.
+- The structure column of the CSV also shows how compound pronouns and demonstratives are made.
+- Consequence for existing seeds: every other word and ending is unchanged. The number of terms is drawn anew, so that languages with one term may now have more and the other way round; the sentences with *this* and *that* change where there are case endings or agreement.
+- Tests: `demonstratives.test.mjs`.
+
 ## 1.47.0
 - **Personal pronouns** (`src/morphology/pronouns.js`), drawn from the seed:
   - **inclusive and exclusive *we*** in 30% of the languages. Verb endings, possessor suffixes and the word *our* make the same distinction, since most languages drop the subject pronoun. The inclusive is a word of its own; in half of the isolating languages that have it, a compound of *you* and *I*.

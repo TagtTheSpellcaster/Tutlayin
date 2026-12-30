@@ -15,7 +15,7 @@
     {"id":"u12","topic":"Danger and emergency","en":"[Danger|Fire]!","initial":[{"head":["danger:noun","fire:noun"]}]},
     {"id":"u13","topic":"Danger and emergency","en":"[Run|Hide|Stop]!","mood":"imperative","V":{"head":["run:verb","hide:verb","stop:verb"]}},
     {"id":"u14","topic":"Danger and emergency","en":"Help me!","mood":"imperative","V":{"head":"help:verb"},"O":{"head":"pronoun.first_person_singular_object"}},
-    {"id":"u15","topic":"Danger and emergency","en":"Do not [touch|eat|take] this.","mood":"imperative","V":{"head":["touch:verb","eat:verb","take:verb"],"neg":true},"O":{"head":"demonstrative.this"}},
+    {"id":"u15","topic":"Danger and emergency","en":"Do not [touch|eat|take] this.","mood":"imperative","V":{"head":["touch:verb","eat:verb","take:verb"],"neg":true},"O":{"head":"demonstrative.this","terms":"all"}},
     {"id":"u16","topic":"Affection and kinship","en":"I [love|trust|help] you.","S":{"head":"pronoun.first_person_singular"},"V":{"head":["love:verb","trust:verb","help:verb"]},"O":{"head":"pronoun.second_person_singular_object"}},
     {"id":"u17","topic":"Affection and kinship","en":"You are my [friend|mother|father|child].","S":{"head":"pronoun.second_person_singular"},"V":{"head":"be:verb"},"O":{"head":["friend:noun","mother:noun","father:noun","child:noun"],"poss":"my:determiner"}},
     {"id":"u18","topic":"Affection and kinship","en":"You are not my [enemy|friend].","S":{"head":"pronoun.second_person_singular"},"V":{"head":"be:verb","neg":true},"O":{"head":["enemy:noun","friend:noun"],"poss":"my:determiner"}},

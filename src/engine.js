@@ -9,6 +9,7 @@ import { buildMorphologyModel, generateAffixes } from './morphology/affixes.js';
 import { assignClasses, buildSuppletion } from './morphology/classes.js';
 import { assignGenders } from './morphology/gender.js';
 import { choosePronouns, addPronouns, clusiveEndings, feminineEnding, withClusivity, describePronouns } from './morphology/pronouns.js';
+import { addDemonstratives, describeDemonstratives } from './morphology/demonstratives.js';
 import { chooseDeterminers, determinerEndings, describeDeterminers } from './morphology/determiners.js';
 import { breakPlurals, describeRoots } from './morphology/rootpattern.js';
 import { chooseHarmony, describeHarmony } from './morphology/harmony.js';
@@ -80,8 +81,8 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
     const semanticEntries = [...new Set([...semanticPlan.ids, ...semanticPlan.colourIds])].map(id => vocabulary.find(e => e.id === id)).filter(Boolean);
     const idiomPick = chooseIdioms(spec, vocabulary);
     const storyPick = chooseStories(spec, vocabulary);
-    const info = chooseInformation(spec), valency = chooseValency(spec), subordination = chooseSubordination(spec), local = chooseLocal(spec);
-    const infoEntries = ['demonstrative.this', 'demonstrative.that', ...(info.topic === 'particle' ? ['grammar.topic_marker'] : []), ...(info.focus === 'particle' ? ['grammar.focus_marker'] : [])].map(id => vocabulary.find(e => e.id === id)).filter(Boolean);
+    const infoDraw = chooseInformation(spec), valency = chooseValency(spec), subordination = chooseSubordination(spec), local = chooseLocal(spec);
+    const infoEntries = ['demonstrative.this', 'demonstrative.that', ...(infoDraw.topic === 'particle' ? ['grammar.topic_marker'] : []), ...(infoDraw.focus === 'particle' ? ['grammar.focus_marker'] : [])].map(id => vocabulary.find(e => e.id === id)).filter(Boolean);
     const required = [...infoEntries, ...storyPick.entries, ...idiomPick.entries, ...semanticEntries, ...requiredEntries([...sets.universal, ...sets.specialised], vocabulary), ...calendarEntries];
     const assigned = assignForms(selectEntries(vocabulary, spec, undefined, required, rules), spec);
     const { system: numerals, lexicon: rootedPlain } = buildNumerals(spec, assigned);
@@ -131,13 +132,20 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         choice: pronounDraw, spec, numerals, motherForms: motherLexicon.map(e => e.form), taken: inUse, convert: daughter.convertWord,
         endings: { dual: protoAffixes.numberMarkers.dual, prefix: spec.plural === 'prefix', feminine: pronounDraw.gender2 ? protoAffixes.genderEndings.feminine ?? protoEndings.feminine ?? feminineEnding(spec, new Set([...inUse, ...texts(protoAffixes)])) : null }
     });
-    const lexicon = pronouns.lexicon, forms = lexicon.map(e => e.form);
+    const forms = pronouns.lexicon.map(e => e.form);
     const protoClusive = clusiveEndings(spec, pronouns.choice, protoAffixes, new Set([...inUse, ...forms, ...texts(protoAffixes), ...texts(protoEndings)]));
     const clusive = protoClusive && daughter.convertAffixes(protoClusive, [...inUse, ...forms]);
+    // Demonstratives come after the pronouns, for the same reason. A language with one term loses "that" here, so that no other word moves.
+    const demonstratives = addDemonstratives(pronouns.lexicon, {
+        choice: infoDraw.demonstrative, spec, motherForms: [...motherLexicon.map(e => e.form), ...pronouns.lexicon.map(e => e.protoForm)], convert: daughter.convertWord,
+        taken: [...inUse, ...forms, ...texts(clusive)]
+    });
+    const lexicon = demonstratives.lexicon, info = Object.freeze({ ...infoDraw, demonstrative: demonstratives.choice });
+    const newRoots = [...pronouns.roots, ...demonstratives.roots], gone = id => pronouns.shared.has(id) || demonstratives.dropped.has(id);
     // the words that share one form are one word in the history too
     const history = { ...baseHistory,
-        sister: { ...baseHistory.sister, examples: baseHistory.sister.examples.filter(x => !pronouns.shared.has(x.id)) },
-        lexicon: baseHistory.lexicon.filter(w => !pronouns.shared.has(w.id)).concat(pronouns.roots.map(e => ({ id: e.id, lemma: e.lemma, pos: e.pos, proto: e.protoForm, daughter: e.form, changes: daughter.traceWord(e.protoForm), blocked: [], etymology: null }))) };
+        sister: { ...baseHistory.sister, examples: baseHistory.sister.examples.filter(x => !gone(x.id)) },
+        lexicon: baseHistory.lexicon.filter(w => !gone(w.id)).concat(newRoots.map(e => ({ id: e.id, lemma: e.lemma, pos: e.pos, proto: e.protoForm, daughter: e.form, changes: daughter.traceWord(e.protoForm), blocked: [], etymology: null }))) };
     // Inflection classes follow the mother's stems; irregular forms come from running the sound changes over whole words (inflect.js).
     const affixes = { ...withClusivity(converted, clusive), classMap: assignClasses(base, converted.classOverlays, spec), suppletion, determiners, pronouns: pronouns.choice };
     Object.defineProperty(determiners, 'entry', { value: the ?? null, enumerable: false });
@@ -164,7 +172,7 @@ export function generateLanguage(input, vocabulary, templates = [], derivations 
         genre: spec.genre ? { id: spec.genre, label: GENRES[spec.genre].label, summary: GENRES[spec.genre].summary } : null,
         spec: daughter.spec, notes, phonology: Object.freeze({ ...phonology, today: daughter.phonotactics.today, used: usedLetters(lexicon, spec, phonology), stress: stressSystemFor(seededRng(`${spec.seed}|stress`)()).id }),
         morphology: { model, affixes, gender: gendered.info, harmony, harmonyText: describeHarmony(harmony), roots: plurals.info, rootsText: describeRoots(plurals.info) },
-        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: describeInformation(info), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
+        syntax: { order: spec.order, prodrop: !!affixes.verb, adpositionPosition: adpositionPosition(spec.order), adjectivePosition: spec.adjPosition, articles: spec.articles, determiners: Object.freeze({ ...determinerChoice, article: determiners.article }), determinersText: describeDeterminers(determiners, spec, model), pronouns: pronouns.choice, pronounsText: describePronouns(pronouns.choice, spec), information: Object.freeze({ ...info }), informationText: describeInformation(info), demonstrativesText: describeDemonstratives(info.demonstrative, spec, model, determiners), valency: Object.freeze({ ...valency }), valencyText: describeValency(valency), subordination: Object.freeze({ ...subordination }), subordinationText: describeSubordination(subordination), local: Object.freeze({ ...local }), localText: describeLocal(local, spec) },
         numerals: daughter.numerals, calendar, history, texts: realizeStories(lang, storyPick.ids, storyPick.planned, pronouns.choice.third), semantics: { ...sem.semantics, idioms: realizeIdioms(lang, idiomPick.ids) }, derivation: { affixes: daughter.derivationAffixes, stats: derivationStats, phonology: derivationPhon }, lexicon, samples, skippedSamples: skipped, notApplicableSamples: notApplicable
     });
 }

@@ -17,6 +17,7 @@ import { describeGender, posText } from '../morphology/gender.js';
 import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
+import { demonstrativeTable } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -357,10 +358,18 @@ function pronounsHtml(lang) {
     return `<div class="card pronouns"><h3>Personal pronouns</h3>${lang.syntax.pronounsText.map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="table-scroll"><table class="names-table full-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
+// Demonstratives (src/morphology/demonstratives.js): the terms of the language, as they are when they stand alone.
+function demonstrativesHtml(lang) {
+    const { cases, rows } = demonstrativeTable(lang);
+    if (!rows.length) return '';
+    const cell = ({ parts, tail }) => `<span class="morph-form" style="white-space:nowrap;overflow-wrap:normal;word-break:normal">${formHtml(parts, false)}${tail ? ` ${esc(tail)}` : ''}</span>`;
+    return `<div class="card demonstratives"><h3>Demonstratives</h3>${lang.syntax.demonstrativesText.map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="table-scroll"><table class="names-table full-table"><thead><tr><th>Term</th>${cases.map(c => `<th>${esc(c ?? 'Form')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${pronounsHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

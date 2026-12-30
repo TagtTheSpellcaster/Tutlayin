@@ -11,6 +11,7 @@ import { describeGender, posText } from './morphology/gender.js';
 import { harmonyJson } from './morphology/harmony.js';
 import { patternText, rootText } from './morphology/rootpattern.js';
 import { pronounTable } from './morphology/pronouns.js';
+import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { tokenText } from './syntax/realize.js';
@@ -63,6 +64,8 @@ function paradigmSections(lang) {
         ...(agreement ? [{ type: 'table', head: ['Gender', 'Number', 'Case', ...agreement.head], rows: agreement.rows.map(x => [x.gender ?? '—', x.number, x.case ?? '—', ...x.cells.map(c => c ? plain(c) : '—')]) }] : []),
         ...(suffixed ? [{ type: 'heading', text: `Noun with the article: ${suffixed.noun.lemma}` }, { type: 'table', head: ['Number', 'Case', 'Without', 'With the article'], rows: suffixed.rows.map(x => [x.number, x.case ?? '—', plain(x.plain), plain(x.definite)]) }] : [])
     ] });
+    const dem = demonstrativeTable(lang);
+    if (dem.rows.length) out.push({ title: 'Demonstratives', blocks: [{ type: 'para', text: `${lang.syntax.demonstrativesText.join(' ')} The table gives the forms of a demonstrative that stands alone.` }, { type: 'table', head: ['Term', ...dem.cases.map(c => c ?? 'Form')], rows: dem.rows.map(r => [r.label, ...r.cells.map(c => `${plain(c.parts)}${c.tail ? ` ${c.tail}` : ''}`)]) }] });
     const pronouns = pronounTable(lang);
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
@@ -225,7 +228,7 @@ export function toHtml(doc) {
 
 const csvCell = x => /[",\n\t]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
 export function lexiconCsv(lang) {
-    const rows = [['word', 'ipa', 'english', 'part_of_speech', 'domain', 'group', 'id', 'structure', 'gender', 'root', 'plural'], ...lang.lexicon.map(e => [e.form, `/${ipaWord(e.form, stressOf(lang))}/`, label(e), e.pos, e.domain, e.group, e.id, e.bound ? 'suffix on the noun' : e.derivation ? e.derivation.text : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : '', e.gender ?? '', e.root ? rootText(e.root) : '', e.plural?.form ?? ''])];
+    const rows = [['word', 'ipa', 'english', 'part_of_speech', 'domain', 'group', 'id', 'structure', 'gender', 'root', 'plural'], ...lang.lexicon.map(e => [e.form, `/${ipaWord(e.form, stressOf(lang))}/`, label(e), e.pos, e.domain, e.group, e.id, e.bound ? 'suffix on the noun' : e.composed ? e.composed : e.derivation ? e.derivation.text : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : '', e.gender ?? '', e.root ? rootText(e.root) : '', e.plural?.form ?? ''])];
     return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 

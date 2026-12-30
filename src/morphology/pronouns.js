@@ -6,9 +6,9 @@
 // The new words and endings are made after everything else, with random streams of their own, so no other form depends on them.
 // Pure and deterministic, no DOM.
 import { rng } from '../core/rng.js';
-import { createWordFactory, createAffixFactory } from '../phonology/words.js';
+import { createAffixFactory } from '../phonology/words.js';
 import { isDefined, numeralForm } from '../numerals/system.js';
-import { attach } from './inflect.js';
+import { lateWords, plainEntry } from './late-words.js';
 
 export const CLUSIVITY = 0.3, COMPOUND_INCLUSIVE = 0.5, ISOLATING_DUAL = 0.2, GENDER2 = 0.1;
 export const THIRD = Object.freeze([['one', 0.5], ['two', 0.25], ['three', 0.25]]);       // languages without genders
@@ -37,16 +37,10 @@ const ANIMATE = [[SHE, HE], ['function.her', 'function.his'], ['function.herself
 export function addPronouns(lexicon, ctx) {
     const { choice, spec, numerals, convert, endings } = ctx;
     const byId = new Map(lexicon.map(e => [e.id, e]));
-    const make = createWordFactory({ ...spec, seed: `${spec.seed}|pronouns` });
-    const mother = new Set(ctx.motherForms), taken = new Set(ctx.taken);
-    const root = () => { let form = make({ short: true }); for (let i = 0; mother.has(form) && i < 50; i++) form = make({ short: true }); mother.add(form); return form; };
-    const joined = (...parts) => parts.reduce((built, x) => built + attach(built, x, spec));
-    // the form of today; where it would coincide with another word the older shape stays, or a syllable is added
-    const today = proto => { let form = convert(proto); if (taken.has(form)) form = proto; for (let i = 0; taken.has(form) && i < 20; i++) form = joined(form, make({ short: true })); taken.add(form); return form; };
+    const { root, joined, today } = lateWords({ spec, stream: 'pronouns', motherForms: ctx.motherForms, taken: ctx.taken, convert });
     const changed = new Map(), added = new Map(), roots = [];
     const add = (base, id, protoForm, fields, composed = null, withEnding = false) => {
-        const { colex, colexHeads, loan, root: _r, pattern: _p, plural: _q, derivation, ...plain } = byId.get(base);
-        const e = { ...plain, id, protoForm, form: today(protoForm), ...fields, ...(composed ? { composed } : {}) };
+        const e = { ...plainEntry(byId.get(base)), id, protoForm, form: today(protoForm), ...fields, ...(composed ? { composed } : {}) };
         (added.get(base) ?? added.set(base, []).get(base)).push(e);
         if (!withEnding) roots.push(e);
         return e;

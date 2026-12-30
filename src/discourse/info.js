@@ -1,18 +1,21 @@
 // Reference and information structure: the choices a language makes about pointing at things and about what a clause is about.
-//   demonstratives  position relative to the noun, one or two distance terms
+//   demonstratives  position relative to the noun, and the terms the language has (morphology/demonstratives.js)
 //   reflexive       one word per person, or a single word for all persons
 //   topic           none (no marking) | front (topic first) | particle (topic first, followed by a marker)
 //   focus           none | front (focused phrase moved to the front, after a topic) | particle (marker after the focused phrase)
 // The strategies are drawn from the seed; head-final (SOV, SVO-with-postpositions…) languages favour particles, as attested languages do.
 import { rng } from '../core/rng.js';
+import { chooseDemonstratives } from '../morphology/demonstratives.js';
 
 const pick = (r, table) => { const total = table.reduce((s, [, w]) => s + w, 0); let x = r() * total; for (const [v, w] of table) { x -= w; if (x < 0) return v; } return table[0][0]; };
 
 export function chooseInformation(spec) {
     const r = rng(`${spec.seed}|information`);
     const final = spec.order.indexOf('V') > spec.order.indexOf('O');
+    const position = pick(r, [[spec.adjPosition === 'before' ? 'before' : 'after', 3], [spec.adjPosition === 'before' ? 'after' : 'before', 1]]);
+    r();          // the number of terms was drawn here until 1.47.0: the draw stays, so that the next ones do not move
     return Object.freeze({
-        demonstrative: { position: pick(r, [[spec.adjPosition === 'before' ? 'before' : 'after', 3], [spec.adjPosition === 'before' ? 'after' : 'before', 1]]), terms: pick(r, [['two', 4], ['one', 1]]) },
+        demonstrative: { position, ...chooseDemonstratives(spec) },
         reflexive: pick(r, [['person', 3], ['invariant', 2]]),
         topic: pick(r, [['none', 2], ['front', 3], ['particle', final ? 4 : 1]]),
         focus: pick(r, [['none', 2], ['front', 3], ['particle', final ? 3 : 2]])
@@ -32,7 +35,7 @@ export function reflexiveRef(info, person, number, cls = 'neutral') {
 export function describeInformation(info) {
     const d = info.demonstrative;
     return {
-        demonstratives: `${d.terms === 'two' ? 'two terms (this / that)' : 'one term (no distance contrast)'}, ${d.position} the noun; replace the article`,
+        demonstratives: `${{ one: 'one term (no distance contrast)', two: 'two terms (this / that)', three: d.third === 'hearer' ? 'three terms (this / that near the hearer / that away from both)' : 'three terms (this / that / that very far)', height: 'two terms (this / that), with forms for what is higher and what is lower', visibility: 'two terms (this / that) and one for what is out of sight' }[d.terms]}, ${d.position} the noun; replace the article`,
         reflexive: info.reflexive === 'person' ? 'a separate word for each person and number' : 'one word for all persons',
         topic: { none: 'not marked', front: 'the topic comes first', particle: 'the topic comes first and is followed by a marker' }[info.topic],
         focus: { none: 'not marked', front: 'the focused phrase is moved to the front', particle: 'a marker follows the focused phrase' }[info.focus]

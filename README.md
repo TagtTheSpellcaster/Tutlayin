@@ -125,7 +125,18 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Forms**: the endings of the adjectives, in gender, number and case. In fusional languages the singular of the base case, where adjectives have no ending, has endings only determiners have, one for each gender but the first.
 - **Article after the noun**: 25% of the languages with a definite article, 40% if the adjective follows the noun. In 70% of these it is a suffix on the noun, after number and case (`house-PL-ACC-DEF`), otherwise a word after the noun and its adjective; in isolating languages always a word. A suffix joins the noun after the sound changes, and has its own agreement endings where the article agrees.
 - The indefinite article always stands before the noun. A demonstrative replaces the article.
-- Limits: the percentages are estimates, not typological data; the suffix never moves to an adjective (as it does in Bulgarian and Romanian); possessives (*my*, *your*) do not agree; a demonstrative that stands alone (*this is good*) is not inflected; numerals above two never agree, nor do numerals with a classifier; no universal sentence has a demonstrative before a noun, so that agreement is seen in the tables, the guide and some texts.
+- Limits: the percentages are estimates, not typological data; the suffix never moves to an adjective (as it does in Bulgarian and Romanian); possessives (*my*, *your*) do not agree; numerals above two never agree, nor do numerals with a classifier; no universal sentence has a demonstrative before a noun, so that agreement is seen in the tables, the guide and some texts.
+
+## Demonstratives
+`src/morphology/demonstratives.js`. The system is drawn from the seed; there is no control to force it. No language has more than one dimension besides the distance from the speaker.
+- **One term** (5%): *this* for any distance. In a comparison the second thing is *this there*. *Here* and *there* are two words in every language.
+- **Two terms** (50%): *this, that*.
+- **Three terms** (30%): the third is near the hearer (as in Japanese) in half of these languages, very far (as *yon* in Scots) in the other half. It is a root of its own.
+- **Two terms and height** (7%): *that* + *up* and *that* + *down*, each one word; plain *that* is for the same level.
+- **Two terms and visibility** (8%): a root of its own for what cannot be seen.
+- **Standing alone** (*this is good*) a demonstrative always takes the case endings. Where demonstratives agree with the noun it is neuter, or masculine if the language has no neuter, and the adjective of the predicate agrees with it; elsewhere it has no gender and the adjective takes the first one.
+- The new words are made after all the others, pronouns included, so they do not change them.
+- Limits: the percentages are estimates, not typological data; a demonstrative that stands alone is always singular; *there* follows *this* in every language, whatever the order of the noun phrase; *here* and *there* have no third term; the further terms appear in one universal sentence, in the tables and in the guide, never in the texts; in fusional languages the nominative singular of a neuter adjective has no ending, so the agreement of *this is good* is not visible there.
 
 ## Personal pronouns
 `src/morphology/pronouns.js`. Every language has three persons, singular and plural, and separate object forms *me* and *you*. The other distinctions are drawn from the seed; there is no control to force them.
@@ -185,7 +196,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
     ## Topic name
     English text | S=... | V=... | O=... | A=... | B=... | init=... | mood=imperative | tense=future | req=plural
 
-- Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THAT WHO WHAT WHERE HOW WHY`. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
+- Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THIS_ALL THAT WHO WHAT WHERE HOW WHY`. `THIS_ALL` is `THIS` with the further demonstratives of the language as alternatives. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can` (`enter:v/neg,can`).
 - `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts placed after the verb arguments. The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.

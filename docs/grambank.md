@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 102 | – |
+| generata | 105 | – |
 | in parte | 11 | 7 facili, 4 medie |
-| assente | 82 | 31 facili, 47 medie, 4 difficili |
+| assente | 79 | 28 facili, 47 medie, 4 difficili |
 
 Tra le generate, 14 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB250, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -59,7 +59,7 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 1 | Correzioni (fatte, 1.45.1) | GB521, 130, 073, 054, partitivo | Il programma dichiarava cose che non fa, o si contraddiceva. |
 | 2 | Accordo dei determinanti (fatto, 1.46.0) | GB171, 172, 185, 186, 198; posizione dell'articolo GB023 | Visibile in quasi ogni frase, un solo meccanismo. |
 | 3a | Pronomi (fatto, 1.47.0) | GB028, 031, 196; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. GB197 rimandata: la prima persona soggetto cade quasi sempre. |
-| 3b | Dimostrativi | GB035, 036, 037 | Come sopra. |
+| 3b | Dimostrativi (fatto, 1.48.0) | GB035, 036, 037 | Come sopra. |
 | 4 | Possesso e copula | GB059, 252, 253, 254, 256; valore 0 per GB117 | Oggi ogni lingua dice "I have" e "X is Y" come l'inglese. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
@@ -84,9 +84,9 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB028 | Is there a distinction between inclusive and exclusive? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js) | – | 30% delle lingue. Anche nelle desinenze verbali e nei possessivi. |
 | GB030 | Is there a gender distinction in independent 3rd person pronouns? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js) | – | Sempre 1 nelle lingue con genere; 0 in tre quarti delle altre, dove *he* e *she* sono una parola sola. |
 | GB031 | Is there a dual or unit augmented form (in addition to plural or augmented) for all person categories in the pronoun system? | generata | 0/1 | [pronouns.js](../src/morphology/pronouns.js), [affixes.js](../src/morphology/affixes.js) | – | Per tutte le persone, nei pronomi liberi e nell'accordo verbale, nelle lingue con il duale; solo nei pronomi in alcune isolanti. |
-| GB035 | Are there three or more distance contrasts in demonstratives? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Al massimo due termini. Il testo della guida accenna a un terzo. |
-| GB036 | Do demonstratives show an elevation distinction? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Come GB035: una dimensione in più nel paradigma. |
-| GB037 | Do demonstratives show a visible-nonvisible distinction? | assente | 0 | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | facile | Come GB035. |
+| GB035 | Are there three or more distance contrasts in demonstratives? | generata | 0/1 | [demonstratives.js](../src/morphology/demonstratives.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.48.0; 30% delle lingue, terzo termine vicino a chi ascolta o molto lontano. |
+| GB036 | Do demonstratives show an elevation distinction? | generata | 0/1 | [demonstratives.js](../src/morphology/demonstratives.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.48.0; 7% delle lingue, *that* + *up/down*. |
+| GB037 | Do demonstratives show a visible-nonvisible distinction? | generata | 0/1 | [demonstratives.js](../src/morphology/demonstratives.js), [realize.js](../src/syntax/realize.js) | – | Dalla 1.48.0; 8% delle lingue, radice propria per ciò che non si vede. |
 | GB038 | Are there demonstrative classifiers? | assente | 0 | [system.js](../src/numerals/system.js), [realize.js](../src/syntax/realize.js) | media | I classificatori esistono solo con i numerali. |
 | GB039 | Is there nonphonological allomorphy of noun number markers? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [classes.js](../src/morphology/classes.js), [rootpattern.js](../src/morphology/rootpattern.js) | – | Classi flessive del nome e plurali fratti. |
 | GB041 | Are there several nouns (more than three) which are suppletive for number? | assente | 0 | [classes.js](../src/morphology/classes.js) | facile | `buildSuppletion` tratta solo verbi e aggettivi. |

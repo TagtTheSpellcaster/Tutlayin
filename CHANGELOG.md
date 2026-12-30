@@ -4,6 +4,19 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.50.0
+- **Copula** (`src/syntax/copula.js`): how a language says *you are my friend, I am hungry, the water is here*. One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
+  - **always** (25 / 50 / 60): the verb *be* in every sentence, the only system until now;
+  - **with nouns only** (35 / 0 / 0): *you are my friend*, but *I hungry*; places keep *be*;
+  - **missing in the present** (0 / 50 / 40): *I hungry*, but *I was hungry*;
+  - **never** (40 / 0 / 0): no copula at all; *be* is then not in the lexicon.
+- In the last two systems a place is said with *exist* in every tense (*the water exists here*, 70%) or like a noun (*the water here*, 30%).
+- Without the copula a subject pronoun is always expressed, and *not* stands alone. In agglutinative languages the copula comes back in the present where a suffix needs a verb: negation, *because I am hungry*.
+- Sentences, connected texts and idioms follow the system. The sources of the sentences do not change: they still say `be:v`. Where the alternatives of one sentence take different verbs (*she is [here|good]*) the alternatives are whole clauses.
+- New topic *Saying “I am”* in the Grammar guide with a text for each system, new card among the tables, facts in the Description, new section in the exports.
+- Consequence for existing seeds: every other word and ending is unchanged. About half of the languages change the sentences with *be*; 40% of the isolating ones lose the word.
+- Tests: `copula.test.mjs`.
+
 ## 1.49.0
 - **Predicative possession** (`src/syntax/possession.js`): how a language says *I have a dog*. One strategy for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
   - **have** (30 / 20 / 40): the transitive verb, the only strategy until now;

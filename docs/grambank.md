@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale.
 
@@ -12,7 +12,7 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 | in parte | 11 | 7 facili, 4 medie |
 | assente | 75 | 28 facili, 43 medie, 4 difficili |
 
-Tra le generate, 13 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB117, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
+Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
 ## Come leggere la tabella
 
@@ -61,7 +61,8 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 3a | Pronomi (fatto, 1.47.0) | GB028, 031, 196; valore 0 per GB030 | Molto caratterizzanti nei dialoghi. GB197 rimandata: la prima persona soggetto cade quasi sempre. |
 | 3b | Dimostrativi (fatto, 1.48.0) | GB035, 036, 037 | Come sopra. |
 | 4a | Possesso predicativo (fatto, 1.49.0) | GB252, 253, 254, 256; valore 0 per GB250 | Fino alla 1.48.0 ogni lingua diceva "I have" come l'inglese. |
-| 4b | Copula e possesso inalienabile | GB059; valore 0 per GB117 | Oggi ogni lingua dice "X is Y" come l'inglese. |
+| 4b | Copula (fatto, 1.50.0) | valore 0 per GB117 | Fino alla 1.49.0 ogni lingua diceva "X is Y" come l'inglese. |
+| 4c | Possesso inalienabile | GB059 | Il dizionario ha già i domini `body` e `family`. |
 | 5 | Numero e reduplicazione | GB318 (con 316, 317), 046, 158, 159, 160 | Dà un plurale alle lingue isolanti e un tratto oggi assente. |
 | 6 | Domande e comparativi | GB257, 260, 264, 285, 286, 265, 270 | Quasi tutte facili; più varietà nei dialoghi. |
 | 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
@@ -106,7 +107,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB058 | Are there possessive classifiers? | assente | 0 | [realize.js](../src/syntax/realize.js), [system.js](../src/numerals/system.js) | media | Riutilizzabile l'impianto dei classificatori numerali. |
 | GB059 | Is the adnominal possessive construction different for alienable and inalienable nouns? | assente | 0 | [realize.js](../src/syntax/realize.js), [affixes.js](../src/morphology/affixes.js) | media | Il dizionario ha già i domini `body` e `family`. |
 | GB065 | What is the pragmatically unmarked order of adnominal possessor noun and possessed noun? | generata | 1/2 | [realize.js](../src/syntax/realize.js) | – | ⚠ Il possessore nominale segue l'ordine VO/OV, ma *my, your…* precedono sempre: nelle lingue VO non agglutinanti il valore corretto potrebbe essere 3. |
-| GB068 | Do core adjectives (defined semantically as property concepts such as value, shape, age, dimension) act like verbs in predicative position? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | media | L'aggettivo predicativo richiede sempre la copula e non prende morfologia verbale. |
+| GB068 | Do core adjectives (defined semantically as property concepts such as value, shape, age, dimension) act like verbs in predicative position? | assente | 0 | [realize.js](../src/syntax/realize.js), [inflect.js](../src/morphology/inflect.js) | media | ⚠ Dalla 1.50.0 l'aggettivo predicativo può stare senza copula, in alcune isolanti a differenza del nome, ma non prende morfologia verbale. |
 | GB069 | Do core adjectives (defined semantically as property concepts; value, shape, age, dimension) used attributively require the same morphological treatment as verbs? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | Dipende da GB068. |
 | GB070 | Are there morphological cases for non-pronominal core arguments (i.e. S/A/P)? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – |  |
 | GB071 | Are there morphological cases for pronominal core arguments (i.e. S/A/P)? | generata | 1 fisso | [vocabulary.json](../data/vocabulary.json), [inflect.js](../src/morphology/inflect.js) | – | ⚠ *me* e *you* (oggetto) sono sempre radici diverse da *I* e *you*, anche nelle lingue isolanti. *he, she…* prendono il caso regolare. |
@@ -143,7 +144,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB114 | Is there a phonologically bound reflexive marker on the verb? | assente | 0 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | facile | Una voce in più tra le diatesi. |
 | GB115 | Is there a phonologically bound reciprocal marker on the verb? | assente | 0 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | facile | Come GB114. |
 | GB116 | Do verbs classify the shape, size or consistency of absolutive arguments by means of incorporated nouns, verbal affixes or suppletive verb stems? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [vocabulary.json](../data/vocabulary.json) | difficile | Mancano i dati semantici nel dizionario. |
-| GB117 | Is there a copula for predicate nominals? | generata | 1 fisso | [realize.js](../src/syntax/realize.js) | – | Manca la copula zero (valore 0). |
+| GB117 | Is there a copula for predicate nominals? | generata | 0/1 | [copula.js](../src/syntax/copula.js) | – | Dalla 1.50.0. Dove la copula manca solo al presente il valore resta da decidere (⚠). |
 | GB118 | Are there serial verb constructions? | assente | 0 | [subordination.js](../src/syntax/subordination.js), [realize.js](../src/syntax/realize.js) | media |  |
 | GB119 | Can mood be marked by an inflecting word ("auxiliary verb")? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | Gli ausiliari sono particelle invariabili. GB119, 120, 121 e 298 condividono lo stesso intervento. |
 | GB120 | Can aspect be marked by an inflecting word ("auxiliary verb")? | assente | 0 | [realize.js](../src/syntax/realize.js) | media | Vedi GB119. |
@@ -151,7 +152,7 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB122 | Is verb compounding a regular process? | assente | 0 | [derive.js](../src/derivation/derive.js) | media | Nessun composto verbale in 168 lingue. |
 | GB123 | Are there verb-adjunct (aka light-verb) constructions? | assente | 0 | [derive.js](../src/derivation/derive.js), [vocabulary.json](../data/vocabulary.json) | media |  |
 | GB124 | Is incorporation of nouns into verbs a productive intransitivizing process? | assente | 0 | [valency.js](../src/syntax/valency.js), [realize.js](../src/syntax/realize.js) | media |  |
-| GB126 | Is there an existential verb? | in parte | 1 fisso | [vocabulary.json](../data/vocabulary.json) | facile | ⚠ *exist* è sempre nel lessico e diverso dalla copula, ma nessuna frase lo usa. |
+| GB126 | Is there an existential verb? | in parte | 1 fisso | [vocabulary.json](../data/vocabulary.json) | facile | *exist* è sempre nel lessico e diverso dalla copula; dalla 1.49.0 compare nel possesso, dalla 1.50.0 nei luoghi di alcune lingue senza copula. |
 | GB127 | Are different posture verbs used obligatorily depending on an inanimate locatum's shape or position (e.g. 'to lie' vs. 'to stand')? | assente | 0 | [realize.js](../src/syntax/realize.js), [vocabulary.json](../data/vocabulary.json) | media | La locazione usa sempre la copula. |
 | GB129 | Is there a notably small number, i.e. about 100 or less, of verb roots in the language? | assente | 0 | [select.js](../src/lexicon/select.js) | difficile | Sempre più di 100 radici verbali; richiede prima GB123. |
 | GB130 | What is the pragmatically unmarked order of S and V in intransitive clauses? | generata | 1/2 | [realize.js](../src/syntax/realize.js) | – | Dalla 1.45.1 vale per tutte le frasi. |

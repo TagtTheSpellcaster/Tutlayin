@@ -9,6 +9,7 @@ import { chooseValency } from './valency.js';
 import { chooseSubordination, SUFFIX_KEY } from './subordination.js';
 import { chooseLocal, evidentialsOf, EVIDENTIAL_ENTRY } from './local.js';
 import { choosePossession, availablePossession, possessiveClause, saysHave, HAVE } from './possession.js';
+import { chooseCopula, availableCopula, copulaGroups, copulaShown, saysBe, EXIST_REF } from './copula.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -70,7 +71,7 @@ function makeContext(lang) {
         if (!found.length) throw new Skip(asList(head).join('|'));
         return found;
     };
-    return { spec, model, index, morph, partial, word, need, alternatives, numerals, lang, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), used: {} };
+    return { spec, model, index, morph, partial, word, need, alternatives, numerals, lang, info: lang.info ?? {}, valency: lang.valency ?? chooseValency(spec), sub: lang.subordination ?? chooseSubordination(spec), local: lang.local ?? chooseLocal(spec), possession: lang.possession ?? (index.byId.has(HAVE) ? 'have' : availablePossession(choosePossession(spec), index)), copula: lang.copula ?? availableCopula(chooseCopula(spec), index), used: {} };
 }
 
 // A demonstrative that stands alone. { head: THIS, terms: 'all' } lists the terms the language has besides this and that; with one term only,
@@ -250,14 +251,28 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         const p = possessiveClause(template, ctx.possession, opts.gap);
         owning = p.strategy; template = p.template; opts = { ...opts, gap: p.gap };
     }
+    // "be": the verb the language uses instead, or none (copula.js)
+    let missing = false;
+    if (saysBe(template)) {
+        const groups = copulaGroups(template, ctx.copula, ctx.index);
+        // "she is [here|good]": alternatives that do not take the same verb are whole clauses
+        if (groups.length > 1) return [{ kind: 'alts', options: groups.map(g => clauseTokens({ ...template, O: { ...template.O, head: g.heads } }, lang, ctx, top, opts)) }];
+        if (groups[0].verb === 'exist') template = { ...template, V: { ...template.V, head: EXIST_REF } };
+        missing = groups[0].verb === 'none';
+    }
     template = { ...template };
     for (const k of ['S', 'O', 'P', 'A', 'B']) if (template[k]) template[k] = whichWe(template[k], ctx);
     // tense sequence: a clause reported under a past verb keeps the speaker's tense in languages without backshift
     const shiftedBack = !!(template.shifted && opts.underPast && LOC.tenseSequence === 'absolute');
     if (shiftedBack) ctx.used.noShift = true;
     const tenseName = shiftedBack ? 'present' : (template.tense ?? 'present');
-    const verbEntry = template.V ? ctx.alternatives(template.V.head)[0] : null;
-    const copula = verbEntry?.features.transitivity === 'copula';
+    if (missing) {
+        const v = template.V, own = ctx.morph.affixes.verb;
+        const host = !!(v.aspect || v.aux || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation));
+        missing = !copulaShown(template, ctx.copula, tenseName, host);
+    }
+    const verbEntry = template.V && !missing ? ctx.alternatives(template.V.head)[0] : null;
+    const copula = missing || verbEntry?.features.transitivity === 'copula';
     const hasObject = (template.O && !template.O.adp) || opts.gap === 'O';
     const voice = template.V?.voice ?? null, voiceHow = voice ? ctx.valency[voice] : null;
     if (voice && !voiceHow) throw new Unavailable(`voice:${voice}`);
@@ -323,8 +338,8 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
         }
         if (v.aux && !vf.potential) toks.push(ctx.word(ctx.need(v.aux)));
         if (v.aspect && !vf.aspect) toks.push(ctx.word(ctx.need(`${v.aspect} marker:particle`)));
-        const verbs = ctx.alternatives(v.head);
-        toks.push(...verbs.length > 1 ? [{ kind: 'alts', options: verbs.map(e => [ctx.word(e, vf)]) }] : [ctx.word(verbEntry, vf)]);
+        const verbs = missing ? [] : ctx.alternatives(v.head);
+        if (!missing) toks.push(...verbs.length > 1 ? [{ kind: 'alts', options: verbs.map(e => [ctx.word(e, vf)]) }] : [ctx.word(verbEntry, vf)]);
         parts.V = evidence ? [...toks, evidence] : toks;
     }
     if (template.P) parts.P = (template.P.adp ? prepositionalPhrase(template.P, ctx, adpPos) : nounPhrase(template.P, { case: model.baseCase }, ctx)).tokens;
@@ -341,7 +356,7 @@ function clauseTokens(template, lang, ctx, top, opts = {}) {
     const subject = { gap: 'S', headNumber: personNumber, person };           // a clause whose subject is the subject of this one
     const SUBS = ctx.sub, affixes = ctx.morph.affixes.subordinators;
     const complement = c => {
-        if (c.control) return clauseTokens(c.clause, lang, ctx, false, subject);   // "I want [to] eat": no subject, no complementizer
+        if (c.control) return clauseTokens(c.clause, lang, ctx, false, { ...subject, infinitive: true });   // "I want [to] eat": no subject, no complementizer
         const inner = clauseTokens(c.clause, lang, ctx, false, { underPast: template.tense === 'past' });
         if (c.conj === 'that:conjunction') return SUBS.complement.mode === 'none' ? inner : place(inner, ctx.word(ctx.need(c.conj)), SUBS.complement.position);
         return place(inner, ctx.word(ctx.need(c.conj)), adpPos === 'after' ? 'after' : 'before');
@@ -444,10 +459,21 @@ export function realize(template, lang) {
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.
 export function possessionExamples(lang) {
     const { spec, morphology: { model, affixes }, syntax: s, lexicon, numerals } = lang;
-    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession };
+    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula };
     const I = { head: 'pronoun.first_person_singular' }, man = { head: 'man:noun', det: 'definite' }, dog = { head: 'dog:noun', det: 'indefinite' }, V = { head: 'have:verb' };
     return [{ en: 'I have a dog.', S: I, V, O: dog }, { en: 'The man has a dog.', S: man, V, O: dog }, { en: 'The man does not have a dog.', S: man, V: { ...V, neg: true }, O: dog }]
         .map((t, i) => realize({ id: `having${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// "You are my friend" and the like, for the guide and the tables; with the past where the language marks it.
+export function copulaExamples(lang) {
+    const { spec, morphology: { model, affixes }, syntax: s, lexicon, numerals } = lang;
+    const own = { spec, model, affixes, lexicon, numerals, info: s.information, valency: s.valency, subordination: s.subordination, local: s.local, possession: s.possession, copula: s.copula };
+    const I = { head: 'pronoun.first_person_singular' }, you = { head: 'pronoun.second_person_singular' }, V = { head: 'be:verb' };
+    const friend = { head: 'friend:noun', poss: 'my:determiner' }, hungry = { head: 'hungry:adjective' }, dog = { head: 'dog:noun', det: 'definite' };
+    return [{ en: 'You are my friend.', S: you, V, O: friend }, { en: 'You are not my friend.', S: you, V: { ...V, neg: true }, O: friend }, { en: 'I am hungry.', S: I, V, O: hungry },
+        ...(affixes.verb ? [{ en: 'I was hungry.', S: I, V, O: hungry, tense: 'past' }] : []), { en: 'The dog is here.', S: dog, V, O: { head: 'here:adverb' } }]
+        .map((t, i) => realize({ id: `copula${i + 1}`, ...t }, own)).filter(r => !r.skipped);
 }
 
 // Sentence sets. The template file holds { universal: [...], genres: { id: [...] } }; a plain array is a universal list.

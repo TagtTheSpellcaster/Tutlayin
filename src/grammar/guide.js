@@ -11,7 +11,7 @@ import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
-import { possessionExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -480,7 +480,7 @@ function verbalTopics(lang) {
     }
     return out;
 }
-const syntaxProdrop = lang => lang.syntax.prodrop ? 'Subject pronouns are dropped.' : 'Subject pronouns are always expressed.';
+const syntaxProdrop = lang => lang.syntax.prodrop ? `Subject pronouns are dropped${lang.syntax.copula.system === 'present' ? ', except where the verb “be” is missing' : ''}.` : 'Subject pronouns are always expressed.';
 
 function demonstrativeWord(lang, row) {
     const e = lang.lexicon.find(x => x.id === row.id), parts = row.cells[0].parts;
@@ -500,6 +500,9 @@ function syntaxTopics(lang) {
     };
     add('word-order', 'Word order', 'word-order', [/^I eat/, /^I give you/], [`Basic order: ${L.order}. ${syntaxProdrop(lang)}`]);
     add('noun-phrase', 'Noun phrase', 'noun-phrase', [/^The \[?good|^The (good|small|old)/, /^I give you/], [`Adjectives stand ${L.adjectivePosition} the noun; the language has ${L.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'}; articles: ${L.articles}. ${L.determinersText.article}`.trim()]);
+    const be = add('copula', 'Saying “I am”', `copula.${L.copula.system}`, [], [L.copulaText]);
+    be.examples.push(...copulaExamples(lang).map(s => glossSentence(lang, s)));
+    if (be.examples.length) be.box = { lines: ['Word for word, in the order the language puts them.'], calque: be.examples[0].calque, note: NOTE };
     const own = add('having', 'Saying “I have”', `having.${L.possession}`, [], [L.possessionText]);
     own.examples.push(...possessionExamples(lang).map(s => glossSentence(lang, s)));
     if (own.examples.length) own.box = { lines: ['Word for word, in the order the language puts them.'], calque: own.examples[0].calque, note: NOTE };

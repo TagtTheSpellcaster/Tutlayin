@@ -148,6 +148,17 @@ A suffix whose second form would be confused with another suffix does not altern
 - The new words and endings are made after all the others, so they do not change them.
 - Limits: the percentages are estimates, not typological data; the endings of the inclusive are the same in every verb class; the suffix inside a dual pronoun or a feminine *you* does not follow vowel harmony; the feminine *you* is only in the tables and the guide, the sentences address a man; there is no gender in the first person; only agglutinative languages have dual possessives; *mine, ours* do not distinguish inclusive and exclusive.
 
+## Copula
+`src/syntax/copula.js`. How the language says *you are my friend, I am hungry, the water is here*: one system, drawn from the seed; there is no control to force it. Shares in per cent for isolating / agglutinative / fusional languages:
+- **always** (25 / 50 / 60): the verb *be*, never left out.
+- **with nouns only** (35 / 0 / 0): *you are my friend*, *I hungry*. Places keep *be*; quantities (*much, many*) go with the adjectives.
+- **missing in the present** (0 / 50 / 40): *I hungry*, *I was hungry*. The copula stays in commands and wishes, and where a suffix needs a verb to stand on (negation in agglutinative languages, subordinating suffixes).
+- **never** (40 / 0 / 0): *be* is not in the lexicon; it is taken out at the end, so that no other word moves. Only isolating languages have it: elsewhere the tense would be lost.
+- **Places** in the last two systems: *exist* in every tense (70%), or like a noun (30%). *Where* goes with places, *who* and *what* with nouns, times (*the heist is tonight*) with nouns.
+- Without a copula a subject pronoun is always expressed, and *not* stands where the verb would be.
+- The sentences, the stories and the idioms are written with *be*; the realiser asks this module for the verb of the clause (`copulaGroups`).
+- Limits: the shares by type are estimates (the mean over the genres was compared with chapter 120 of WALS, the share of *exist* with chapter 119); without articles and with adjectives after the noun, *the water is cold* can be the same as *cold water*; without a copula SVO and SOV give the same order; there is no system limited to the third person (Hungarian) and no negative copula; adjectives never take verbal endings.
+
 ## Predicative possession
 `src/syntax/possession.js`. How the language says *I have a dog*: one strategy, drawn from the seed; there is no control to force it. Shares in per cent for isolating / agglutinative / fusional languages:
 - **have** (30 / 20 / 40): a transitive verb.

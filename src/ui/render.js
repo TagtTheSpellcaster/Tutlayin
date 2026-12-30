@@ -18,7 +18,7 @@ import { affixForms } from '../morphology/harmony.js';
 import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable } from '../morphology/demonstratives.js';
-import { possessionExamples, tokenText } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, tokenText } from '../syntax/realize.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -218,7 +218,7 @@ export function verbMorphologyHtml(lang) {
         notes.push('Fusional verbs: one portmanteau ending per tense, person and number. Negation, ability, aspect and the optative are separate words; the imperative is the bare stem.');
     }
     notes.push(`Yes/no questions take the question particle ${spec.order.indexOf('V') < spec.order.indexOf('O') ? 'at the start' : 'at the end'} of the sentence.`);
-    notes.push('Subject pronouns are dropped when the verb carries person and number.');
+    notes.push(`Subject pronouns are dropped when the verb carries person and number${lang.syntax.copula.system === 'present' ? '; they stay where the verb “be” is missing' : ''}.`);
     return `<div class="card verb-morphology"><h3>Verb morphology</h3><div class="sub">Example verb: <strong>${esc(label(verb))}</strong> — <span class="morph-stem">${esc(verb.form)}</span></div><div class="morph-example-table"><div class="morph-verb-head"><span>Subject</span>${tenses.map(t => `<span>${esc(t)}</span>`).join('')}</div>${rows}</div>${notes.map(n => `<div class="morph-note">${n}</div>`).join('')}</div>`;
 }
 
@@ -254,7 +254,7 @@ export function samplesHtml(lang) {
     const s = lang.syntax;
     const uni = lang.samples.filter(x => x.scope === 'universal'), gen = lang.samples.filter(x => x.scope === 'genre');
     const skip = scope => lang.skippedSamples.filter(x => x.scope === scope);
-    const note = `Word order ${esc(s.order)} · ${s.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'} · adjective ${esc(s.adjectivePosition)} the noun${s.prodrop ? ' · subject pronouns dropped (verb agreement)' : ''}`;
+    const note = `Word order ${esc(s.order)} · ${s.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'} · adjective ${esc(s.adjectivePosition)} the noun${s.prodrop ? ` · subject pronouns dropped (verb agreement)${s.copula.system === 'present' ? ' except without “be”' : ''}` : ''}`;
     const left = sampleColumnHtml('Universal Sentences', `${uni.length} sentences every language needs, by topic`, uni, skip('universal'), 'No universal sentence could be built.');
     const right = lang.genre
         ? sampleColumnHtml(`Specialised Sentences · ${lang.genre.label}`, `${gen.length} sentences typical of this genre, by topic`, gen, skip('genre'), 'No specialised sentence could be built.')
@@ -263,7 +263,7 @@ export function samplesHtml(lang) {
     const it = s.informationText, noteInfo = it ? `<div class="morph-note">Demonstratives: ${esc(it.demonstratives)} · reflexive: ${esc(it.reflexive)} · topic: ${esc(it.topic)} · focus: ${esc(it.focus)}</div>` : '';
     const st = s.subordinationText, noteSub = st ? `<div class="morph-note">Complement: ${esc(st.complement)} · adverbial: ${esc(st.adverbial)} · converb: ${esc(st.converb)} · reported speech: ${esc(st.reported)} · quotative: ${esc(st.quotative)}</div>` : '';
     const lt = s.localText, noteLocal = lt ? `<div class="morph-note">Prohibitive: ${esc(lt.prohibitive)} · question words: ${esc(lt.wh)} · evidentiality: ${esc(lt.evidentiality)} · tense sequence: ${esc(lt.tenseSequence)} · politeness: ${esc(lt.register)}</div>` : '';
-    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
+    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
 }
 
 import { historyStory } from '../history/story.js';
@@ -367,17 +367,18 @@ function demonstrativesHtml(lang) {
     return `<div class="card demonstratives"><h3>Demonstratives</h3>${lang.syntax.demonstrativesText.map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="table-scroll"><table class="names-table full-table"><thead><tr><th>Term</th>${cases.map(c => `<th>${esc(c ?? 'Form')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
-// Predicative possession (src/syntax/possession.js): how the language says "I have a dog".
-function possessionHtml(lang) {
-    const rows = possessionExamples(lang);
+// The copula (src/syntax/copula.js) and predicative possession (src/syntax/possession.js): "I am hungry", "I have a dog".
+function clauseCard(id, title, text, rows) {
     if (!rows.length) return '';
-    return `<div class="card having"><h3>Saying “I have”</h3><div class="morph-note">${esc(lang.syntax.possessionText)}</div><div class="table-scroll"><table class="names-table full-table"><thead><tr><th>English</th><th>Sentence</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.english)}</td><td>${esc(tokenText(r.tokens))}</td></tr>`).join('')}</tbody></table></div></div>`;
+    return `<div class="card ${id}"><h3>${title}</h3><div class="morph-note">${esc(text)}</div><div class="table-scroll"><table class="names-table full-table"><thead><tr><th>English</th><th>Sentence</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.english)}</td><td>${esc(tokenText(r.tokens))}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
+const copulaHtml = lang => clauseCard('copula', 'Saying “I am”', lang.syntax.copulaText, copulaExamples(lang));
+const possessionHtml = lang => clauseCard('having', 'Saying “I have”', lang.syntax.possessionText, possessionExamples(lang));
 
 // Reference tables (phonology, morphology, verbs, nominal categories, classes) for the Grammar tab.
 export function grammarTablesHtml(lang) {
     const notes = lang.notes.length ? `<div class="card"><h3>Adjusted options</h3>${lang.notes.map(n => `<div class="morph-note">${esc(n)}</div>`).join('')}</div>` : '';
-    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${possessionHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
+    return `<section id="grammar-tables" class="gram-section"><h2>Tables</h2><div class="result-cols"><div class="result-col">${phonologyHtml(lang)}${morphemeInventoryHtml(lang)}</div><div class="result-col">${verbMorphologyHtml(lang)}${nominalCategoriesHtml(lang)}${determinersHtml(lang)}${demonstrativesHtml(lang)}${pronounsHtml(lang)}${copulaHtml(lang)}${possessionHtml(lang)}${genderHtml(lang)}${classesHtml(lang)}${notes}</div></div></section>`;
 }
 
 // ---- grammar guide (src/grammar/guide.js) ----

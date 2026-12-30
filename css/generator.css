@@ -643,7 +643,7 @@ main {
 .result-cols .morph-form { overflow-wrap: anywhere; }
 .morph-verb-head, .morph-verb-row { grid-template-columns: 52px repeat(3, minmax(0, 1fr)); }
 .morph-verb-row .morph-form { font-size: 13px; }
-.morph-adj-row, .morph-adj-head { grid-template-columns: minmax(40px, .4fr) minmax(90px, .9fr) minmax(0, 2fr); }
+.morph-adj-row, .morph-adj-head { grid-template-columns: minmax(62px, .4fr) minmax(90px, .9fr) minmax(0, 2fr); }
 @media (max-width: 900px) { .result-cols { grid-template-columns: 1fr; } }
 .semantic-hint { margin-top: 10px; }
 .result-cols .card, .hero { max-width: 100%; }

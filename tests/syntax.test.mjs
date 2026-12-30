@@ -156,7 +156,8 @@ test('ergative alignment: transitive S ergative, intransitive S and O absolutive
 
 test('object-form pronouns are not case-marked again', () => {
     const L = gen({ relations: 'cases', articles: 'none' });
-    const r = tokenText(realize(T('x', { S: { head: 'wolf:noun' }, V: { head: 'see:verb' }, O: { head: YOU_O } }), lang(L)).tokens);
+    // in focus, so that it is said also where the verb has an affix for it
+    const r = tokenText(realize(T('x', { S: { head: 'wolf:noun' }, V: { head: 'see:verb' }, O: { head: YOU_O }, info: { focus: 'O' } }), lang(L)).tokens);
     assert.ok(r.endsWith(word(L, YOU_O).form));
 });
 

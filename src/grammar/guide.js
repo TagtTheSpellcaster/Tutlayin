@@ -11,9 +11,10 @@ import { patternText, rootText } from '../morphology/rootpattern.js';
 import { pronounTable } from '../morphology/pronouns.js';
 import { demonstrativeTable, extraTerms } from '../morphology/demonstratives.js';
 import { personCells } from '../morphology/affixes.js';
+import { verbSlots } from '../morphology/verb-person.js';
 import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienability.js';
 import { hasDegree } from '../syntax/comparison.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -28,6 +29,9 @@ const CASE_CALQUE = { nominative: '', absolutive: '', accusative: '(object)', er
 const NOUNS = ['book', 'house', 'tree', 'stone', 'dog'];
 const VERBS = { see: ['sees', 'saw', 'seen', 'seeing'], eat: ['eats', 'ate', 'eaten', 'eating'], help: ['helps', 'helped', 'helped', 'helping'], hear: ['hears', 'heard', 'heard', 'hearing'], love: ['loves', 'loved', 'loved', 'loving'], work: ['works', 'worked', 'worked', 'working'], sleep: ['sleeps', 'slept', 'slept', 'sleeping'] };
 const BE = { '1.singular': ['am', 'was'], '2.singular': ['are', 'were'], '3.singular': ['is', 'was'], '1.plural': ['are', 'were'], '2.plural': ['are', 'were'], '3.plural': ['are', 'were'], '1.dual': ['are', 'were'], '2.dual': ['are', 'were'], '3.dual': ['are', 'were'], '1.exclusive': ['are', 'were'], '1.inclusive': ['are', 'were'], '1.exclusive-dual': ['are', 'were'], '1.inclusive-dual': ['are', 'were'] };
+// objects and reflexives of the English side
+const OBJ = c => { const [p, n] = c.split('.'); return p === '1' ? (n === 'singular' ? 'me' : n.includes('dual') ? `us two${n === 'inclusive-dual' ? ' (and you)' : n === 'exclusive-dual' ? ' (not you)' : ''}` : `us${n === 'inclusive' ? ' (and you)' : n === 'exclusive' ? ' (not you)' : ''}`) : p === '2' ? { singular: 'you', dual: 'you two' }[n] ?? 'you (pl.)' : { singular: 'him, her or it', dual: 'the two of them' }[n] ?? 'them'; };
+const REFL = { '1.singular': 'myself', '3.singular': 'himself', '3.plural': 'themselves' };
 const HAVE = { '3.singular': 'has' };
 
 const PLURALS = { child: 'children', man: 'men', woman: 'women', person: 'people', foot: 'feet', tooth: 'teeth', mouse: 'mice', goose: 'geese', ox: 'oxen', fish: 'fish', sheep: 'sheep', deer: 'deer', leaf: 'leaves', wolf: 'wolves', knife: 'knives', life: 'lives', wife: 'wives', thief: 'thieves', loaf: 'loaves', half: 'halves', shelf: 'shelves', calf: 'calves' };
@@ -63,13 +67,13 @@ function verbEnglish(lemma, f) {
         else if (f.negative) v = tense === 'future' ? `will not ${lemma}` : tense === 'past' ? `did not ${lemma}` : `${isThird ? 'does' : 'do'} not ${lemma}`;
         else v = aux ? `will ${lemma}` : tense === 'past' ? past : isThird ? third : lemma;
     }
-    let out = `${subj} ${v}`;
+    let out = `${subj} ${v}${f.object ? ` ${OBJ(f.object)}` : ''}${f.reflexive === 'reciprocal' ? ' each other' : f.reflexive ? ` ${REFL[cell]}${f.both ? ' / each other' : ''}` : ''}`;
     if (f.evidential) out += { direct: ' [I saw it myself]', reported: ' [I was told]', inferred: ' [I infer it]' }[f.evidential];
     return cap(out);
 }
 
 // ---- calque: the parts in the order the language builds them, with the English words for their meanings ----
-const CALQUE_VERB = { past: 'did', future: 'will', present: '', progressive: 'ing', perfect: 'have', imperative: 'do!', optative: 'may', passive: 'be-done', causative: 'make', applicative: 'for', antipassive: 'someone', direct: 'seen', reported: 'told', inferred: 'infer' };
+const CALQUE_VERB = { past: 'did', future: 'will', present: '', progressive: 'ing', perfect: 'have', imperative: 'do!', optative: 'may', passive: 'be-done', causative: 'make', applicative: 'for', antipassive: 'someone', direct: 'seen', reported: 'told', inferred: 'infer', reflexive: 'self', reciprocal: 'each-other' };
 function calqueOf(parts, entry) {
     const bits = parts.map(p => {
         const m = p.meaning;
@@ -88,6 +92,7 @@ function calqueOf(parts, entry) {
             case 'degree': return 'more';
             case 'tense': return CALQUE_VERB[m];
             case 'agreement': return (SUBJ[m] ?? m).replace(/ \(.*/, '');
+            case 'object': return OBJ(m).replace(/ \(.*|,.*/, '');
             case 'aspect': return CALQUE_VERB[m];
             case 'negation': return 'not';
             case 'potential': return 'can';
@@ -431,7 +436,8 @@ function verbExamples(lang, verb, plans) {
 function verbalTopics(lang) {
     const { spec } = morphOf(lang), aff = lang.morphology.affixes, v = aff.verb, verb = pickVerb(lang), out = [];
     const mode = spec.morphology === 'isolating' ? 'isolating' : v?.mode ?? 'isolating';
-    const t0 = topic('verb-structure', 'Verb structure', `verb-structure.${mode}`);
+    const P = lang.syntax.verbPerson, prefixed = P.subject === 'prefix' || P.place === 'prefix';
+    const t0 = topic('verb-structure', 'Verb structure', `verb-structure.${mode === 'agglutinative' && prefixed ? 'prefixing' : mode}`);
     if (mode === 'isolating' || !verb || !v) {
         t0.local.push(`${cap(lang.name)} does not inflect its verbs.`);
         const ex = sentenceExample(lang, /^I eat/) ?? sentenceExample(lang, /^I see/);
@@ -442,21 +448,22 @@ function verbalTopics(lang) {
     const base = [{ ...V3 }, { tense: 'past', person: 1, number: 'singular' }, ...(agg ? [{ tense: 'past', person: 1, number: 'singular', negative: true }, { tense: 'past', person: 1, number: 'singular', negative: true, potential: true }] : [{ tense: 'future', person: 2, number: 'plural' }])];
     const r0 = verbExamples(lang, verb, base);
     t0.examples = r0.examples;
-    t0.local.push(agg ? 'Order of the suffixes: stem, voice, ability, negation, aspect, tense, subject agreement, evidential, clause marker, question.' : 'One ending marks tense, person and number together.');
-    t0.box = { lines: [agg ? 'Each suffix adds one meaning, from left to right.' : 'The ending is a single block: it cannot be split.'], calque: r0.last.calque, note: NOTE };
+    t0.local.push(agg ? `Order of the ${prefixed ? 'parts' : 'suffixes'}: ${verbSlots(P).join(', ')}, evidential, clause marker, question.` : 'One ending marks tense, person and number together.');
+    t0.box = { lines: [agg ? `Each ${prefixed ? 'part' : 'suffix'} adds one meaning, from left to right.` : 'The ending is a single block: it cannot be split.'], calque: r0.last.calque, note: NOTE };
     out.push(t0);
 
     const tTense = topic('tense', 'Tense', 'tense');
     const rT = verbExamples(lang, verb, ['present', 'past', 'future'].map(tense => ({ tense, person: 1, number: 'singular' })));
     tTense.examples = rT.examples; tTense.local.push('Present tense: ' + (agg && !v.tense.present ? 'no ending.' : agg ? `ending ${v.tense.present}.` : 'part of the portmanteau ending.'));
-    tTense.box = { lines: [agg ? 'The tense suffix comes before the person ending.' : 'Tense is part of the single ending.'], calque: rT.last.calque, note: NOTE };
+    tTense.box = { lines: [agg ? (P.subject === 'prefix' ? 'The tense follows the stem, the person comes before it.' : 'The tense suffix comes before the person ending.') : 'Tense is part of the single ending.'], calque: rT.last.calque, note: NOTE };
     out.push(tTense);
 
-    const tAgr = topic('agreement', 'Person and number agreement', 'agreement');
+    const tAgr = topic('agreement', 'Person and number agreement', P.subject === 'prefix' ? 'agreement.prefix' : 'agreement');
     const rA = verbExamples(lang, verb, personCells(spec, aff).map(c => { const [p, n] = c.split('.'); return { tense: 'present', person: Number(p), number: n }; }));
     tAgr.examples = rA.examples; tAgr.local.push(syntaxProdrop(lang));
-    tAgr.box = { lines: ['The ending replaces the subject pronoun, which may be omitted.'], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
+    tAgr.box = { lines: [`The ${P.subject === 'prefix' ? 'prefix' : 'ending'} replaces the subject pronoun, which may be omitted.`], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
     out.push(tAgr);
+    out.push(...personTopics(lang));
     if (!agg) return out;
 
     const tAsp = topic('aspect', 'Aspect', 'aspect');
@@ -495,6 +502,27 @@ function verbalTopics(lang) {
         const tEv = topic('evidentiality', 'Evidentiality', 'evidentiality');
         tEv.local.push(`Evidentiality: ${lang.syntax.localText.evidentiality}.`);
         out.push(tEv);
+    }
+    return out;
+}
+// Objects on the verb, and reflexive and reciprocal suffixes (../morphology/verb-person.js).
+function personTopics(lang) {
+    const { spec } = morphOf(lang), { verbPerson: P, verbPersonText, informationText } = lang.syntax, out = [], sentences = verbPersonExamples(lang);
+    const verb = ['help', 'see', 'love', 'hear'].map(l => entryOf(lang, l, 'verb')).find(Boolean);
+    if (!verb) return out;
+    if (P.object !== 'none') {
+        const t = topic('object-agreement', 'The object on the verb', `object-agreement.${P.object}`);
+        const r = verbExamples(lang, verb, personCells(spec, lang.morphology.affixes).map(object => ({ tense: 'present', person: object[0] === '1' ? 3 : 1, number: 'singular', object })));
+        t.examples = [...r.examples, ...sentences.object.slice(-3).map(s => glossSentence(lang, s))]; t.local.push(verbPersonText);
+        t.box = { lines: ['The verb alone says who does it and to whom.'], calque: r.examples.length ? word(lang, verb, { tense: 'present', person: 1, number: 'singular', object: '2.singular' }).calque : '', note: NOTE };
+        out.push(t);
+    }
+    if (P.reflexive !== 'none') {
+        const t = topic('reflexive', 'Reflexive and reciprocal', `reflexive.${P.reflexive}`), they = { tense: 'present', person: 3, number: 'plural' };
+        const r = verbExamples(lang, verb, [{ tense: 'present', person: 1, number: 'singular', reflexive: 'reflexive' }, { ...they, reflexive: 'reflexive', both: P.reflexive === 'same' }, ...(P.reflexive === 'distinct' ? [{ ...they, reflexive: 'reciprocal' }] : [])]);
+        t.examples = [...r.examples, ...sentences.reflexive.slice(-1).map(s => glossSentence(lang, s))]; t.local.push(`The reflexive is ${informationText.reflexive}.`);
+        t.box = { lines: ['The suffix takes the place of the object.'], calque: r.last.calque, note: NOTE };
+        out.push(t);
     }
     return out;
 }

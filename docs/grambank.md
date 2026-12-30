@@ -1,6 +1,6 @@
 # Tutlayin e le 195 feature di GramBank
 
-Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0; le voci GB257, 260, 262, 263, 264, 265, 266, 270, 273, 285 e 286 alla 1.54.0.
+Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda la 1.45.0; le cinque incongruenze trovate sono state corrette nella 1.45.1, e le voci GB054, GB073, GB130 e GB521 sono aggiornate a quella versione. Le voci GB022, 023, 171, 172, 185, 186 e 198 sono aggiornate alla 1.46.0; le voci GB028, 030, 031 e 196 alla 1.47.0; le voci GB035, 036 e 037 alla 1.48.0; le voci GB250, 252, 253, 254 e 256 alla 1.49.0; le voci GB117 e GB126 alla 1.50.0; le voci GB059 e GB433 alla 1.51.0; la voce GB318 alla 1.52.0; le voci GB158, 159 e 160 alla 1.53.0; le voci GB257, 260, 262, 263, 264, 265, 266, 270, 273, 285 e 286 alla 1.54.0; le voci GB090, 092, 093, 094, 114, 115, 305 e 306 alla 1.55.0.
 
 **Fonte.** `cldf/parameters.csv` del repository [grambank/grambank](https://github.com/grambank/grambank), commit `37f73da` (13 aprile 2026). Identificativi e domande sono gli stessi della versione 1.0.3. Le domande sono riportate in inglese, come nell'originale. Identificativi e domande: © autori di GramBank (Skirgård et al. 2023, [doi:10.1126/sciadv.adg6175](https://doi.org/10.1126/sciadv.adg6175)), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); stato, note e analisi sono aggiunte di Tutlayin.
 
@@ -8,9 +8,9 @@ Confronto tra il questionario di GramBank e Tutlayin 1.45.0. L'analisi riguarda 
 
 | Stato | Feature | Difficoltà di ciò che manca |
 |---|---|---|
-| generata | 121 | – |
+| generata | 127 | – |
 | in parte | 10 | 7 facili, 3 medie |
-| assente | 64 | 22 facili, 38 medie, 4 difficili |
+| assente | 58 | 20 facili, 34 medie, 4 difficili |
 
 Tra le generate, 12 hanno sempre lo stesso valore in ogni lingua: GB027, GB047, GB048, GB049, GB071, GB134, GB135, GB136, GB140, GB187, GB305, GB306. Qui manca la variazione, non la costruzione.
 
@@ -65,7 +65,8 @@ Criterio: prima gli errori, poi ciò che si nota di più in poche frasi di roman
 | 5a | Plurale nelle isolanti (fatto, 1.52.0) | GB318 | Fino alla 1.51.1 le lingue isolanti non avevano plurale. GB316, 317 e 046 rimandate. |
 | 5b | Reduplicazione (fatto, 1.53.0) | GB158, 159, 160 | Fino alla 1.52.0 solo il plurale di alcune isolanti. |
 | 6 | Domande e comparativi (fatto, 1.54.0) | GB257, 260, 264, 285, 286, 265, 270 | Fino alla 1.53.0 ogni lingua aveva la particella e un comparativo con *than* o l'ablativo. |
-| 7 | Verbo | GB090, 092, 093, 094, 114, 115, 309, 119, 120, 121, 298 | Molto effetto, ma tocca il cuore della flessione. |
+| 7a | Persona sul verbo, riflessivo e reciproco (fatto, 1.55.0) | GB090, 092, 093, 094, 114, 115 | Fino alla 1.54.0 il verbo mostrava solo il soggetto, sempre come suffisso. |
+| 7b | Tempi e ausiliari | GB309, 119, 120, 121, 298 | Previsto per la 1.56.0. Tocca la struttura del gruppo verbale. |
 | 8 | Frase complessa | GB118, 150, 151, 167, 330 | Utile nei testi lunghi, più costoso. |
 | – | Da rimandare | GB116, 129, 291, 329, 336 | Costo alto o resa scarsa nella pagina scritta. |
 
@@ -123,11 +124,11 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB084 | Is there overt morphological marking on the verb dedicated to future tense? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – |  |
 | GB086 | Is a morphological distinction between perfective and imperfective aspect available on verbs? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – | Suffissi di progressivo e perfetto, solo agglutinanti. Non è una vera opposizione perfettivo/imperfettivo. |
 | GB089 | Can the S argument be indexed by a suffix/enclitic on the verb in the simple main clause? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – |  |
-| GB090 | Can the S argument be indexed by a prefix/proclitic on the verb in the simple main clause? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | media | `plural: prefix` è già un precedente di affisso prefissato. |
+| GB090 | Can the S argument be indexed by a prefix/proclitic on the verb in the simple main clause? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0: 40% delle agglutinanti VO, 25% delle OV. |
 | GB091 | Can the A argument be indexed by a suffix/enclitic on the verb in the simple main clause? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – |  |
-| GB092 | Can the A argument be indexed by a prefix/proclitic on the verb in the simple main clause? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | media | Insieme a GB090. |
-| GB093 | Can the P argument be indexed by a suffix/enclitic on the verb in the simple main clause? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | media | Il verbo non riceve i tratti dell'oggetto. |
-| GB094 | Can the P argument be indexed by a prefix/proclitic on the verb in the simple main clause? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | media | Insieme a GB093. |
+| GB092 | Can the A argument be indexed by a prefix/proclitic on the verb in the simple main clause? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0, insieme a GB090. |
+| GB093 | Can the P argument be indexed by a suffix/enclitic on the verb in the simple main clause? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0: 60% delle agglutinanti e 20% delle flessive marcano l'oggetto, come suffisso o prefisso. |
+| GB094 | Can the P argument be indexed by a prefix/proclitic on the verb in the simple main clause? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0, solo nelle agglutinanti. Vedi GB093. |
 | GB095 | Are variations in marking strategies of core participants based on TAM distinctions? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [realize.js](../src/syntax/realize.js) | media | L'allineamento è unico per lingua. |
 | GB096 | Are variations in marking strategies of core participants based on verb classes? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [realize.js](../src/syntax/realize.js) | media |  |
 | GB098 | Are variations in marking strategies of core participants based on person distinctions? | in parte | 0/1 | [vocabulary.json](../data/vocabulary.json), [inflect.js](../src/morphology/inflect.js), [realize.js](../src/syntax/realize.js) | media | ⚠ Non voluta: *I/me* distingue S da P anche dove i nomi sono ergativi o senza caso. |
@@ -141,8 +142,8 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB110 | Is there verb suppletion for tense or aspect? | generata | 0/1 | [classes.js](../src/morphology/classes.js) | – | Servono almeno 3 verbi: 55 delle 126 lingue con flessione. |
 | GB111 | Are there conjugation classes? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [classes.js](../src/morphology/classes.js) | – |  |
 | GB113 | Are there verbal affixes or clitics that turn intransitive verbs into transitive ones? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | – | Causativo e applicativo. |
-| GB114 | Is there a phonologically bound reflexive marker on the verb? | assente | 0 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | facile | Una voce in più tra le diatesi. |
-| GB115 | Is there a phonologically bound reciprocal marker on the verb? | assente | 0 | [valency.js](../src/syntax/valency.js), [affixes.js](../src/morphology/affixes.js) | facile | Come GB114. |
+| GB114 | Is there a phonologically bound reflexive marker on the verb? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0: 60% delle agglutinanti, 25% delle flessive. |
+| GB115 | Is there a phonologically bound reciprocal marker on the verb? | generata | 0/1 | [verb-person.js](../src/morphology/verb-person.js) | – | Dalla 1.55.0: forma unica con il riflessivo o suffisso proprio. |
 | GB116 | Do verbs classify the shape, size or consistency of absolutive arguments by means of incorporated nouns, verbal affixes or suppletive verb stems? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [vocabulary.json](../data/vocabulary.json) | difficile | Mancano i dati semantici nel dizionario. |
 | GB117 | Is there a copula for predicate nominals? | generata | 0/1 | [copula.js](../src/syntax/copula.js) | – | Dalla 1.50.0. Dove la copula manca solo al presente il valore resta da decidere (⚠). |
 | GB118 | Are there serial verb constructions? | assente | 0 | [subordination.js](../src/syntax/subordination.js), [realize.js](../src/syntax/realize.js) | media |  |
@@ -225,8 +226,8 @@ Le feature non citate qui possono seguire il blocco più vicino. GB402 (suppleti
 | GB302 | Is there a phonologically free passive marker ("particle" or "auxiliary")? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [realize.js](../src/syntax/realize.js) | – |  |
 | GB303 | Is there a phonologically free antipassive marker ("particle" or "auxiliary")? | generata | 0/1 | [valency.js](../src/syntax/valency.js), [realize.js](../src/syntax/realize.js) | – | Solo lingue ergative. |
 | GB304 | Can the agent be expressed overtly in a passive clause? | generata | 0/1 | [frame.js](../src/syntax/frame.js), [realize.js](../src/syntax/realize.js) | – | Sempre possibile dove c'è il passivo. |
-| GB305 | Is there a phonologically independent reflexive pronoun? | generata | 1 fisso | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | – |  |
-| GB306 | Is there a phonologically independent non-bipartite reciprocal pronoun? | generata | 1 fisso | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | – | *each other* è una radice unica, quindi non bipartita. |
+| GB305 | Is there a phonologically independent reflexive pronoun? | generata | 1 fisso | [info.js](../src/discourse/info.js), [vocabulary.json](../data/vocabulary.json) | – | Dalla 1.55.0, dove c'è il suffisso (GB114), la parola resta solo come focus o topic. |
+| GB306 | Is there a phonologically independent non-bipartite reciprocal pronoun? | generata | 1 fisso | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | – | *each other* è una radice unica, quindi non bipartita. Dalla 1.55.0, dove c'è il suffisso (GB115), resta solo come focus o topic. |
 | GB309 | Are there multiple past or multiple future tenses, distinguishing distance from Time of Reference? | assente | 0 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | media | Tre soli tempi. |
 | GB312 | Is there overt morphological marking on the verb dedicated to mood? | generata | 0/1 | [affixes.js](../src/morphology/affixes.js), [inflect.js](../src/morphology/inflect.js) | – | Imperativo e ottativo, solo agglutinanti. |
 | GB313 | Are there special adnominal possessive pronouns that are not formed by an otherwise regular process? | generata | 0/1 | [vocabulary.json](../data/vocabulary.json), [realize.js](../src/syntax/realize.js) | – | *my, your…* sono radici autonome nelle isolanti e flessive. |

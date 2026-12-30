@@ -7,12 +7,15 @@
 //   a demonstrative that stands alone (features.alone) and does not agree takes the case ending only, as a pronoun does
 //   a definite article that is a suffix (features.definite) follows the endings of the noun and has its own agreement: stem - ... - CASE - ART - ADD
 //   repeated stems (features.redup: { kind: full|partial, meaning }): the copy stands right before the stem, the endings are said once (reduplication.js)
-//   verbs:      stem - POTENTIAL - NEGATION - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
+//   verbs:      stem - VOICE - POTENTIAL - NEGATION - ASPECT - TENSE - AGREEMENT   (fusional: tense+person+number portmanteau)
+//               the subject may be a prefix, and the object a prefix or a suffix; reflexive and reciprocal stand with the voice, or last in fusional
+//               languages (verb-person.js)
 import { hash, hashIndex } from '../core/rng.js';
 import { FUSED_NO_GENDER, cellOf, cellIn } from './affixes.js';
 import { harmonize } from './harmony.js';
 import { agreementOf } from './determiners.js';
 import { copyOf } from './reduplication.js';
+import { personsAt } from './verb-person.js';
 import { resolvePhonotactics, medialRunOk } from '../phonology/words.js';
 
 // Grammatical gender of a noun: given to the entries of a generated lexicon by gender.js, never stored in the dictionary.
@@ -131,10 +134,14 @@ function withArticle(entry, features, morph, D) {
     return { ...r, parts, form: r.form + tail, ...(r.irregular ? { irregular: { ...r.irregular, regular: r.irregular.regular + tail } } : {}) };
 }
 
+const PERSON = new Set(['agreement', 'object']);
 // Vowel harmony comes last: every suffix takes the form that suits the vowel before it. A linking vowel copies the stem and stays.
 function harmonized(r, h) {
-    let form = '', regular = r.irregular ? r.parts[0].regular ?? '' : null;
+    // a person prefix stands outside: the suffixes look at the stem
+    const at = Math.max(0, r.parts.findIndex(p => !PERSON.has(p.kind))), lead = r.parts.slice(0, at).map(p => p.text).join('');
+    let form = '', regular = r.irregular ? r.parts[at].regular ?? '' : null;
     const parts = r.parts.map((p, i) => {
+        if (i < at) return p;
         let q = p;
         if (p.raw && i) {
             const link = p.text.slice(0, p.text.length - p.raw.length), text = link + harmonize(form + link, p.raw, h);
@@ -144,13 +151,16 @@ function harmonized(r, h) {
         form += q.text;
         return q;
     });
-    return { ...r, parts, form, ...(r.irregular ? { irregular: { ...r.irregular, regular } } : {}) };
+    return { ...r, parts, form: lead + form, ...(r.irregular ? { irregular: { ...r.irregular, regular: lead + regular } } : {}) };
 }
 
 function historical(entry, features, morph) {
     const r = inflectCore(entry, features, morph);
     const H = morph.affixes.history;
-    if (!H || entry.loan || entry.protoForm === undefined || r.parts.length < 2 || r.parts[0].kind !== 'stem') return r;
+    if (!H || entry.loan || entry.protoForm === undefined || r.parts.length < 2) return r;
+    // the persons before the stem of a verb (verb-person.js)
+    const at = entry.pos === 'verb' ? r.parts.findIndex(x => !PERSON.has(x.kind)) : 0;
+    if (r.parts[at]?.kind !== 'stem') return r;
     if (H.convert(entry.protoForm) !== entry.form) return r;                       // stem blocked or repaired: keep the regular form
     const p = inflectCore({ ...entry, form: entry.protoForm }, features, { spec: H.spec ?? morph.spec, model: morph.model, affixes: H.proto });
     if (p.parts.length < 2) return r;
@@ -158,24 +168,24 @@ function historical(entry, features, morph) {
     if (form === r.form || !form) return r;
     // Only a changed stem counts (the endings of a class stay what the table says), and only for words the language has not
     // levelled by analogy (a fixed share of the words, decided by the word and the cell, so a paradigm keeps its irregularities).
-    const ending = r.parts.slice(1).map(x => x.text).join('');
-    if (!(form.endsWith(ending) && form.length > ending.length)) return r;
-    const altStem = form.slice(0, form.length - ending.length);
+    const text = list => list.map(x => x.text).join(''), lead = text(r.parts.slice(0, at)), ending = text(r.parts.slice(at + 1));
+    if (!(form.startsWith(lead) && form.endsWith(ending) && form.length > lead.length + ending.length)) return r;
+    const altStem = form.slice(lead.length, form.length - ending.length);
     if (altStem === entry.form) return r;
     if (hash(`${morph.spec.seed}|level|${entry.id}`) % 100 >= H.survive) return r;
-    const parts = [{ text: altStem, kind: 'stem-alt', regular: entry.form }, ...r.parts.slice(1)];
-    return { stem: entry.form, parts, form, irregular: { regular: r.form, proto: p.form, rules: boundaryRules(H, entry.protoForm, p.form) } };
+    const parts = [...r.parts.slice(0, at), { text: altStem, kind: 'stem-alt', regular: entry.form }, ...r.parts.slice(at + 1)];
+    return { stem: entry.form, parts, form, irregular: { regular: r.form, proto: p.form, rules: boundaryRules(H, entry.protoForm, p.form, at > 0) } };
 }
 
 // Rules that acted on the joined word but not on the bare stem: the ones the ending set off.
-function boundaryRules(H, stem, word) {
+function boundaryRules(H, stem, word, prefixed) {
     const own = [...H.trace(stem)];
     const onWord = H.trace(word);
     const set = onWord.filter(id => { const i = own.indexOf(id); if (i >= 0) { own.splice(i, 1); return false; } return true; });
     if (set.length) return set;
     // nothing new acted: a change that hit the stem at the end of the word did not, now that an ending follows
     const rest = H.trace(stem).filter(id => !onWord.includes(id));
-    return rest.map(id => `${id} (not applied: no longer word-final)`);
+    return rest.map(id => `${id} (not applied: no longer ${prefixed ? 'at the edge of the word' : 'word-final'})`);
 }
 
 function inflectCore(entry, features = {}, morph) {
@@ -241,32 +251,51 @@ function inflectCore(entry, features = {}, morph) {
     return finish();
 }
 
-// features: { tense: present|past|future, person: 1|2|3, number, negative, potential, imperative, optative, aspect: progressive|perfect, voice: passive|antipassive|causative|applicative, converb, subordinator: reason|condition|time|concession|simultaneous }
+// features: { tense: present|past|future, person: 1|2|3, number, negative, potential, imperative, optative, aspect: progressive|perfect, voice: passive|antipassive|causative|applicative, converb, subordinator: reason|condition|time|concession|simultaneous,
+//   object: a person cell ('2.singular'), reflexive: reflexive|reciprocal }
 function inflectVerb(entry, f, morph, { parts, add, finish }) {
     const v = morph.affixes.verb;
     if (!v) return finish();
     const cell = cellIn(v.agreement ?? v.fused?.present, cellOf(f.person, f.number));
+    // the persons of subject and object, on one side of the verb or on both
+    const { person, object: objects } = morph.affixes, object = f.object ? cellIn(objects, f.object) : null;
+    const affixOf = { subject: () => add(v.agreement?.[cell], 'agreement', cell), object: () => object && add(objects?.[object], 'object', object) };
+    const persons = (side, subject = true) => personsAt(person, side).filter(k => subject || k === 'object');
+    const suffixes = subject => persons('suffix', subject).forEach(k => affixOf[k]());
+    const prefixed = (subject = true) => {
+        for (const k of persons('prefix', subject).reverse()) {
+            const text = k === 'subject' ? v.agreement[cell] : object && objects?.[object], next = parts.map(p => p.text).join('');
+            if (!text) continue;
+            const joined = attach(text, next, morph.spec);                       // a linking vowel belongs to the prefix
+            parts.unshift({ text: text + joined.slice(0, joined.length - next.length), kind: k === 'subject' ? 'agreement' : 'object', meaning: k === 'subject' ? cell : object });
+        }
+        return finish();
+    };
+    const reflexive = () => f.reflexive && add(morph.affixes[f.reflexive], 'voice', f.reflexive);
     const tense = f.tense ?? 'present';
     // suppletion: another stem for a tense (went, was…)
     const stemFor = morph.supp?.[tense];
     if (stemFor && !f.imperative) parts[0] = { text: stemFor, kind: 'suppletive', meaning: tense };
     if (v.mode === 'fusional') {
         if (!f.imperative) add(v.fused[tense]?.[cell] ?? '', 'fused', `${tense}.${cell}`);
+        affixOf.object();
+        reflexive();
         return finish();
     }
     if (f.voice) add(morph.affixes.voice?.[f.voice], 'voice', f.voice);
+    reflexive();
     if (f.potential) add(v.potential, 'potential', 'can');
     if (f.negative && f.imperative && f.prohibitive && morph.affixes.local?.prohibitive) add(morph.affixes.local.prohibitive, 'prohibitive', 'do not');
     else if (f.negative) add(v.negation, 'negation', 'not');
-    if (f.imperative) { add(v.imperative, 'mood', 'imperative'); return finish(); }
-    if (f.optative) { add(v.optative, 'mood', 'optative'); add(v.agreement[cell], 'agreement', cell); return finish(); }
+    if (f.imperative) { add(v.imperative, 'mood', 'imperative'); suffixes(false); return prefixed(false); }
+    if (f.optative) { add(v.optative, 'mood', 'optative'); suffixes(); return prefixed(); }
     if (f.aspect) add(v.aspect?.[f.aspect], 'aspect', f.aspect);
     // the converb is non-finite: no tense, no agreement
-    if (f.converb) { add(morph.affixes.subordinators?.converb, 'converb', 'converb'); return finish(); }
+    if (f.converb) { add(morph.affixes.subordinators?.converb, 'converb', 'converb'); suffixes(false); return prefixed(false); }
     add(v.tense[tense], 'tense', tense);
-    add(v.agreement[cell], 'agreement', cell);
+    suffixes();
     if (f.evidential) add(morph.affixes.local?.evidential?.[f.evidential], 'evidential', f.evidential);
     if (f.subordinator) add(morph.affixes.subordinators?.[f.subordinator], 'subordinator', f.subordinator);
     if (f.question) add(morph.affixes.question, 'question', 'question');
-    return finish();
+    return prefixed();
 }

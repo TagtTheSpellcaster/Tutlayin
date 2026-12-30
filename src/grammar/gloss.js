@@ -15,7 +15,7 @@ export const ABBREVIATIONS = Object.freeze({
     IMP: ['imperative', true], OPT: ['optative', true], POT: ['potential', true], NEG: ['negation, negative', true], CVB: ['converb', true], CMPR: ['comparative', true],
     COND: ['conditional', true], PROH: ['prohibitive', false], DIR: ['direct evidential', false], REP: ['reported evidential', false], INFR: ['inferential evidential', false],
     RSN: ['reason clause marker', false], TEMP: ['temporal clause marker', false], CONC: ['concessive clause marker', false], SIM: ['simultaneous clause marker', false],
-    OBJ: ['object form of a pronoun', false], ADD: ['additive (“also”)', false], DEF: ['definite', true], INDF: ['indefinite', true], REFL: ['reflexive', true],
+    OBJ: ['object: form of a pronoun or affix of the verb', false], ADD: ['additive (“also”)', false], DEF: ['definite', true], INDF: ['indefinite', true], REFL: ['reflexive', true], RECP: ['reciprocal', true],
     Q: ['question marker (particle or suffix)', true], TOP: ['topic', true], FOC: ['focus', true], COMP: ['complementizer', true], SBR: ['subordinator', true], PROX: ['proximal', true], DIST: ['distal', true], HON: ['honorific', true], QUOT: ['quotative', true],
     INTS: ['intensive (“very”)', false], ITER: ['iterative (“again and again”)', false]
 });
@@ -25,7 +25,7 @@ const CASE = { nominative: 'NOM', accusative: 'ACC', genitive: 'GEN', dative: 'D
 const NUMBER = { singular: 'SG', plural: 'PL', dual: 'DU', inclusive: 'PL.INCL', exclusive: 'PL.EXCL', 'inclusive-dual': 'DU.INCL', 'exclusive-dual': 'DU.EXCL' };
 const TENSE = { present: 'PRS', past: 'PST', future: 'FUT' };
 const ASPECT = { progressive: 'PROG', perfect: 'PRF' };
-const VOICE = { passive: 'PASS', antipassive: 'ANTIP', causative: 'CAUS', applicative: 'APPL' };
+const VOICE = { passive: 'PASS', antipassive: 'ANTIP', causative: 'CAUS', applicative: 'APPL', reflexive: 'REFL', reciprocal: 'RECP' };
 const MOOD = { imperative: 'IMP', optative: 'OPT' };
 const EVID = { direct: 'DIR', reported: 'REP', inferred: 'INFR' };
 const REPEATED = { plural: 'PL', very: 'INTS', again: 'ITER' };
@@ -65,6 +65,7 @@ export function glossOf(part, entry) {
         case 'converb': return 'CVB';
         case 'tense': return need(TENSE, m, 'tense');
         case 'agreement': return cell(m);
+        case 'object': return `${cell(m)}.OBJ`;
         case 'evidential': return need(EVID, m, 'evidential');
         case 'subordinator': return m === 'converb' ? 'CVB' : need(SUB, m, 'subordinator');
         case 'question': return 'Q';

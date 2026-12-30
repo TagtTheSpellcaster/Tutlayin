@@ -15,7 +15,8 @@ import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { inalienableNouns } from './syntax/alienability.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples } from './syntax/realize.js';
+import { verbSlots, written } from './morphology/verb-person.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -93,7 +94,7 @@ function paradigmSections(lang) {
         });
         const blocks = [{ type: 'para', text: `Example verb: ${label(verb)} — ${verb.form}.` }, { type: 'table', head: ['Subject', ...tenses], rows }];
         if (v.mode === 'agglutinative') {
-            blocks.push({ type: 'para', text: `Verb structure: stem – voice – ability – negation – aspect – tense – subject agreement – evidential – subordinator. Ability: ${v.potential}; negation: ${v.negation}; imperative: ${v.imperative}; optative: ${v.optative} (replaces the tense); progressive: ${v.aspect.progressive}; perfect: ${v.aspect.perfect}.` });
+            blocks.push({ type: 'para', text: `Verb structure: ${[...verbSlots(affixes.person), 'evidential', 'subordinator'].join(' – ')}. Ability: ${v.potential}; negation: ${v.negation}; imperative: ${v.imperative}; optative: ${v.optative} (replaces the tense); progressive: ${v.aspect.progressive}; perfect: ${v.aspect.perfect}.` });
             if (affixes.subordinators && Object.keys(affixes.subordinators).length) blocks.push({ type: 'para', text: `Subordinating suffixes (last on the verb): ${Object.entries(affixes.subordinators).map(([k, a]) => `${k} ${a}`).join(' · ')}.` });
             if (affixes.local?.prohibitive || Object.keys(affixes.local?.evidential ?? {}).length) blocks.push({ type: 'para', text: `${affixes.local.prohibitive ? `Prohibitive suffix (replaces the negation in the imperative): ${affixes.local.prohibitive}. ` : ''}${Object.keys(affixes.local.evidential).length ? `Evidential suffixes (after the agreement): ${Object.entries(affixes.local.evidential).map(([k, a]) => `${k} ${a}`).join(' · ')}.` : ''}` });
             if (affixes.voice && Object.keys(affixes.voice).length) blocks.push({ type: 'para', text: `Voice suffixes (right after the stem): ${Object.entries(affixes.voice).map(([k, a]) => `${k} ${a}`).join(', ')}.` });
@@ -101,6 +102,10 @@ function paradigmSections(lang) {
             if (affixes.comparative) blocks.push({ type: 'para', text: `Comparative suffix on adjectives: ${affixes.comparative} (stem – comparative – gender – number – case).` });
             if (affixes.possessive) blocks.push({ type: 'para', text: `Possessor suffixes (between number and case${lang.syntax.alienability === 'none' ? '' : `; only on ${inalienableNouns(lang.syntax.alienability)}`}): ${Object.entries(affixes.possessive).map(([cell, a]) => `${cellLabel(cell)} ${a}`).join(', ')}.` });
         } else blocks.push({ type: 'para', text: 'Fusional verbs: one portmanteau ending per tense, person and number. Negation, ability, aspect and the optative are separate words; the imperative is the bare stem.' });
+        if (affixes.object) blocks.push({ type: 'para', text: `Object ${affixes.person.place}es: ${Object.entries(affixes.object).map(([c, a]) => `${cellLabel(c)} ${written(a, affixes.person.place, affixes.harmony)}`).join(', ')}.` });
+        const { object, reflexive } = verbPersonExamples(lang), rows2 = list => ({ type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) });
+        blocks.push({ type: 'para', text: lang.syntax.verbPersonText }, ...(object.length ? [rows2(object)] : []));
+        if (reflexive.length) blocks.push({ type: 'para', text: `The reflexive is ${lang.syntax.informationText.reflexive}.` }, rows2(reflexive));
         out.push({ title: 'Verbs', blocks });
     }
     const head = spec.order.indexOf('V') < spec.order.indexOf('O') ? 'before' : 'after';
@@ -137,6 +142,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Gender', s.genders.length ? s.genders.join(', ') : 'none'], ['Relations', `${m.relationModel}${m.cases.length ? ` (${m.cases.join(', ')})` : ''}`],
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
+        ...(lang.syntax.verbPersonText ? [['Persons on the verb', lang.syntax.verbPersonText]] : []),
         ['Reduplication', lang.syntax.reduplicationText],
         ['Copula', lang.syntax.copulaText],
         ['Yes/no questions', lang.syntax.questionsText],

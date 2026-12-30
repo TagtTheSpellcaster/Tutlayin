@@ -97,7 +97,7 @@ export function describeHarmony(h) {
         h.kind === 'palatal' ? 'The language has front/back vowel harmony in its suffixes.' : 'The language has height harmony in its suffixes.',
         h.kind === 'palatal' ? `After a back vowel (${list(0)}) a suffix has its back form, after a front vowel (${list(1)}) its front form; the vowels that alternate are ${pairs}.` : `The i and u of a suffix become e and o when the vowel before them is mid (${list(1)}).`,
         ...(h.neutral.length ? [`The vowels ${h.neutral.join(', ')} are neutral: they are looked through, and a word that has no others takes the front forms.`] : []),
-        `${h.alternating} of ${h.suffixes} suffixes alternate, such as ${h.example.map(v => v.map(x => `-${x}`).join(' / ')).join(', ')}; the others have one form, some because the second would be confused with another suffix. Roots and compounds do not change.`
+        `${h.alternating} of ${h.suffixes} suffixes alternate${h.example.length ? `, such as ${h.example.map(v => v.map(x => `-${x}`).join(' / ')).join(', ')}` : ''}; the others have one form, some because the second would be confused with another suffix. Roots and compounds do not change.`
     ];
 }
 export const harmonyJson = h => h && { kind: h.kind, classes: Object.fromEntries([0, 1].map(k => [h.names[k], Object.keys(h.classes).filter(v => h.classes[v] === k)])), neutral: h.neutral, alternation: h.to[1], invariable: [...h.fixed] };

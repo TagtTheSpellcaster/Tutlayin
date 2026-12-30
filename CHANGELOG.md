@@ -4,6 +4,19 @@ Versioning: `MAJOR.MINOR.PATCH`. MINOR increases for every new feature that does
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 1.55.0
+- **The object on the verb** (`src/morphology/verb-person.js`): until now a verb showed only its subject. In 60% of the agglutinative languages and 20% of the fusional ones it shows the person of the object too, *help-I-you*. One system for each language, drawn from the seed:
+  - **only for pronouns** (60% of them): the affix takes the place of the object pronoun and is not used with a noun;
+  - **always** (40%): also with a noun, *see-I-it the dog*.
+- The third person singular of the object always has a form, or *I see him* would be *I see*. A pronoun that is topic or focus is still said, and so are *you and the dog*.
+- **Person prefixes**: in agglutinative languages the subject stands before the stem in 40% of those where the verb precedes the object and in 25% of the others, with the same forms as before; the tense stays a suffix. The object stands on the side of the subject (70%) or on the other one; on the same side the subject comes first in 60% of the languages. In fusional languages the object follows the portmanteau ending.
+- **Reflexive and reciprocal suffixes**, in 60% of the agglutinative languages and 25% of the fusional ones: one suffix for *myself* and *each other* (50%), two suffixes (35%), or a suffix for *myself* only (15%). The suffix stands with the voice suffixes, or at the end of a fusional verb. The verb is then intransitive: in ergative languages its subject is absolutive.
+- Irregular stems and vowel harmony work after a prefix too: a prefix can change the first sound of the stem, and the suffixes harmonise with the stem, never with the prefix.
+- Guide: new topics *The object on the verb* and *Reflexive and reciprocal*, texts of their own for verbs with prefixes, gloss RECP; new cards among the tables, facts in the Description and in the *Texts* tab, new parts of the section *Verbs* in the exports.
+- Fix: on a narrow screen the gender and the number ran into each other in the table *Nominal categories*.
+- Consequence for existing seeds: words and the endings of earlier versions keep their shape. For the first time existing verb forms change: in the agglutinative languages with a subject prefix, in every sentence with an inflected verb. In the others only sentences with an object or a reflexive change. No sentence was added.
+- Tests: `verb-person.test.mjs`.
+
 ## 1.54.0
 - **Yes/no questions** (`src/syntax/questions.js`): until now every language had a question particle. One system for each language, drawn from the seed, with shares that depend on the morphological type (isolating / agglutinative / fusional, per cent):
   - **particle** (80 / 45 / 60), **verb suffix** (0 / 32 / 0), **suffix and particle** (0 / 5 / 0), **intonation only** (20 / 18 / 25), **inversion** of verb and subject (0 / 0 / 15; only with SVO order and a copula that is never left out, otherwise the particle).

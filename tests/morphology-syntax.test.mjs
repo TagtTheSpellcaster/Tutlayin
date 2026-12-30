@@ -70,7 +70,8 @@ test('new sentence frames (coordination, genitive, relatives, embedded questions
         const L = make({ seed: 'x', order });
         const got = L.samples.filter(s => NEW.includes(s.topic));
         assert.ok(got.length >= 12, `${order}: ${got.length} new sentences`);
-        for (const s of got) assert.ok(s.tokens.length >= 2, s.english);
+        // "I help myself" is one word where the reflexive is a suffix of the verb
+        for (const s of got) assert.ok(s.tokens.length >= 2 || s.tokens[0].parts.some(p => ['reflexive', 'reciprocal'].includes(p.meaning)), s.english);
     }
 });
 

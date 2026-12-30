@@ -198,6 +198,16 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Without reduplication** the language has the word *very* before the adjective, or the word *again* at the end of the clause. They are made after every other word (`late-words.js`), and `templateRefs` leaves them out on purpose: if they were required, the other words would move. *Very* is not in the dictionary; *again* is, but languages with a genre do not select it.
 - Limits: the shares are estimates (about 62% of the languages over the genres; 85% in WALS, which counts every function); no other function (diminutive, distributive, continued action); the noun is repeated only for the plural of some isolating languages; a repeated form may coincide with another word; *very* always stands before the adjective, whatever the word order.
 
+## Persons on the verb
+`src/morphology/verb-person.js`. One system for each language, drawn from the seed, with no control to force it. Isolating languages have none of this.
+- **Object** (60% of the agglutinative languages, 20% of the fusional ones): an affix for each person and number, `affixes.object`. In 60% of these languages it is used only instead of an object pronoun, *help-I-you*; in 40% also with a noun, *see-I-it the dog*, and with the head of a relative clause. An object pronoun is then dropped, unless it is topic or focus or joined with *and*.
+- **Subject prefix** (agglutinative only; 40% where the verb precedes the object, 25% otherwise): the agreement forms, those of the inflection classes included, stand before the stem; tense and the rest stay suffixes.
+- **Side of the object**: that of the subject in 70% of the languages, where the subject comes first in 60%; otherwise the other side. In fusional languages it is a suffix after the portmanteau ending.
+- **Reflexive** (60 / 25): one suffix for *myself* and *each other* (50%), two (35%), or one for *myself* only (15%). It stands after the stem and the voice suffix, or closes a fusional verb. The clause has no object, so the verb is intransitive. *Myself* and *each other* stay in the lexicon.
+- `inflect()` takes the features `object` (a cell such as `2.singular`) and `reflexive` (`reflexive` or `reciprocal`); the choice is in `affixes.person`. The sound changes run over the whole word, prefix included; harmony starts from the stem.
+- The affixes are made after every other word and ending. The sentences are written with pronouns; `objectPerson` and `reflexiveSuffix` in the realiser decide what goes on the verb.
+- Limits: the shares are estimates; the means over the genres were compared with chapters 102, 104 and 106 of WALS (about 32% of the languages mark both persons, against 51% there). Only the direct object is marked, not the recipient. The third person does not tell *him, her* and *it* apart. No single ending for subject and object together, and no person prefixes in fusional languages. In fusional languages *help me!* is the same as *he helps me*, since the command is the bare stem. No model sentence has a third-person object pronoun: those forms are seen in the guide, the tables and the stories.
+
 ## Yes/no questions
 `src/syntax/questions.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
 - **Particle** (80 / 45 / 60): at the start, at the end or after the first phrase of the sentence, 45 / 40 / 15 where the verb precedes the object and 8 / 80 / 12 where it follows it. An interjection such as *hello* is not part of the clause.
@@ -226,6 +236,7 @@ After generating a language, the result panel offers: **Language sheet (HTML)** 
 - Possessors are suffixes on the noun (agglutinative languages only; in about half of them only on inalienable nouns): stem – number – possessor – case.
 - Isolating languages do not mark tense: past, present and future are the same sentence, and words such as *yesterday* or the context tell them apart. Aspect and negation are separate words.
 - In fusional languages with genders *he, she, it* and their reflexives take the case endings of their gender, the other pronouns those of the first gender.
+- Many languages mark the object on the verb, have person prefixes or a reflexive suffix: see *Persons on the verb*.
 - A personal-pronoun subject is dropped when the verb carries person and number (pro-drop). Isolating languages keep it.
 - Junction: if joining stem and affix creates a forbidden consonant cluster, the last vowel of the stem is inserted as a linking vowel.
 

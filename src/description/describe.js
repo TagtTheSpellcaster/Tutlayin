@@ -138,6 +138,7 @@ function grammarSection(lang, id, r) {
     const verbs = [];
     const v = aff.verb;
     verbs.push(spec.morphology === 'isolating' ? 'Verbs do not inflect. Aspect and negation are marked with particles; tense is not marked and is understood from the context or from words such as “yesterday”.' : 'Verbs are inflected for tense and agree with their subject in person and number' + (syntax.prodrop ? '; subject pronouns are dropped because the verb carries the person.' : '; subject pronouns are always expressed.'));
+    if (syntax.verbPersonText) verbs.push(syntax.verbPersonText);
     const loc = syntax.localText, val = syntax.valencyText, sb = syntax.subordinationText, inf = syntax.informationText;
     if (val) verbs.push(`Valency changes: passive — ${val.passive}; antipassive — ${val.antipassive}; causative — ${val.causative}; applicative — ${val.applicative}.`);
     if (loc) verbs.push(`Prohibition is expressed by ${loc.prohibitive}. ${cap(loc.evidentiality === 'not marked' ? 'Evidentiality is not marked' : `${T('Evidentiality')}: ${loc.evidentiality}`)}. Politeness: ${loc.register}.`);

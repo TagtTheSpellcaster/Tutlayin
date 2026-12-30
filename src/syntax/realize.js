@@ -15,6 +15,7 @@ import { chooseQuestions, availableQuestions, usesParticle, QUESTION_PARTICLE } 
 import { chooseComparison, availableComparison, comparisonClause } from './comparison.js';
 import { PLURAL_MARKER, hasPlural, showsPlural } from './plural.js';
 import { VERY, AGAIN, NO_REDUPLICATION, copyOf } from '../morphology/reduplication.js';
+import { EACH_OTHER } from '../morphology/verb-person.js';
 import { PRONOUN_IDS } from '../morphology/pronouns.js';
 import { THIS, THAT, THERE, extraTerms, isDemonstrative, aloneFeatures, aloneGender } from '../morphology/demonstratives.js';
 import { reflexiveRef, REFLEXIVE_REFS } from '../discourse/info.js';
@@ -366,6 +367,31 @@ function chooseConstruction(template, ctx, opts) {
     return { template, opts, owning, missing };
 }
 
+// "Myself" and "each other" as a suffix of the verb (verb-person.js): the suffix, or null where they are words. In focus or as a topic they are words.
+const inFocus = template => template.info?.topic === 'O' || template.info?.focus === 'O';
+function reflexiveSuffix(template, verb, ctx) {
+    const np = template.O, system = ctx.morph.affixes.person?.reflexive ?? 'none';
+    if (!np || !verb || system === 'none' || np.adp || np.and || inFocus(template)) return null;
+    const heads = asList(np.head ?? []), id = heads.length === 1 ? ctx.index.resolve(heads[0])?.id : null;
+    if (np.refl || REFLEXIVE_REFS.includes(id)) return 'reflexive';
+    return id !== EACH_OTHER || system === 'only' ? null : system === 'same' ? 'reflexive' : 'reciprocal';
+}
+
+// The person of the object on the verb (verb-person.js): { cell, dropped }, or null. An object pronoun is dropped, unless it is topic or focus.
+const REFERS = new Set(['noun', 'pronoun', 'determiner']);
+function objectPerson(np, r, c, ctx) {
+    const system = ctx.morph.affixes.person?.object ?? 'none';
+    if (system === 'none' || !c.verbEntry || c.copula || c.verbEntry.id === ctx.index.resolve(EXIST_REF)?.id) return null;
+    if (np.and) {          // "you and the dog": the words stay, the verb has the lowest person
+        const persons = [np, np.and].flatMap(x => asList(x.head)).map(ref => ctx.index.resolve(ref)?.features?.person ?? 3);
+        return system === 'always' ? { cell: cellOf(Math.min(...persons), 'plural') } : null;
+    }
+    if (np.refl || r.heads.some(h => REFLEXIVE_REFS.includes(h.id))) return null;         // "myself" as a word
+    const { person, number } = r.heads.length === 1 && r.heads[0].pos === 'pronoun' ? r.heads[0].features : {};
+    if (person) return { cell: cellOf(person, number), dropped: !inFocus(c.template) };
+    return system === 'always' && r.heads.every(h => REFERS.has(h.pos)) ? { cell: cellOf(3, np.num ? r.number : np.number) } : null;
+}
+
 // What the parts of a clause need to know of each other: tense, verb, voice, cases of subject and object, person and number.
 // The functions below fill `parts` (slot -> tokens); addSubject() completes the number and adds the agreement of the predicate.
 function analyseClause({ template, opts, owning, missing }, ctx) {
@@ -380,6 +406,8 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
         missing = !copulaShown(template, ctx.copula, tense, host);
     }
     const verbEntry = template.V && !missing ? ctx.alternatives(template.V.head)[0] : null;
+    const reflexive = reflexiveSuffix(template, verbEntry, ctx);
+    if (reflexive) template = { ...template, O: undefined };         // the verb is then intransitive
     const copula = missing || verbEntry?.features.transitivity === 'copula';
     const hasObject = (template.O && !template.O.adp) || opts.gap === 'O';
     const voice = template.V?.voice ?? null, voiceHow = voice ? ctx.valency[voice] : null;
@@ -398,7 +426,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     // with the verb in front, "understand-2SG?" would be the statement: the pronoun stays
     const inverted = asks(template) && ctx.questions.system === 'inversion';
     const prodrop = !!(ctx.morph.affixes.verb && verbEntry && sPronoun && !inverted);
-    return { template, opts, owning, missing, copula, tense, verbEntry, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
+    return { template, opts, owning, missing, copula, tense, verbEntry, reflexive, object: null, voice, voiceHow, caseS, caseO, sPronoun, person, personNumber, prodrop, inverted, adpPos: adpositionPosition(spec.order), agree: undefined, parts: {} };
 }
 
 function addSubject(c, ctx) {
@@ -415,6 +443,8 @@ function addSubject(c, ctx) {
 
 function addObject(c, ctx) {
     let np = c.template.O;
+    // "the dog that the man sees": the object is the head of the relative clause
+    if (c.opts.gap === 'O' && ctx.morph.affixes.person?.object === 'always') c.object = cellOf(3, c.opts.headNumber);
     if (!np) return;
     if (np.refl) {
         const { sPronoun, person, personNumber } = c;
@@ -422,7 +452,10 @@ function addObject(c, ctx) {
         np = { head: reflexiveRef(ctx.info, person, personNumber, personNumber === 'plural' && person === 3 ? 'plural' : cls) };
     }
     // only what is said of the subject agrees with it: "the workers carry the nectar" has one nectar
-    c.parts.O = (np.adp ? prepositionalPhrase(np, ctx, c.adpPos) : nounPhrase(np, { case: c.caseO, agree: c.copula ? c.agree : undefined }, ctx)).tokens;
+    if (np.adp) { c.parts.O = prepositionalPhrase(np, ctx, c.adpPos).tokens; return; }
+    const r = nounPhrase(np, { case: c.caseO, agree: c.copula ? c.agree : undefined }, ctx), marked = objectPerson(np, r, c, ctx);
+    c.object = marked?.cell ?? c.object;
+    c.parts.O = marked?.dropped ? [] : r.tokens;
 }
 
 function addVerb(c, ctx) {
@@ -435,7 +468,8 @@ function addVerb(c, ctx) {
         tense: c.tense, person: c.person, number: c.personNumber, imperative,
         negative: !!(v.neg && verbAffixes?.negation), potential: !!(v.aux === 'can:particle' && verbAffixes?.potential),
         optative: optative && !!verbAffixes?.optative, aspect: v.aspect && verbAffixes?.aspect ? v.aspect : null,
-        voice: voiceHow === 'affix' ? voice : null, converb: !!opts.converb, subordinator: opts.subordinator ?? null, question: asks(template) && !!ctx.morph.affixes.question
+        voice: voiceHow === 'affix' ? voice : null, converb: !!opts.converb, subordinator: opts.subordinator ?? null, question: asks(template) && !!ctx.morph.affixes.question,
+        object: c.object, reflexive: c.reflexive
     };
     if (voiceHow === 'particle') particle(`${voice} marker:particle`);
     // languages without the matching verb suffix use a separate word before the verb
@@ -644,6 +678,18 @@ export function reduplicationExamples(lang) {
         { en: 'The man helps me.', S: man, V: { head: 'help:verb' }, O: me }, { en: 'The man helps me again and again.', S: man, V: iterative('help'), O: me },
         ...(own.affixes.verb ? [{ en: 'The dog ate again and again.', S: dog, V: iterative('eat'), tense: 'past' }] : [{ en: 'The dog eats again and again.', S: dog, V: iterative('eat') }])]
         .map((t, i) => realize({ id: `reduplication${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// "I help you", "I help myself" and the like, for the guide and the tables. Both lists are empty where the verb shows its subject only.
+export function verbPersonExamples(lang) {
+    const own = parts(lang), { object, subject, reflexive } = lang.syntax.verbPerson, V = { head: 'help:verb' }, P = 'pronoun.', man = { head: 'man:noun', det: 'definite' }, dog = { head: 'dog:noun', det: 'definite' };
+    const I = { head: `${P}first_person_singular` }, you = { head: `${P}second_person_singular` }, me = { head: `${P}first_person_singular_object` }, thee = { head: `${P}second_person_singular_object` }, they = { head: `${P}third_person_plural` };
+    const show = (list, name) => list.map((t, i) => realize({ id: `${name}${i + 1}`, V, ...t }, own)).filter(r => !r.skipped);
+    return {
+        object: object === 'none' && subject === 'suffix' ? [] : show([{ en: 'I help you.', S: I, O: thee }, { en: 'You help me.', S: you, O: me }, { en: 'I do not help them.', S: I, V: { ...V, neg: true }, O: they }, { en: 'The man helped me.', S: man, O: me, tense: 'past' },
+            { en: 'I help the dog.', S: I, O: dog }, { en: 'Help me!', mood: 'imperative', O: me }], 'object'),
+        reflexive: reflexive === 'none' ? [] : show([{ en: 'I help myself.', S: I, O: { refl: true } }, { en: 'The man helps himself.', S: man, O: { refl: 'male' } }, { en: 'They help themselves.', S: they, O: { refl: true } }, { en: 'They help each other.', S: they, O: { head: 'each other:particle' } }], 'reflexive')
+    };
 }
 
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.

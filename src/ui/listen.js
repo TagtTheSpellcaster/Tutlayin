@@ -1,6 +1,6 @@
 // The buttons that say a word, a sentence or a whole text (sayButton() in render.js), and the choice of the voice. The voice itself (../speech/voice.js)
 // is loaded at the first click.
-import { VOICES, DEFAULT_VOICE, SPEED, PITCH } from '../speech/voices.js';
+import { VOICES, DEFAULT_VOICE, MANNERS, DEFAULT_MANNER, SPEED, PITCH } from '../speech/voices.js';
 import { esc } from '../core/text.js';
 
 const STORE = 'tutlayin-voice', PAUSE = .45;          // PAUSE: seconds between the sentences of a text
@@ -8,9 +8,11 @@ const within = (value, { min, max, value: usual }) => Number.isFinite(value) ? M
 export function readVoice(storage) {
     let kept = {};
     try { kept = JSON.parse(storage.getItem(STORE)) ?? {}; } catch { /* nothing kept, or not readable */ }
-    return { voice: Object.hasOwn(VOICES, kept.voice) ? kept.voice : DEFAULT_VOICE, speed: within(kept.speed, SPEED), pitch: within(kept.pitch, PITCH) };
+    return { voice: Object.hasOwn(VOICES, kept.voice) ? kept.voice : DEFAULT_VOICE, manner: Object.hasOwn(MANNERS, kept.manner) ? kept.manner : DEFAULT_MANNER, speed: within(kept.speed, SPEED), pitch: within(kept.pitch, PITCH) };
 }
-export const voiceSettingsHtml = ({ voice, speed, pitch }) => `<div class="field"><label for="voice-kind">Voice</label><select id="voice-kind">${Object.entries(VOICES).map(([k, v]) => `<option value="${k}"${k === voice ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}</select></div>
+const options = (list, now) => Object.entries(list).map(([k, v]) => `<option value="${k}"${k === now ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
+export const voiceSettingsHtml = ({ voice, manner, speed, pitch }) => `<div class="field"><label for="voice-kind">Voice</label><select id="voice-kind">${options(VOICES, voice)}</select></div>
+<div class="field"><label for="voice-manner">Tone</label><select id="voice-manner">${options(MANNERS, manner)}</select></div>
 <div class="field"><label for="voice-speed">Speed</label><input type="range" id="voice-speed" min="${SPEED.min}" max="${SPEED.max}" value="${speed}"></div>
 <div class="field"><label for="voice-pitch">Pitch</label><input type="range" id="voice-pitch" min="${PITCH.min}" max="${PITCH.max}" value="${pitch}"></div>
 <button type="button" class="btn ghost" id="voice-reset">Usual voice</button>
@@ -57,7 +59,7 @@ export function createListener({ say }) {
         play(b, b.dataset.say ? [read(b)] : [...b.closest('.story').querySelectorAll('[data-say]')].map(read));
     });
     box.addEventListener('input', () => {
-        set = { voice: document.getElementById('voice-kind').value, speed: Number(document.getElementById('voice-speed').value), pitch: Number(document.getElementById('voice-pitch').value) };
+        set = { voice: document.getElementById('voice-kind').value, manner: document.getElementById('voice-manner').value, speed: Number(document.getElementById('voice-speed').value), pitch: Number(document.getElementById('voice-pitch').value) };
         try { localStorage.setItem(STORE, JSON.stringify(set)); } catch { /* not kept */ }
     });
     box.addEventListener('click', ev => { if (ev.target.id === 'voice-reset') { try { localStorage.removeItem(STORE); } catch { /* not kept */ } set = readVoice(localStorage); show(); } });

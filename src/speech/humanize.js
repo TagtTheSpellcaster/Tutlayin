@@ -1,24 +1,31 @@
 // Small variations of length and pitch. Pure: they are drawn from the text, so a sentence always gets the same ones.
 // pitch: of a word, in points of eSpeak NG; pace: speed of a word; length: of a sound; glide: pitch inside a word
 const AMOUNT = Object.freeze({ pitch: 19, pace: .2, length: .4, glide: .035 });
-function draws(text) {              // mulberry32 from a hash of the text: numbers in [-1, 1), more often near 0
+export function draws(text) {              // mulberry32 from a hash of the text: numbers in [-1, 1), more often near 0
     let h = 2166136261;
     for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619);
     const one = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     return () => one() + one() - 1;
 }
-// Between words: pitch and speed of each, as commands of eSpeak NG before it
-export function varyWords(words, { pitch, speed, amount = 1 }) {
+// Between words: pitch and speed of each, as commands of eSpeak NG before it. long: whether each word has LONG syllables or more: such a word is never faster
+// than the speed asked for, because hurried it is hard to follow.
+export const LONG = 4;
+export function varyWords(words, { pitch, speed, amount = 1, long = [] }) {
     if (words.length < 2) return words;
     const r = draws(words.join(' '));
-    return words.map(w => `\x01${Math.round(Math.min(99, Math.max(0, pitch + r() * AMOUNT.pitch * amount)))}P\x01${Math.round(speed * (1 + r() * AMOUNT.pace * amount))}S${w}`);
+    return words.map((w, i) => `\x01${Math.round(Math.min(99, Math.max(0, pitch + r() * AMOUNT.pitch * amount)))}P\x01${Math.round(speed * (1 + (long[i] ? Math.min(0, r() * AMOUNT.pace * amount) - .02 : r() * AMOUNT.pace * amount)))}S${w}`);
 }
 // Inside words: each sound a little longer or shorter, without touching the pitch (WSOLA: overlapping pieces, each taken where it best continues the last).
 // marks: where the sounds start, in samples, and what they are. Where the text has long vowels, a long one is never shortened and a short one hardly lengthened.
+// word, long: the word a sound belongs to, and whether it is a long one: its sounds are not shorter than usual on the whole.
 export function varySounds(x, rate, marks, text, amount = 1) {
     if (marks.length < 2) return x;
     const r = draws('sounds ' + text), half = Math.round(rate * .012), reach = Math.round(rate * .007), contrast = text.includes('ː');
     const stretch = marks.map(({ sound }) => { const s = 1 + r() * AMOUNT.length * amount; return !contrast ? s : sound.includes('ː') ? Math.max(1, s) : /[aeiouɛɪɔʊæøyœɨɯ]/.test(sound) ? Math.min(1.1, s) : s; });
+    for (const word of new Set(marks.filter(m => m.long).map(m => m.word))) {
+        const own = marks.flatMap((m, i) => m.word === word ? [i] : []), mean = own.reduce((a, i) => a + stretch[i], 0) / own.length;
+        if (mean < 1) for (const i of own) stretch[i] /= mean;
+    }
     const window = Float32Array.from({ length: 2 * half }, (_, i) => .5 - .5 * Math.cos(Math.PI * (i + .5) / half));
     const out = new Float32Array(Math.ceil(x.length * 1.5) + 4 * half);
     let from = 0, at = 0, k = 0, last = null;

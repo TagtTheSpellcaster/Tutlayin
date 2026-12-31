@@ -7,7 +7,7 @@ import { LETTER_IPA, ipaWord, stressOf } from '../src/ipa.js';
 import { spokenParts } from '../src/speech/pauses.js';
 import { PHONEMES, soundsOf, toEspeak } from '../src/speech/phonemes.js';
 import { varyWords, varySounds } from '../src/speech/humanize.js';
-import { VOICES, DEFAULT_VOICE, SPEED } from '../src/speech/voices.js';
+import { VOICES, DEFAULT_VOICE, MANNERS, DEFAULT_MANNER, SPEED } from '../src/speech/voices.js';
 import { speak } from '../src/speech/voice.js';
 import { readVoice, voiceSettingsHtml } from '../src/ui/listen.js';
 import { samplesHtml, textsHtml, lexiconHtml, dictionaryHtml, namesHtml } from '../src/ui/render.js';
@@ -17,7 +17,7 @@ import { vocabulary, templates, derivations } from './helpers.mjs';
 
 const make = input => generateLanguage(input, vocabulary, templates, derivations);
 const LANGUAGES = ['isolating', 'agglutinative', 'fusional'].flatMap(morphology => ['none', 'fey', 'dwarven', 'marine'].map((genre, i) => make({ seed: `say${i}`, genre, morphology })));
-const plain = ipa => ipa.replaceAll('r.', 'ɽ').replace(/[ˈˌ. ]/g, '').replaceAll('ɡ', 'g');
+const plain = ipa => ipa.replace(/[ˈˌ. ]/g, ''), said = heard => plain(heard.replaceAll('r.', 'ɽ').replaceAll('ɡ', 'g'));          // eSpeak NG writes ɽ as "r."
 const words = tokens => tokens.flatMap(t => t.kind === 'alts' ? words(t.options[0]) : [t.form]);
 
 test('speech: every sound of the program has a phoneme, and every word and name of a language can be said', () => {
@@ -70,11 +70,49 @@ test('speech: eSpeak NG says the sounds asked for, in every voice', async () => 
         for (const s of list) {
             const { clauses, tone } = spokenParts(s.tokens, s.english), ipa = clauses.map(c => c.map(w => ipaWord(w, stressOf(L))).join(' '));
             const { samples, rate, heard } = await speak(ipa, { voice, tone });
-            assert.equal(plain(heard), plain(ipa.join(''))); assert.ok(samples.length > rate / 2);
+            assert.equal(said(heard), plain(ipa.join(''))); assert.ok(samples.length > rate / 2);
             assert.ok(samples.every(v => Math.abs(v) < 1) && samples.some(v => Math.abs(v) > .05), voice);
         }
     }
-    for (const sound of Object.keys(PHONEMES)) { const ipa = /^[aeiouɛɪɔʊæøyœɨɯ]/.test(sound) ? `ˈta.t${sound}` : `ˈa.${sound}a`; assert.equal(plain((await speak([ipa])).heard), plain(ipa), sound); }
+    for (const sound of Object.keys(PHONEMES)) { const ipa = /^[aeiouɛɪɔʊæøyœɨɯ]/.test(sound) ? `ˈta.t${sound}` : `ˈa.${sound}a`; assert.equal(said((await speak([ipa])).heard), plain(ipa), sound); }
+});
+
+test('speech: a word of four syllables or more is never hurried', () => {
+    const speeds = (words, long) => varyWords(words, { pitch: 45, speed: 128, long }).map(w => Number(w.match(/P\x01(\d+)S/)[1]));
+    let faster = 0;
+    for (let i = 0; i < 60; i++) { const words = [`a${i}`, `b${i}`, `c${i}`], [, , free] = speeds(words), [first, , long] = speeds(words, [false, false, true]); faster += free > 128; assert.ok(long < 128, String(i)); assert.equal(first, speeds(words)[0], 'the other words keep their speed'); }
+    assert.ok(faster > 15);
+    const x = Float32Array.from({ length: 22050 }, (_, i) => Math.sin(i / 20) / 2), marks = Array.from({ length: 8 }, (_, i) => ({ at: i * 2756, sound: 'k', word: 0, long: true }));
+    for (let i = 0; i < 12; i++) assert.ok(varySounds(x, 22050, marks, `text ${i}`).length > 20800, String(i));
+});
+
+test('speech: every manner says the same sounds, in its own way, and a question still rises', async () => {
+    const clauses = ['ˌje.aˈzu.fi geˌvu.gurˈna.u', 'be diˈe.mu zuˌu.gurˈna.u'], one = {};
+    const rms = x => Math.sqrt(x.reduce((a, b) => a + b * b, 0) / x.length);
+    for (const voice of Object.keys(VOICES)) for (const manner of Object.keys(MANNERS)) {
+        const { samples, heard } = await speak(clauses, { voice, manner, tone: '.' });
+        assert.equal(said(heard), plain(clauses.join('')), `${voice} ${manner}`); assert.ok(samples.every(v => Math.abs(v) < 1) && !samples.some(Number.isNaN), `${voice} ${manner}`);
+        if (voice === DEFAULT_VOICE) one[manner] = { length: samples.length, loud: rms(samples) };
+    }
+    assert.ok(one.angry.length < one.afraid.length && one.afraid.length < one.plain.length && one.plain.length < one.sad.length, JSON.stringify(one));
+    assert.ok(one.solemn.length > one.plain.length && one.angry.loud > one.plain.loud && one.plain.loud > one.sad.loud, JSON.stringify(one));
+    // the pitch of the last voiced moments (the middle one of five), by autocorrelation
+    const lastPitch = (x, rate) => {
+        const n = Math.round(rate * .04), found = [];
+        for (let from = x.length - Math.round(rate / 90) - n; from > 0 && found.length < 5; from -= Math.round(rate * .01)) {
+            let own = 0, best = 0, lag = 0;
+            for (let i = 0; i < n; i++) own += x[from + i] ** 2;
+            if (own / n < 2e-4) continue;
+            for (let l = Math.round(rate / 330); l < rate / 90; l++) { let c = 0, e = 1e-9; for (let i = 0; i < n; i++) { c += x[from + i] * x[from + i + l]; e += x[from + i + l] ** 2; } const like = c / Math.sqrt(e * own); if (like > best + .03) { best = like; lag = l; } }
+            if (best > .7) found.push(rate / lag);
+        }
+        return found.sort((a, b) => a - b)[found.length >> 1];
+    };
+    for (const manner of Object.keys(MANNERS)) {
+        const last = async tone => { const { samples, rate } = await speak(['voˈla loˈra miˌmi.leˈlu'], { manner, tone }); return lastPitch(samples, rate); };
+        const up = await last('?'), down = await last('.'); assert.ok(up > down * 1.05, `${manner}: ${up} ${down}`);
+    }
+    await assert.doesNotReject(speak(['ˈta'], { manner: 'none' }));
 });
 
 test('speech: buttons on the page, none in the exported files', () => {
@@ -88,10 +126,10 @@ test('speech: buttons on the page, none in the exported files', () => {
 });
 
 test('speech: the choice of the voice is read with care, and the licence of the voice is stated', () => {
-    const store = text => ({ getItem: () => text }), usual = { voice: DEFAULT_VOICE, speed: SPEED.value, pitch: 45 };
-    for (const bad of [null, 'x', '[]', '{"voice":"constructor","speed":"fast","pitch":null}']) assert.deepEqual(readVoice(store(bad)), usual, String(bad));
-    assert.deepEqual(readVoice(store('{"voice":"child","speed":999,"pitch":20}')), { voice: 'child', speed: SPEED.max, pitch: 20 });
-    assert.ok(voiceSettingsHtml(usual).includes('selected>Woman'));
+    const store = text => ({ getItem: () => text }), usual = { voice: DEFAULT_VOICE, manner: DEFAULT_MANNER, speed: SPEED.value, pitch: 45 };
+    for (const bad of [null, 'x', '[]', '{"voice":"constructor","manner":"toString","speed":"fast","pitch":null}']) assert.deepEqual(readVoice(store(bad)), usual, String(bad));
+    assert.deepEqual(readVoice(store('{"voice":"child","manner":"sad","speed":999,"pitch":20}')), { voice: 'child', manner: 'sad', speed: SPEED.max, pitch: 20 });
+    assert.ok(voiceSettingsHtml(usual).includes('selected>Woman')); assert.ok(voiceSettingsHtml({ ...usual, manner: 'angry' }).includes('selected>Angry'));
     const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     for (const f of ['README.md', 'src/ui/listen.js', 'src/speech/espeak-tut.js']) assert.ok(/eSpeak NG/.test(read(f)), f);
 });

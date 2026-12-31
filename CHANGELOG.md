@@ -4,6 +4,14 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.6.0
+- **Tones**: the *Voice* menu has a new choice, *Tone*: plain (the usual one), angry, afraid, sad, solemn. It holds for every ▶ button and is kept in the browser with the voice. Each tone changes pitch, melody, speed, loudness, brightness and pauses (`src/speech/voices.js`, `src/speech/manner.js`).
+- In every tone the questions that only the voice marks still rise.
+- **Long words are no longer hurried**: the small variations could make one word much faster than those next to it. A word of four syllables or more now never goes faster than the speed chosen, in every tone. Sentences with many long words take a little longer.
+- Tests: the check of the sounds said by the voice took *r* at the end of a syllable for a retroflex.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `speech.test.mjs`.
+
 ## 2.5.0
 - **Listening**: ▶ buttons next to the words of the lexicon and the dictionary, the names, the sample sentences, the lines of the texts (and *Listen to all* for a whole text) and the sentences of the composer. The voice is eSpeak NG, in the browser: loaded at the first click (1.5 MB), nothing is sent anywhere.
 - **All the 59 sounds** of the program: they are in the tables of different languages of eSpeak NG, and `tools/speech/build.mjs` puts them together. What is said is the transcription of the page, with its stress.

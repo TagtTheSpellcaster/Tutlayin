@@ -31,7 +31,7 @@ Domain `taboo`: insults, rude acts and oaths, vulgar words for body and sex, tab
 ## Project layout
 - `src/lexicon/schema.js`: single source of truth for parts of speech, domains, tiers, features, relations and validation.
 - `src/core`, `src/phonology`, `src/morphology`, `src/lexicon/select.js`, `src/syntax`, `src/engine.js`: the pure engine (no DOM), also runnable in Node.
-- `src/compose/`: the sentence composer (no DOM): `sentence.js` the structure of a sentence and what is made of it, `words.js` the words the form offers, `english.js` the English, `form.js` the form as HTML. `src/ui/composer.js` is its side in the page.
+- `src/compose/`: the sentence composer (no DOM): `sentence.js` the structure of a sentence and what is made of it, `words.js` the words the form offers, `english.js` the English, `form.js` the form as HTML, `examples.js` the examples and the steps of the tutorial. `src/ui/composer.js` is its side in the page.
 - `src/genres.js`: the language genres (data only).
 - `src/ui/session.js`: the dictionary and the last language, and everything the page shows of them, as plain data (no DOM). It runs in a web worker (`worker.js`), so the page stays responsive during generation; `client.js` is the page's side and runs the session in the page itself where module workers are not available. Each part of the page is made when its tab is first opened.
 - `src/ui`: page controllers. `css/`, `index.html`, `vocabulary.html`: interface.
@@ -296,6 +296,7 @@ A suffix whose second form would be confused with another suffix does not altern
 
 ## Sentence composer
 `src/compose/`, tab *Compose*. A sentence is a structure that says what is meant, with the ids of the words (documented at the top of `sentence.js`); from it come a template for the realiser of the sample sentences (`src/syntax/realize.js`) and, by separate rules, the English. The language decides order, endings and constructions; the form asks for none of them.
+- **Examples and tutorial** (`examples.js`): five sentences for each kind, from the simplest to the most complex, made of words the sample sentences need in every language; one that cannot be said (edited dictionary) is left out. The tutorial derives its steps from the structure of the example and from the form itself, so a new control needs only a line in `choices()`. Its dialog is 85% opaque and leaves the sentence in the form alone.
 - **Kinds of sentence**: statement, yes/no question, *who* and *what* as subject or object, *where, when, why, how*, command, wish.
 - **Phrases**: a pronoun, *this*, *that*, or a noun with number, one determiner (article, demonstrative, possessive or possessor), a quantifier or a number, one adjective, *very*. Further pronouns and demonstratives are offered where the language has them (inclusive *we*, dual, *that near you*).
 - **Verb**: tense (the remote past only where the language has one), *not*, *can*, progressive, perfect, *again and again*. In isolating languages tense changes only the English.

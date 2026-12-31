@@ -10,8 +10,9 @@ import { languageDocument, toHtml, toMarkdown, lexiconCsv, languageJson, safeNam
 import { describeLanguage } from '../description/describe.js';
 import { descriptionHtml, descriptionMarkdown, descriptionWikitext } from '../description/render.js';
 import { compose, changeSentence, firstSentence } from '../compose/sentence.js';
-import { formHtml, wordListsHtml } from '../compose/form.js';
-import { setStress, setShowIpa, writingHtml, writeTextHtml, historyHtml, derivationHtml, semanticsHtml, calendarHtml, numeralsHtml, numberResultHtml, namesHtml, resultHtml, grammarTablesHtml, grammarGuideHtml, grammarTocHtml, abbreviationsHtml, samplesHtml, textsHtml, lexiconHtml, dictionaryHtml, lexiconRows, composedHtml, composedListHtml } from './render.js';
+import { formHtml, kindHtml, wordListsHtml } from '../compose/form.js';
+import { examplesOf, tutorialSteps } from '../compose/examples.js';
+import { setStress, setShowIpa, writingHtml, writeTextHtml, historyHtml, derivationHtml, semanticsHtml, calendarHtml, numeralsHtml, numberResultHtml, namesHtml, resultHtml, grammarTablesHtml, grammarGuideHtml, grammarTocHtml, abbreviationsHtml, samplesHtml, textsHtml, lexiconHtml, dictionaryHtml, lexiconRows, composedHtml, composedListHtml, composedExamplesHtml } from './render.js';
 
 // What a part of the page shows: name -> (language, options) => HTML.
 const VIEWS = {
@@ -70,8 +71,15 @@ export function createSession() {
             setShowIpa(options.ipa);
             const made = compose(next, l);
             if (unknown) made.problems = [`This language has no ${change.word} “${unknown}”.`, ...made.problems.filter(p => !p.startsWith('Choose a'))];
-            return { sentence: made.sentence, form: formHtml(made.sentence, l), result: composedHtml(made), text: made.problems.length ? '' : made.text };
+            return { sentence: made.sentence, kind: kindHtml(made.sentence), examples: composedExamplesHtml(examplesOf(made.sentence.type, l)), form: formHtml(made.sentence, l), result: composedHtml(made), text: made.problems.length ? '' : made.text };
         },
+        // the examples of one kind of sentence, each with the steps that build it
+        'compose-tutorial'({ type, options = {} }) {
+            const l = language();
+            setShowIpa(options.ipa);
+            return examplesOf(type, l).map(x => ({ english: x.english, sentence: x.sentence, steps: tutorialSteps(x.sentence, l).map(({ sentence, ...step }) => ({ ...step, result: composedHtml(compose(sentence, l)) })) }));
+        },
+        'compose-example': ({ type, index }) => examplesOf(type, language())[index]?.sentence ?? null,
         'compose-list'({ sentences, options = {} }) { setShowIpa(options.ipa); return composedListHtml(sentences.map(x => compose(x, language()))); },
         // the lexicon as tab-separated text, for the clipboard
         copy({ ipa }) {

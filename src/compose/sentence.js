@@ -237,7 +237,7 @@ const inverted = ({ subject, finite, rest, tail }) => [finite, subject, rest, ta
 const UNREAL = new Set(['logic.if', 'function.when', 'function.while']);          // English has the present here: "if you come", of the future
 // The English of the sentence; direct: what is said is quoted.
 export function englishOf(s, w, direct = false) {
-    const { type, sub } = s, clause = sub?.clause;
+    const { type, sub } = s, clause = sub?.clause, asks = !['statement', 'command', 'wish'].includes(type);
     let rel = null, before = '', after = '';
     if (sub?.kind === 'rel') {
         const host = s[sub.on], person = w.byId.get(host.ref) && isPerson(w.byId.get(host.ref));
@@ -245,13 +245,13 @@ export function englishOf(s, w, direct = false) {
     } else if (sub?.kind === 'adv') after = `${lemma(sub.conj, w)} ${statement(clauseParts(UNREAL.has(sub.conj) && clause.tense === 'future' ? { ...clause, tense: 'present' } : clause, w))}`;
     else if (sub?.kind === 'same') { const x = statement(clauseParts(clause, w, { form: 'gerund', gap: 'S', host: s.S })); if (type === 'statement') before = `${x},`; else after = x; }
     else if (sub?.kind === 'want') after = statement(clauseParts(clause, w, { form: 'infinitive', gap: 'S', host: s.S }));
-    else if (sub && direct) after = `: “${sentenceCase(statement(clauseParts(clause, w, { S: sub.same ? { ref: isPlural(s.S) ? WE : I } : clause.S })), '.')}”`;
+    else if (sub && direct) after = `: “${sentenceCase(statement(clauseParts(clause, w, { S: sub.same ? { ref: isPlural(s.S) ? WE : I } : clause.S })), asks ? '' : '.')}”`;
     else if (sub) after = `that ${statement(clauseParts(clause, w, { shift: inPast(s), S: sub.same ? samePerson(s.S, w) : clause.S }))}`;
     const subjectAsked = type.endsWith('-subject'), form = type === 'command' || type === 'wish' ? 'bare' : type === 'statement' || subjectAsked ? 'statement' : 'question';
     const parts = clauseParts(s, w, { form, rel, gap: type.endsWith('-object') ? 'O' : null }), said = direct && sub?.kind === 'that';
     const word = { 'who-subject': 'who', 'what-subject': 'what', 'who-object': s.verb === BE ? 'who' : 'whom', 'what-object': 'what' }[type] ?? (WH[type] ? type : '');
     const body = type === 'command' ? `${s.neg ? 'do ' : ''}${statement(parts)}` : type === 'wish' ? `may ${statement(parts)}` : form === 'question' ? `${word} ${inverted(parts)}` : `${word} ${statement(parts)}`;
-    return sentenceCase([before, body, after].filter(Boolean).join(' ').replace(/\bcan not\b/g, 'cannot'), said ? '' : type === 'statement' ? '.' : type === 'command' || type === 'wish' ? '!' : '?');
+    return sentenceCase([before, body, after].filter(Boolean).join(' ').replace(/\bcan not\b/g, 'cannot'), said && !asks ? '' : type === 'statement' ? '.' : type === 'command' || type === 'wish' ? '!' : '?');
 }
 
 // ---- the sentence in the language ----

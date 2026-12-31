@@ -41,11 +41,11 @@ function predicate(path, p, w, lang) {
     if (p.kind === 'adverb') return row(kind, select(`${path}.ref`, 'Adverb', p.ref, w.lists.adverb.map(e => [e.id, label(e)])));
     return row(kind, word(`${path}.ref`, 'Adjective', 'adjective', p.ref, w), select(`${path}.degree`, 'Degree', p.degree, [['', '—'], ['very', 'very'], ['more', 'more than…']])) + (p.degree === 'more' ? phrase(`${path}.than`, 'Than', p.than, w, lang, { optional: false }) : '');
 }
-const phraseless = frame => !frame.preposition && !frame.that && !frame.want;
 function frameText(frame) {
     if (frame.predicate) return 'takes something that is said of the subject';
-    const phrase = [{ none: phraseless(frame) && 'no object', optional: 'an object (optional)', needed: 'an object' }[frame.object], frame.preposition && `a phrase with “${frame.preposition}”`, frame.that && 'a clause with “that”', frame.want && 'a verb with “to”'].filter(Boolean);
-    return `takes ${phrase.length > 1 ? `${phrase.slice(0, -1).join(', ')} or ${phrase.at(-1)}` : phrase[0]}`;
+    const main = [{ optional: 'an object (optional)', needed: 'an object' }[frame.object], frame.that && 'a clause with “that”', frame.want && 'a verb with “to”'].filter(Boolean), phrase = frame.preposition && `a phrase with “${frame.preposition}” (optional)`;
+    const either = main.length > 1 ? `${main.slice(0, -1).join(', ')} or ${main.at(-1)}` : main[0];
+    return `takes ${[either, phrase].filter(Boolean).join(', and ') || 'no object'}`;
 }
 // bare: no tense, aspect or "can" of its own; without: the slots the sentence fills in another way
 function clause(prefix, c, w, lang, { type = 'statement', bare = false, without = [], sub = null } = {}) {
@@ -74,9 +74,18 @@ function subordinate(s, w, lang) {
     }[sub.kind]();
     return group('Subordinate clause', row(choose) + body, 'compose-sub');
 }
+// What each kind of sentence asks for, under its name.
+const KIND_NOTES = {
+    statement: 'Says that something is so. Choose a subject and a verb; the rest depends on the verb.', yesno: 'Asks whether something is so. The parts are those of a statement; the language adds its own sign of the question.',
+    'who-subject': 'Asks which person does it: there is no box for the subject, because it is what you ask for.', 'what-subject': 'Asks which thing does it: there is no box for the subject, because it is what you ask for.',
+    'who-object': 'Asks to whom it is done: there is no box for the object, because it is what you ask for.', 'what-object': 'Asks to what it is done: there is no box for the object, because it is what you ask for.',
+    where: 'Asks for the place.', when: 'Asks for the time.', why: 'Asks for the reason.', how: 'Asks for the manner.',
+    command: 'Tells the listener to do something: there is no subject and no tense. With “not” it is a prohibition.', wish: 'Hopes that something happens: “may the king live”. It has no tense.'
+};
+export const kindHtml = s => row(select('type', 'Kind of sentence', s.type, Object.entries(TYPES))) + `<p class="sub">${KIND_NOTES[s.type]}</p>`;
 export function formHtml(s, lang) {
     const w = wordsOf(lang);
-    return row(select('type', 'Kind of sentence', s.type, Object.entries(TYPES))) + clause('', s, w, lang, { type: s.type, sub: s.sub }) + subordinate(s, w, lang);
+    return clause('', s, w, lang, { type: s.type, sub: s.sub }) + subordinate(s, w, lang);
 }
 // The words the text fields suggest: once for each language.
 export const wordListsHtml = lang => { const w = wordsOf(lang); return ['noun', 'verb', 'adjective'].map(k => `<datalist id="compose-${k}">${w.lists[k].map(e => `<option value="${esc(nameOfWord(w, k, e.id))}">${esc(e.form ?? '')}</option>`).join('')}</datalist>`).join(''); };

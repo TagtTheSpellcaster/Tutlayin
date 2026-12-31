@@ -8,6 +8,7 @@ import { ALL, EVERY, QUANTIFIERS, quantifierSide } from '../src/syntax/quantifie
 import { TYPES, TENSES, SUB_KINDS, possibleSubs, cleanSentence, compose, changeSentence, firstSentence } from '../src/compose/sentence.js';
 import { wordsOf } from '../src/compose/words.js';
 import { formHtml, wordListsHtml } from '../src/compose/form.js';
+import { EXAMPLES, examplesOf, tutorialSteps } from '../src/compose/examples.js';
 import { readSentences, writeSentences } from '../src/ui/composer.js';
 import { createSession } from '../src/ui/session.js';
 import { buildGuide } from '../src/grammar/guide.js';
@@ -150,4 +151,40 @@ test('the session answers the composer with plain data', () => {
     const list = session('compose-list', { sentences: [first.sentence], options: {} });
     assert.match(list, /data-edit="0"/); assert.match(list, /data-remove="0"/);
     assert.match(session('view', { name: 'compose-words' }), /<datalist id="compose-noun">/); assert.match(wordListsHtml(gen(LANGS[0])), /compose-adjective/);
+});
+
+test('five examples for each kind of sentence, longer and longer, in every language; the tutorial builds each of them', () => {
+    assert.deepEqual(Object.keys(EXAMPLES), Object.keys(TYPES));
+    for (const input of LANGS) {
+        const L = gen(input);
+        for (const type of Object.keys(TYPES)) {
+            const list = examplesOf(type, L);
+            assert.equal(list.length, 5, `${input.genre} ${type}`);
+            const count = list.map(made => {
+                const steps = tutorialSteps(made.sentence, L);
+                assert.deepEqual(steps.at(-1).sentence, made.sentence, made.english);
+                assert.match(steps[0].text, /^Open <b>Kind of sentence<\/b> and choose/);
+                for (const s of steps) {
+                    assert.match(s.text, /^(In <b>|Open <b>).*<\/b>.*(\.|…<\/b>)$/); assert.doesNotMatch(s.text, /undefined|<b><\/b>/);
+                    assert.equal(s.picture.split('data-target').length, 2, s.text); assert.doesNotMatch(s.picture, /data-path|data-word| list=| id="c-/);
+                    assert.equal(s.picture.split('<fieldset').length, s.picture.split('</fieldset>').length);
+                }
+                return steps.length;
+            });
+            assert.ok(count[4] > count[0], `${type} ${count}`);
+        }
+    }
+    assert.ok(LANGS.every(x => examplesOf('why', gen(x))[4].english.endsWith('?')));
+    assert.equal(examplesOf('statement', gen(LANGS[0]))[0].english, 'The man sees the dog.');
+    assert.deepEqual(examplesOf('constructor', gen(LANGS[0])), examplesOf('statement', gen(LANGS[0])));
+});
+
+test('the session gives the examples and the tutorial as plain data', () => {
+    const session = createSession(); session('load', { vocabulary, templates, derivations }); session('generate', { input: LANGS[1] });
+    const first = session('compose', { sentence: null, options: {} });
+    assert.match(first.kind, /data-path="type"/); assert.equal(first.examples.split('data-show=').length, 6);
+    const tutorial = session('compose-tutorial', { type: 'command', options: {} });
+    assert.deepEqual(structuredClone(tutorial), tutorial); assert.equal(tutorial.length, 5);
+    assert.ok(tutorial.every(x => /compose-said/.test(x.steps.at(-1).result)));
+    assert.deepEqual(session('compose-example', { type: 'command', index: 4 }), tutorial[4].sentence); assert.equal(session('compose-example', { type: 'command', index: 9 }), null);
 });

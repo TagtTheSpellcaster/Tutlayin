@@ -38,7 +38,7 @@
             </section>
             <section class="section code-section">
               <h2>Language code</h2>
-              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.0.0.D…"></div>
+              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.1.0.D…"></div>
               <div class="preset-row"><button type="button" class="btn" id="load-code">Load and generate</button><span id="code-message" class="sub"></span></div>
             </section>
             <div class="generation-actions"><span id="message" class="status"></span><button type="button" class="btn good" id="generate">Generate language</button><button type="button" class="btn" id="regenerate">Instant generate</button></div>
@@ -217,9 +217,26 @@
       <main>
         <div id="compose-empty" class="empty">Generate a language to compose sentences in it.</div>
         <div id="compose-body" hidden>
-          <div class="card compose-intro"><h3>Compose a sentence</h3><p class="sub">Choose the parts: the language puts them in its own order, with its own endings and constructions. Only words of the language can be used. The program does not judge the meaning.</p></div>
+          <div class="card compose-intro"><details open><summary><h3>Compose a sentence</h3></summary>
+            <p>Here you say <b>what</b> you mean, and the language says it its own way. You choose the parts of a sentence, in English; word order, endings, particles and constructions are added by the program, following the grammar of this language. The sentence is made again after every choice.</p>
+            <ol>
+              <li><b>Choose the kind of sentence</b>: a statement, a question, a command or a wish. The boxes below change with it: a command, for example, has no subject.</li>
+              <li><b>Fill in the subject</b>: who or what the sentence is about. Choose a pronoun (<i>I, you, they</i>…), or <i>a noun…</i> and then type which one. A noun may have a determiner (<i>the, this, my</i>…), a quantity (<i>all, many</i>, a number) and an adjective.</li>
+              <li><b>Choose the verb</b> and, if you like, its tense, <i>not</i> or <i>can</i>. Under the verb you read what goes with it: an object, a phrase with a preposition (<i>look at</i>…), a clause with <i>that</i>.</li>
+              <li><b>Fill in the other boxes</b> you need: object, place, means, adverb. What is marked <i>optional</i>, or shows a dash (—), can stay empty.</li>
+              <li><b>Add a subordinate clause</b>, if you want one, in the last box: <i>who sees the dog, because it is cold, that he came</i>. It has a subject and a verb of its own.</li>
+            </ol>
+            <p><b>Fields where you type a word</b> (noun, verb, adjective): click in the field and the word in it is selected. Type another one to replace it, or press Delete to empty the field and see every word in the list. Only the words of this language can be used, under their English name.</p>
+            <p><b>The result</b> is in the box <i>Sentence</i>: the sentence, each word with its parts and what they mean, and the English. While something is missing, the box says what. The program does not judge the meaning: <i>the stone eats the moon</i> is a good sentence. <b>Save sentence</b> keeps it in <i>My sentences</i>.</p>
+            </details>
+            <div class="compose-actions"><button type="button" class="btn good" id="compose-tutorial-open">Start the tutorial</button><span class="sub">It builds the examples of the kind of sentence chosen below, one choice at a time. Your sentence is not touched.</span></div>
+          </div>
           <div class="compose-grid">
-            <form id="compose-form" class="compose-form" aria-label="Parts of the sentence" autocomplete="off"></form>
+            <form id="compose-form" class="compose-form" aria-label="Parts of the sentence" autocomplete="off">
+              <div id="compose-kind"></div>
+              <details class="compose-group" open><summary>Examples of this kind of sentence</summary><p class="sub">From the simplest to the most complex. <i>Use</i> puts the example in the form, in place of your sentence; <i>Show how</i> builds it step by step.</p><div id="compose-examples"></div></details>
+              <div id="compose-parts"></div>
+            </form>
             <div class="compose-side">
               <div class="card"><h3>Sentence</h3>
                 <div id="compose-result" aria-live="polite"></div>
@@ -232,6 +249,17 @@
             </div>
           </div>
           <div id="compose-words"></div>
+          <dialog id="compose-tutorial" class="tutorial" aria-labelledby="tutorial-title">
+            <div class="tutorial-head"><h3 id="tutorial-title"></h3><button type="button" class="btn ghost" id="tutorial-close" aria-label="Close the tutorial">✕</button></div>
+            <div id="tutorial-examples" class="tutorial-examples" role="group" aria-label="Examples"></div>
+            <div id="tutorial-body" class="tutorial-body">
+              <p id="tutorial-text" class="tutorial-text" aria-live="polite"></p>
+              <div id="tutorial-picture" class="tutorial-picture" inert></div>
+              <h4>The sentence so far</h4>
+              <div id="tutorial-result"></div>
+            </div>
+            <div class="tutorial-foot"><button type="button" class="btn" id="tutorial-previous">← Previous</button><span id="tutorial-count" class="sub"></span><button type="button" class="btn good" id="tutorial-next">Next →</button></div>
+          </dialog>
         </div>
       </main>
     </section>

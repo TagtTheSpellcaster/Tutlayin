@@ -4,6 +4,16 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.1.0
+- **Composer, clearer to use**: a full explanation at the top of the tab (it can be folded), a line on what each kind of sentence asks for, and a better line on what goes with the verb.
+- **Examples** (`src/compose/examples.js`): five for each of the twelve kinds of sentence, from *the man sees the dog* to *the hunter who saw the wolf will hide under the old tree*, said in the language. *Use* puts one in the form, *Show how* opens the tutorial on it.
+- **Tutorial**: a dialog, 85% opaque, that builds the examples of the kind of sentence chosen one choice at a time, with *Previous* and *Next* (or the arrow keys). Each step says what to do, shows that part of the form with the control marked, and the sentence so far. The sentence in the form is not touched.
+- **Fields for a word**: a click selects the word in the field, so typing replaces it and Delete shows the whole list.
+- Fix: every choice made the whole form again, so a list just opened could close and letters just typed could be lost. Now only what changes is replaced.
+- Fix: the English of a question with quoted speech had no question mark (*Why does the king say: “The enemy is afraid”?*).
+- Consequence for existing seeds: none. No language changes.
+- Tests: `composer.test.mjs`.
+
 ## 2.0.0
 - **Sentence composer**: new tab *Compose* (`src/compose/`, `src/ui/composer.js`). A form asks what is to be said (kind of sentence, subject, verb, object, tense, a phrase of place or means, an adverb, one subordinate clause) and the language says it, with its own order, endings and constructions: possession, copula, serial verbs, comparison, questions, relative clauses and all the others are the ones of its sample sentences. The sentence is shown with its gloss and its English. Only words of the language can be used; the meaning is not judged.
 - Twelve kinds of sentence: statement, yes/no question, *who, what* (as subject or object), *where, when, why, how*, command, wish. Five kinds of subordinate clause: *that…*, *to…* after verbs such as *want*, relative clause, *because / if / when / while / although*, and a clause with the same subject (converb, or *and*).

@@ -4,7 +4,7 @@ import { generateLanguage } from '../src/engine.js';
 import { semanticsHtml, lexiconHtml, dictionaryHtml } from '../src/ui/render.js';
 import { PAIRS, KINSHIP } from '../src/semantics/colex.js';
 import { IDIOMS, realizeIdioms } from '../src/semantics/idioms.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const gen = (seed, extra = {}) => generateLanguage({ seed, ...extra }, vocabulary, templates, derivations);
 const SEEDS = ['sm1', 'sm2', 'sm3', 'sm4', 'sm5', 'sm6'];
@@ -22,8 +22,7 @@ test('semantics: an extended sense has exactly the form (and mother form) of its
             assert.ok(!A.colex, 'no chains: a head is not itself an extension');
             pairs++;
         }
-        const own = L.lexicon.filter(e => !e.colex).map(e => e.form);
-        assert.equal(new Set(own).size, own.length, `${seed}: all other forms stay unique`);
+        assert.deepEqual(badHomonyms(L.lexicon), [], seed);
     }
     assert.ok(pairs >= 15, `polysemy appears: ${pairs}`);
 });

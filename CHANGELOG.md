@@ -4,6 +4,27 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.10.0
+- **Sound changes have no exceptions.** Until now a word that would have become the same as another one kept its older shape, so no language had homonyms. Now every word follows every change, and about 3% of the words share their form with an unrelated one (*bear* and *darkness*, *not* and *wolf*).
+- **Words replaced**: where context could not tell the two apart (two words of the grammar, a word and its derivative, two words of one kind and field, a numeral) one of them gives way: a derived word is made again from its base, a noun takes the diminutive affix, any other word gets a new root. The History tab lists both the homonyms and the words replaced; the lexicon, the dictionary, the description and the exports name the twin of a word.
+- **Personal endings with the same form**: in 30% of the agglutinating and 60% of the fusional languages two persons share an ending (*second = third* or *first = third* in the plural, *second = third* in the singular of one tense). Sound changes can add others.
+- **Subject pronouns** are said where the ending is that of another person too, and dropped elsewhere as before. New topic in the guide, notes and examples in the tables, the description and the exports.
+- Fixed: a sound that every word had lost could live on in an ending. It was missing from the inventory of sounds and had no sign in the script, so the Writing tab and the exports of some languages with an abugida failed. Such sounds now count, and are no longer listed as lost.
+- Audit: homonyms as a share of the words, words replaced, and persons with the same verb form against chapter 29 of WALS. The absence of shared endings reported in 2.9.0 had been measured on agglutinating languages only.
+- Consequence for existing seeds: **nearly every language changes**, in words and endings. A code made before still opens, with the usual warning, and gives the new language. A language saved as JSON is made again from its options, and the program says what differs; to keep an old language as it was, use the files exported with the earlier version.
+- Tests: `homonyms.test.mjs`, `syncretism.test.mjs`; tests that wanted every form to be different now want the clashes to be tolerable ones.
+
+## 2.9.0
+- **Audit of the generator** (`node tools/audit.mjs`): makes hundreds or thousands of languages, reads 36 traits of each and compares how often they occur, alone and in three combinations, with 32 chapters of WALS and three features of Grambank. It also counts the languages against five known implications, shows which traits go together, and measures each language: homonyms, words kept from a sound change, length of words, endings with the same form, sentences that cannot be said. 720 languages by default, in about a minute; the work is shared among processes. Same number, seed and version, same report.
+- `docs/audit.md`: the report on 2400 languages of this version.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `audit.test.mjs`.
+
+## 2.8.1
+- **Orders as frequent as in the world**: without a genre, *Instant generate* drew the six word orders all alike, so object-subject-verb came out as often as subject-object-verb. It now follows the counts of WALS 81: SOV 48%, SVO 41%, VSO 8%, VOS 2%, OVS 1%, OSV 0.3%. The rare orders can still be chosen in the form; the genres keep their own.
+- Consequence for existing seeds: none. No language changes, only what the button draws.
+- Tests: `audit.test.mjs`.
+
 ## 2.8.0
 - **Three genres**: *Beast-folk* (agglutinating, verb first, ergative: r, h and velars over three vowels; scents, tracks, pack, hunt, seasons, change of shape), *Alien* (agglutinating, object before subject, many cases: a soft-bodied people without lips, so no p, b, m, f, v or w; body, shared mind, first contact) and *Wasteland* (a worn fusional language that has lost its cases, with short closed words and many loans; water, scrap, barter, road, the world before). Each has its sounds, vocabulary weights, about thirty sentences, names, numerals, calendar, script, loans and description.
 - **216 new words**, 72 for each genre (`tools/lexicon/17-beastfolk-alien-wasteland.txt`), reserved to it like those of 2.7.0. *Radiation* now belongs to *Spacefarers* and *Wasteland* together. `tools/derivation/build.mjs` no longer derives a reserved word from one of another genre.

@@ -19,7 +19,7 @@ import { isInalienable, suffixedNoun, inalienableNouns } from '../syntax/alienab
 import { hasDegree } from '../syntax/comparison.js';
 import { hasSerial } from '../syntax/serial.js';
 import { DIFFERENT } from '../syntax/chaining.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, syncretismExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
 
 const NOTE = 'Illustration only: English does not work this way.';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -466,8 +466,14 @@ function verbalTopics(lang) {
     const tAgr = topic('agreement', 'Person and number agreement', P.subject === 'prefix' ? 'agreement.prefix' : 'agreement');
     const rA = verbExamples(lang, verb, personCells(spec, aff).map(c => { const [p, n] = c.split('.'); return { tense: 'present', person: Number(p), number: n }; }));
     tAgr.examples = rA.examples; tAgr.local.push(syntaxProdrop(lang));
-    tAgr.box = { lines: [`The ${P.subject === 'prefix' ? 'prefix' : 'ending'} replaces the subject pronoun, which may be omitted.`], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
+    tAgr.box = { lines: [`The ${P.subject === 'prefix' ? 'prefix' : 'ending'} replaces the subject pronoun, which may be omitted${lang.syntax.syncretism.length ? ' where no other person has it' : ''}.`], calque: rA.examples.find(e => e.words[0].gloss.includes('1SG'))?.words[0] ? calqueOf(glossWord(verb, { tense: 'present', person: 1, number: 'singular' }, morphOf(lang)).parts, verb) : '', note: NOTE };
     out.push(tAgr);
+    if (lang.syntax.syncretism.length) {
+        const tSame = topic('syncretism', 'Persons with the same form', 'syncretism');
+        tSame.examples = syncretismExamples(lang).map(s => glossSentence(lang, s)); tSame.local.push(lang.syntax.syncretismText);
+        if (tSame.examples.length) tSame.box = { lines: ['The verb is the same: the pronoun tells the person.'], calque: tSame.examples[0].calque, note: NOTE };
+        out.push(tSame);
+    } else tAgr.local.push(lang.syntax.syncretismText);
     out.push(...personTopics(lang));
     if (hasAuxiliaries(lang.syntax.auxiliaries)) {
         const tAux = topic('auxiliaries', 'Auxiliary verbs', 'auxiliaries');
@@ -544,7 +550,7 @@ function personTopics(lang) {
     }
     return out;
 }
-const syntaxProdrop = lang => lang.syntax.prodrop ? `Subject pronouns are dropped${lang.syntax.copula.system === 'present' ? ', except where the verb “be” is missing' : lang.syntax.questions.system === 'inversion' ? ', except in yes/no questions' : ''}.` : 'Subject pronouns are always expressed.';
+const syntaxProdrop = lang => lang.syntax.prodrop ? `Subject pronouns are dropped${lang.syntax.copula.system === 'present' ? ', except where the verb “be” is missing' : lang.syntax.questions.system === 'inversion' ? ', except in yes/no questions' : ''}${lang.syntax.syncretism.length ? '; they stay where two persons have the same ending' : ''}.` : 'Subject pronouns are always expressed.';
 
 function demonstrativeWord(lang, row) {
     const e = lang.lexicon.find(x => x.id === row.id), parts = row.cells[0].parts;

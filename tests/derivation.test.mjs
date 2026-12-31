@@ -6,7 +6,7 @@ import { resolveSpec } from '../src/spec.js';
 import { conflictsWithFilters } from '../src/lexicon/select.js';
 import { GENRE_IDS } from '../src/genres.js';
 import { languageDocument, languageJson, lexiconCsv } from '../src/export.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const gen = (input = {}, rules = derivations) => generateLanguage({ seed: 'der', ...input }, vocabulary, templates, rules);
 
@@ -46,11 +46,11 @@ test('derived words contain their bases, in the order the structure says', () =>
     }
 });
 
-test('forms stay unique and distinct from the numerals, for every genre', () => {
+test('forms stay distinct from the numerals, and homonyms are tolerable, for every genre', () => {
     for (const g of [undefined, ...GENRE_IDS]) {
         const L = gen({ seed: `u-${g}`, genre: g });
         const forms = L.lexicon.filter(e => !e.colex).map(e => e.form);
-        assert.equal(new Set(forms).size, forms.length, g);
+        assert.deepEqual(badHomonyms(L.lexicon), [], String(g));
         assert.ok(L.derivation.stats.applied > 20, `${g}: ${L.derivation.stats.applied}`);
         const nums = new Set(Object.values(L.numerals.roots));
         assert.ok(!forms.some(f => nums.has(f) && !L.lexicon.find(e => e.form === f && /^number\./.test(e.id))), g);
@@ -60,11 +60,11 @@ test('forms stay unique and distinct from the numerals, for every genre', () => 
 test('roots of words that are not derived do not change when derivation is switched on', () => {
     for (const seed of ['a', 'b', 'c']) {
         const base = gen({ seed }, []), withD = gen({ seed }, derivations);
-        // numeral words are drawn again around the new forms of the lexicon; every other root must stay put (taboo words come after the derived
+        // numeral words are drawn again around the new forms of the lexicon; every other root must stay put (a word may be replaced in one and not in the other; taboo words come after the derived
         // extras, so their position in the list, and with it their forms, depends on how many extras there are)
-        const forms = new Map(withD.lexicon.filter(e => !e.derivation && !e.colex && !e.id.startsWith('number.') && e.domain !== 'taboo').map(e => [e.id, e.protoForm]));
+        const forms = new Map(withD.lexicon.filter(e => !e.derivation && !e.colex && !e.replacement && !e.id.startsWith('number.') && e.domain !== 'taboo').map(e => [e.id, e.protoForm]));
         let same = 0, total = 0;
-        for (const e of base.lexicon) if (forms.has(e.id)) { total++; if (forms.get(e.id) === e.protoForm) same++; }
+        for (const e of base.lexicon) if (forms.has(e.id) && !e.replacement) { total++; if (forms.get(e.id) === e.protoForm) same++; }
         assert.ok(total > 400 && same === total, `${seed}: ${same}/${total}`);
     }
 });
@@ -133,8 +133,8 @@ test('history: up to 12 ordered, dated rules; daughter forms are valid and deter
         assert.ok(h.rules.length >= 3 && h.rules.length <= 12, `${h.rules.length} rules`);
         for (let k = 1; k < h.rules.length; k++) assert.ok(h.rules[k].years < h.rules[k - 1].years);
         assert.ok(h.stats.unchanged > 0 && h.stats.unchanged < h.stats.words);
-        assert.ok(h.stats.blocked / h.stats.words <= 0.06, `blocked ${h.stats.blocked}`);
-        assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length, 'daughter forms are unique');
+        assert.ok(h.stats.replaced / h.stats.words <= 0.06, `replaced ${h.stats.replaced}`);
+        assert.deepEqual(badHomonyms(L.lexicon), []);
         for (const w of h.lexicon) assert.ok(w.daughter.length >= 2 && /\S/.test(w.daughter), w.daughter);
         assert.deepEqual(gen(input).history.rules, h.rules);
         assert.ok(L.lexicon.every(e => e.form && e.protoForm), 'every word has a mother form');

@@ -128,7 +128,9 @@ export function assignGenders(lexicon, motherLexicon, spec) {
     if (plan.system === 'semantic') {
         for (const e of nouns) out.set(e.id, bySystem(e, plan));
     } else {
-        const byId = new Map(motherLexicon.map(e => [e.id, e]));
+        // a word that took the place of another one (../history/homonyms.js) has the gender of its own form
+        const now = new Map(nouns.filter(e => !e.loan && e.protoForm).map(e => [e.id, e]));
+        const byId = new Map(motherLexicon.map(e => { const n = now.get(e.id); return [e.id, n && n.protoForm !== e.form ? { ...e, form: n.protoForm, derivation: n.derivation } : e]; }));
         const plain = motherLexicon.filter(e => e.pos === 'noun' && !byMeaning(e) && e.derivation?.type !== 'compound');
         endings = endingRule(plain.map(e => e.form), spec);
         const inherited = id => {

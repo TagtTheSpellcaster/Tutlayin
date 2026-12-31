@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
 import { resolveSpec, OPTIONS } from '../src/spec.js';
 import { tokenText } from '../src/syntax/realize.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 import { neededWords } from '../src/morphology/missing-words.js';
 
 const gen = (input = {}) => generateLanguage({ seed: 't1', articles: 'both', ...input }, vocabulary, templates, derivations);
@@ -35,10 +35,10 @@ test('seed "auto" is resolved, reported and reproducible', () => {
     assert.notEqual(c.spec.seed, a.spec.seed);
 });
 
-test('lexicon: unique non-empty forms, at most 600 + the derivation extra (40%), core senses always present', () => {
+test('lexicon: non-empty forms, no homonyms that context cannot tell apart, at most 600 + the derivation extra (40%), core senses always present', () => {
     const L = gen();
     assert.ok(L.lexicon.filter(e => e.domain !== 'taboo').length <= 600 * 1.4 + neededWords(L.syntax.information).length);   // the taboo words come on top (select.js)
-    assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length);
+    assert.deepEqual(badHomonyms(L.lexicon), []);
     assert.ok(L.lexicon.every(e => e.form && e.form.length >= 1));
     const ids = new Set(L.lexicon.map(e => e.id));
     if (L.syntax.possession !== 'have') { assert.ok(!ids.has('verb.have')); ids.add('verb.have'); }   // "have" is there only where possession is expressed with it (possession.js)
@@ -128,7 +128,7 @@ test('every option combination generates without error (randomised sweep + corne
     for (const consonants of OPTIONS.consonants) for (const vowels of OPTIONS.vowels) runs.push({ consonants, vowels, mean: 1 }, { consonants, vowels, mean: 5 });
     runs.forEach((r, i) => {
         const L = generateLanguage({ ...r, seed: `sweep-${i}` }, vocabulary, templates, derivations);
-        assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length, JSON.stringify(r));
+        assert.deepEqual(badHomonyms(L.lexicon), [], JSON.stringify(r));
         assert.deepEqual(L.skippedSamples, [], JSON.stringify(r));
         assert.ok(L.samples.length >= 40, `${L.samples.length} ${JSON.stringify(r)}`);
         for (const s of L.samples) assert.ok(tokenText(s.tokens).trim().length > 0);

@@ -130,6 +130,9 @@ export function buildWriting(lang, choice = 'auto', directionMode = 'auto') {
 
     // inventory of signs actually needed
     const letters = new Set(lexWords.flatMap(w => [...spelled(w)]));
+    // sounds that only the endings have need a sign too
+    const heard = new Set(lexWords.flatMap(w => [...w])), { used } = lang.phonology ?? {};
+    for (const x of [...(used?.vowels ?? []), ...(used?.consonants ?? [])]) if (!heard.has(x)) letters.add(x);
     const vowels = [...letters].filter(isV).sort(), consonants = [...letters].filter(c => !isV(c)).sort();
     const counts = new Map();
     for (const w of lexWords) for (const ch of spelled(w)) if (isV(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);

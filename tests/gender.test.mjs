@@ -64,9 +64,10 @@ test('semantic system: meaning alone decides', () => {
 });
 
 test('sister languages agree on the gender of inherited words', () => {
+    // a word that one sister has replaced (homonyms.js) is no longer the same word
     for (const c of CASES.slice(0, 6)) {
         const sister = new Map(gen(c, 'sister').lexicon.map(e => [e.id, e]));
-        for (const e of gen(c).lexicon) { const s = sister.get(e.id); if (e.gender && s && !e.loan && !s.loan) assert.equal(s.gender, e.gender, e.id); }
+        for (const e of gen(c).lexicon) { const s = sister.get(e.id); if (e.gender && s && !e.loan && !s.loan && e.protoForm === s.protoForm) assert.equal(s.gender, e.gender, e.id); }
     }
 });
 

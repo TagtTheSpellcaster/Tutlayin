@@ -54,3 +54,15 @@ test('writing: deterministic, and the tab renders every kind', () => {
         assert.ok(html.includes('<svg') && html.includes('Reading rules') && html.includes('Sample sentences'), t);
     }
 });
+
+test('a sound that only the endings have is in the inventory, is not called lost, and has a sign in every script', () => {
+    let found = 0;
+    for (const L of [['c3', 'fey'], ['c4', 'sacred'], ['c8', 'marine']].map(([seed, genre]) => gen({ seed, genre }))) {
+        const sounds = [...L.phonology.used.vowels, ...L.phonology.used.consonants], words = L.samples.flatMap(s => s.tokens.flatMap(t => (t.form ?? '').split(' '))).filter(Boolean);
+        for (const w of words) for (const c of w) if (/\p{L}/u.test(c)) assert.ok(sounds.includes(c), `${w}: ${c}`);
+        found += sounds.filter(c => !L.lexicon.some(e => e.form.includes(c))).length;
+        assert.ok(L.history.inventory.lost.every(c => !sounds.includes(c)));
+        for (const type of WRITING_TYPES) { const W = buildWriting(L, type); for (const w of new Set(words)) assert.ok(W.wordSvg(w).includes('<svg'), `${type}: ${w}`); }
+    }
+    assert.ok(found > 0, 'the case occurs');
+});

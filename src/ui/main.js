@@ -13,6 +13,7 @@ import { zip } from '../export/zip.js';
 import { esc, uniq } from '../core/text.js';
 import { CLUSTER_SETS, CLUSTER_LABELS, EXPANSIONS, EXPANSION_KEYS } from '../phonology/models.js';
 import { GENRES, GENRE_IDS } from '../genres.js';
+import { orderFrom } from '../spec.js';
 import { initTheme } from './theme.js';
 import { addIcons } from './icons.js';
 import { phonotacticInfoHtml } from './render.js';
@@ -284,10 +285,12 @@ function randomize() {
         const e = $(id);
         if (e && e.options.length > 1) e.value = [...e.options].slice(1)[Math.floor(Math.random() * (e.options.length - 1))].value;
     }
-    for (const id of $('genre')?.value && $('genre').value !== 'none' ? [] : ['vowels', 'consonants', 'word-order', 'morphology', 'adj-position', 'articles', 'plural', 'number', 'gender', 'relations']) {
+    for (const id of $('genre')?.value && $('genre').value !== 'none' ? [] : ['vowels', 'consonants', 'morphology', 'adj-position', 'articles', 'plural', 'number', 'gender', 'relations']) {
         const e = $(id);
         if (e?.options.length) e.value = e.options[Math.floor(Math.random() * e.options.length)].value;
     }
+    // the orders are as frequent as in the languages of the world, not all alike
+    if ($('word-order') && !($('genre')?.value && $('genre').value !== 'none')) $('word-order').value = orderFrom(Math.random());
     $('relations')?.dispatchEvent(new Event('change'));
     if ($('mean') && !($('genre')?.value && $('genre').value !== 'none')) { $('mean').value = (1 + Math.random() * 2.5).toFixed(1); $('mean').dispatchEvent(new Event('input')); }
     if ($('seed')) $('seed').value = 'auto';

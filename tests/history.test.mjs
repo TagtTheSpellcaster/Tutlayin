@@ -11,8 +11,8 @@ test('loanwords: other languages, adapted, unique, never numerals or derived wor
         const L = gen({ seed: `loan-${genre}`, genre });
         const lo = L.history.loans;
         assert.ok(lo.donors.length >= 1 && lo.donors.length <= 3);
-        const forms = L.lexicon.filter(e => !e.colex).map(e => e.form);
-        assert.equal(new Set(forms).size, forms.length, `${genre}: unique forms`);
+        const count = new Map(); for (const e of L.lexicon) if (!e.colex) count.set(e.form, (count.get(e.form) ?? 0) + 1);
+        for (const x of lo.items) assert.equal(count.get(x.form), 1, `${genre}: the loan ${x.form} is no other word`);
         const native = new Set(L.lexicon.filter(e => !e.loan).flatMap(e => [...e.form.replace(/ /g, '')]));
         for (const x of lo.items) {
             const e = L.lexicon.find(y => y.id === x.id);

@@ -12,7 +12,7 @@ import { buildGuide } from '../src/grammar/guide.js';
 import { grammarTablesHtml, lexiconRows } from '../src/ui/render.js';
 import { describeLanguage } from '../src/description/describe.js';
 import { languageDocument, toMarkdown, languageJson, lexiconCsv } from '../src/export.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const THREE = 'masculine-feminine-neuter', KINDS = ['one', 'two', 'hearer', 'distant', 'height', 'visibility'];
 const kindOf = d => d.third ?? d.terms;
@@ -98,12 +98,14 @@ test('the other terms are alternatives of "this" in one sentence, in English too
     }
 });
 
-test('forms stay unique; sisters share the system; the first word lists do not depend on it', () => {
+test('homonyms are tolerable; sisters share the system; the first word lists do not depend on it', () => {
     for (const kind of KINDS) {
         const a = find(kind, AGG), b = gen(a.input, 'sister');
         assert.deepEqual(a.syntax.information, b.syntax.information);
-        for (const L of [a, b]) { const own = L.lexicon.filter(e => !e.colex).map(e => e.form); assert.equal(new Set(own).size, own.length); }
-        for (const t of extraTerms(a.syntax.information.demonstrative)) assert.equal(at(a, t.id).protoForm, at(b, t.id).protoForm);
+        for (const L of [a, b]) assert.deepEqual(badHomonyms(L.lexicon), []);
+        // a compound differs where one of the sisters has replaced a word it is made of (homonyms.js)
+        const shared = id => !id || at(a, id).protoForm === at(b, id).protoForm;
+        for (const t of extraTerms(a.syntax.information.demonstrative)) if (!t.adverb || (shared('demonstrative.that') && shared(t.adverb))) assert.equal(at(a, t.id).protoForm, at(b, t.id).protoForm);
     }
 });
 

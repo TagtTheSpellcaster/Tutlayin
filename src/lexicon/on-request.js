@@ -32,7 +32,7 @@ function createMaker(lang, vocabulary, derivations) {
     const motherOf = e => e.protoForm ?? e.form;
     const mother = new Set([...lang.lexicon.map(motherOf), ...particles.map(a => a.protoForm), ...texts(proto)]);
     const today = new Set([...lang.lexicon.flatMap(e => [e.form, ...(e.plural ? [e.plural.form] : [])]), ...numeralForms, ...particles.map(a => a.form), ...texts(affixes)]);
-    const motherAffixes = Object.fromEntries(Object.entries(lang.derivation.affixes).map(([type, a]) => [type, { ...a, form: a.protoForm }]));
+    const particlesOf = lang.derivation.affixes, motherAffixes = Object.fromEntries(Object.entries(lang.derivation.affixes).map(([type, a]) => [type, { ...a, form: a.protoForm }]));
     const made = new Map(), busy = new Set();
     const letters = new Set([...lang.phonology.used.vowels, ...lang.phonology.used.consonants]), free = form => !today.has(form) && [...form.replace(/ /g, '')].every(x => letters.has(x));     // no other word, and no sound the language does not have today
     const known = id => own.get(id) ?? made.get(id), asMother = e => ({ ...e, form: motherOf(e) });
@@ -47,12 +47,13 @@ function createMaker(lang, vocabulary, derivations) {
         return { ...entry, ...word };
     }
     // -> [the mother's word, its form today]: built from its bases where the dictionary says so, otherwise a root. A built word the sound changes would make
-    // equal to another one, or to its own base ("apprentice", "apprenticeship"), keeps its older shape, like the other words of the language.
+    // equal to another one, or to its own base ("apprentice", "apprenticeship"), is made again from its bases and affix of today, like the other words of the language.
     function wordFor(entry) {
         const root = newRoot(entry), asRoot = [root, convert(root.form)], rule = rules.get(entry.id), bases = rule?.bases.map(make);
         if (!bases?.every(Boolean)) return asRoot;
         const built = applyDerivation([...new Map(bases.map(b => [b.id, asMother(b)])).values(), root], [rule], spec, motherAffixes, mother, lang.derivation.phonology).lexicon.at(-1);
-        const form = built.derivation && [convert(built.form), built.form].find(f => free(f) && !bases.some(b => b.form === f));
+        const again = () => applyDerivation([...new Map(bases.map(b => [b.id, b])).values(), { ...root, form: convert(root.form) }], [rule], lang.spec, particlesOf, new Set(), lang.derivation.phonology).lexicon.at(-1);
+        const fits = f => free(f) && !bases.some(b => b.form === f), regular = convert(built.form), form = built.derivation && (fits(regular) ? regular : (x => x.derivation && fits(x.form) ? x.form : null)(again()));
         return form ? [built, form] : asRoot;
     }
     function make(id) {

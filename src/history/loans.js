@@ -137,7 +137,8 @@ export function applyLoans(spec, lexicon, history, later, fixedForms, phon, sist
         if (!form) return;
         taken.add(form);
         loans.push({ id: e.id, lemma: e.lemma, pos: e.pos, domain: e.domain, donor: d.id, source, adapted: native, form, years, replaced: e.form, replacedProto: e.protoForm, ...(same ? { sameAsSister: mate.form } : {}) });
-        out[i] = { ...e, form, loan: { donor: d.id, donorName: d.name, source, years, replaced: e.form } };
+        const { replacement, ...plain } = e;
+        out[i] = { ...plain, form, loan: { donor: d.id, donorName: d.name, source, years, replaced: e.form } };
     });
     return {
         lexicon: out,

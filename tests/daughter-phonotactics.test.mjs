@@ -48,7 +48,7 @@ test('sound changes: sk becomes one sound, initial clusters survive, final clust
     let fused = 0, apocope = 0;
     for (let i = 0; i < 30; i++) {
         const L = gen(i < 18 ? { seed: `sk${i}`, consonants: ['european', 'slavic', 'english'][i % 3], onsetClusters: ['sibilant_stop', 'liquids'] } : { seed: `ap${i}`, genre: 'orcish' });
-        const rules = new Set(L.history.rules.map(r => r.id)), words = L.history.lexicon.filter(w => !w.loan && w.proto && !/ /.test(w.proto) && !w.blocked.length);
+        const rules = new Set(L.history.rules.map(r => r.id)), words = L.history.lexicon.filter(w => !w.loan && w.proto && !/ /.test(w.proto) && !w.replacement);
         for (const w of words) {
             if (w.changes.includes('palatalization') || w.changes.includes('sk-fusion')) { assert.ok(!(/^sk/.test(w.proto) && /^sʃ/.test(w.daughter)), `${w.proto} > ${w.daughter}`); if (/^sk/.test(w.proto) && /^(ʃ|s)/.test(w.daughter)) fused++; }
             if (/^str/.test(w.proto)) assert.ok(!/^sr/.test(w.daughter), `${w.proto} > ${w.daughter}`);

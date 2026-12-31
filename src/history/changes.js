@@ -2,10 +2,11 @@
 // language is derived by applying 8–12 ordered, dated sound changes to every word (forward direction only).
 // Derived words are changed as whole words, so alternations between related words appear by themselves.
 import { rng, shuffle } from '../core/rng.js';
-import { resolvePhonotactics, observePhonotactics } from '../phonology/words.js';
+import { resolvePhonotactics, observePhonotactics, createWordFactory } from '../phonology/words.js';
 import { CONSONANT_CLASSES, EXTRA_CONSONANT_CLASSES } from '../phonology/models.js';
 import { attach, withPhonotactics } from '../morphology/inflect.js';
 import { numeralValue, numeralEntryForm } from '../numerals/system.js';
+import { clashes, replacements } from './homonyms.js';
 
 const VOICED = { p: 'b', t: 'd', k: 'g' };
 const SPIRANT = { p: 'f', t: 's', k: 'h' };
@@ -112,19 +113,11 @@ function applyRule(rule, w, isV) {
     return o;
 }
 
-// One rule applied to the whole list of distinct forms. A rule that would make a word identical to another word
-// leaves that word as it was (the contrast is kept: the speakers' rule is blocked by the existing word).
+// One rule applied to the whole list of forms. A sound change has no exceptions: words may become the same (homonyms.js).
 function step(rule, stage, isV) {
-    const next = stage.map(f => applyRule(rule, f, isV));
-    const claimed = new Map(), blocked = [], changed = [];
-    next.forEach((f, i) => { if (f === stage[i]) claimed.set(f, i); });
-    next.forEach((f, i) => {
-        if (f === stage[i]) return;
-        if (claimed.has(f) && claimed.get(f) !== i) { blocked.push(i); next[i] = stage[i]; if (!claimed.has(stage[i])) claimed.set(stage[i], i); }
-        else claimed.set(f, i);
-    });
+    const next = stage.map(f => applyRule(rule, f, isV)), changed = [];
     next.forEach((f, i) => { if (f !== stage[i]) changed.push(i); });
-    return { rule, before: stage, after: next, changed, blocked };
+    return { rule, before: stage, after: next, changed };
 }
 
 // Runs the rules, oldest first. `previous`: the steps of an earlier run; those of the common beginning are used again.
@@ -146,7 +139,9 @@ function editDistance(a, b) {
     return d[a.length][b.length];
 }
 
-const duplicates = list => list.length - new Set(list).size;
+// How many words of a list share their form with another one.
+const merged = list => { const n = new Map(); for (const f of list) n.set(f, (n.get(f) ?? 0) + 1); return list.filter(f => n.get(f) > 1).length; };
+const MOST_MERGED = 0.08, MOST_REPLACED = 0.015;          // shares of the words: homonyms, and words that would have to give way
 
 function build(spec, entries, salt, opts = {}) {
     const r = rng(`${spec.seed}|${opts.key ?? 'history'}|${salt}`);
@@ -179,40 +174,38 @@ function build(spec, entries, salt, opts = {}) {
         const trial = [...chosen, cand].sort((a, b) => a.phase - b.phase);
         const res = run(trial, forms, isV, steps), stage = finalStage(res, forms);
         const share = res[trial.indexOf(cand)].changed.length / forms.length;
-        const blockedShare = new Set(res.flatMap(x => x.blocked)).size / forms.length;
-        if (share < 0.015 || share > 0.85 || blockedShare > 0.05) continue;
+        if (share < 0.015 || share > 0.85 || merged(stage) / forms.length > MOST_MERGED) continue;
         // the daughter keeps the character of the mother: about as many open-ended words, about as long
         if (vf(stage) < vf0 - 0.1 || len(stage) < len0 * 0.87) continue;
         steps = res;
         chosen = trial; groups.add(cand.group);
     }
-    // for every word, the rules that changed it and those that another word blocked
-    const trace = forms.map(() => []), blocked = forms.map(() => []);
-    for (const x of steps) { for (const i of x.changed) trace[i].push(x.rule.id); for (const i of x.blocked) blocked[i].push(x.rule.id); }
+    // for every word, the rules that changed it
+    const trace = forms.map(() => []);
+    for (const x of steps) for (const i of x.changed) trace[i].push(x.rule.id);
     const stage = finalStage(steps, forms);
     const span = 500 + Math.floor(r() * 1200);
     const years = chosen.map((rule, i) => Math.round((span * (1 - (i + r() * 0.8) / chosen.length) + 80) / 10) * 10);
     for (let i = 1; i < years.length; i++) if (years[i] >= years[i - 1]) years[i] = years[i - 1] - 10;
     const rules = chosen.map((rule, i) => {
-        const { changed: ch, blocked: held, before, after } = steps[i];
+        const { changed: ch, before, after } = steps[i];
         const j = ch[0];
-        return { id: rule.id, label: rule.label, years: years[i], words: ch.length, blocked: held.length, example: j === undefined ? null : `*${before[j]} → ${after[j]}` };
+        return { id: rule.id, label: rule.label, years: years[i], words: ch.length, example: j === undefined ? null : `*${before[j]} → ${after[j]}` };
     });
     const convert = w => chosen.reduce((acc, ru) => applyRule(ru, acc, isV), w);
     const traceOf = w => { const ids = []; let acc = w; for (const ru of chosen) { const o = applyRule(ru, acc, isV); if (o !== acc) { ids.push(ru.id); acc = o; } } return ids; };
-    const blockedWords = blocked.filter(b => b.length).length;
-    return { chosen, years, rules, stage, trace, blocked, convert, traceOf, blockedWords, span, isV, duplicates: duplicates(stage) };
+    return { chosen, years, rules, stage, trace, convert, traceOf, clashing: clashes(entries, stage).size, span, isV };
 }
 
-// Several rule sets are tried; the one that blocks the fewest words and leaves no duplicate wins.
+// Several rule sets are tried; the one that leaves the fewest words to be replaced wins (sounds that tell many words apart seldom merge: Wedel et al. 2013).
 function bestBuild(spec, entries, opts) {
     let best = null;
     for (let salt = 0; salt < 12; salt++) {
         const h = build(spec, entries, salt, opts);
         h.attempts = salt + 1;
-        const ok = h.rules.length >= 8 && h.duplicates === 0 && h.blockedWords / entries.length <= 0.05;
+        const ok = h.rules.length >= 8 && h.clashing / entries.length <= MOST_REPLACED;
         if (ok) return h;
-        if (!best || (h.rules.length >= best.rules.length && h.blockedWords < best.blockedWords)) best = h;
+        if (!best || (h.rules.length >= best.rules.length && h.clashing < best.clashing)) best = h;
     }
     return best;
 }
@@ -244,16 +237,17 @@ function mapAffixes(node, f) {
     return node;
 }
 
-// Injective version of a conversion over a known set of strings: when two distinct forms would become one, or a form
-// would become another existing form or a word of the lexicon, the later one keeps its old shape.
-function injective(convert, inputs, taken = new Set()) {
+// Injective version of a conversion over a known set of affixes: when two distinct forms would become one, or a form
+// would become another existing form or a word of the lexicon, the later one keeps its old shape (the speakers keep the endings apart).
+// rows: lists of forms that may become the same, the endings of the persons in one tense.
+function injective(convert, inputs, taken = new Set(), rows = []) {
     const memo = new Map(), used = new Map();
     for (const t of taken) used.set(t, null);
     for (const x of inputs) if (x) used.set(x, x);
     for (const x of inputs) {
         if (!x || memo.has(x)) continue;
         let o = convert(x);
-        if (o !== x && used.has(o)) o = x;
+        if (o !== x && used.has(o)) { if (!rows.some(row => row.includes(x) && row.includes(used.get(o)))) o = x; }
         else if (o !== x) used.set(o, x);
         memo.set(x, o);
     }
@@ -274,45 +268,54 @@ export function deriveDaughter(spec, lexicon, derivationAffixes, numerals, branc
     const phonotactics = observePhonotactics(h.stage, spec), today = withPhonotactics(spec, phonotactics);
     const wordForm = new Map(words.map((e, i) => [e.id, h.stage[i]]));
     const lexTaken = new Set(h.stage);
-    const strings = [...Object.values(numerals.roots), ...Object.values(numerals.words), ...(numerals.classifiers ?? []).map(c => c.form), ...Object.values(derivationAffixes).map(a => a.form)];
-    const conv = injective(h.convert, new Set(strings), lexTaken);
-    const mapRoots = o => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, conv(v)])));
-    const system = Object.freeze({
-        ...numerals, roots: mapRoots(numerals.roots), words: mapRoots(numerals.words),
-        classifiers: numerals.classifiers && Object.freeze(numerals.classifiers.map(c => ({ ...c, form: conv(c.form) })))
-    });
-    const halfOrdinals = numerals.config.halves ? Object.freeze(Object.fromEntries([3, 4, 5].map(k => [k, system.roots[k] + attach(system.roots[k], system.words.ordinal, today)]))) : numerals.halfOrdinals;
-    const dNumerals = Object.freeze({ ...system, halfOrdinals });
-    const dAffixes = Object.fromEntries(Object.entries(derivationAffixes).map(([t, a]) => [t, { ...a, protoForm: a.form, form: conv(a.form) }]));
+    const own = new Set(numerals.config.type === 'restricted' ? ['adjective.many'] : []);          // the numeral "many" is the word itself
+    // The numerals stay different from each other, and a word that would be one of them gives way. The same for the sister.
+    const settle = (x, spec2, stream) => {
+        // a numeral that would be the same as another one gives way to a new root
+        const inputs = [...new Set([...Object.values(numerals.roots), ...Object.values(numerals.words), ...(numerals.classifiers ?? []).map(c => c.form)])].filter(f => typeof f === 'string' && f);
+        const make = createWordFactory({ ...spec, seed: `${spec.seed}|${stream}|numerals` }), later = new Set(inputs.map(x.convert)), said = new Map(), used = new Set();
+        for (const w of inputs) {
+            let o = x.convert(w);
+            for (let i = 0; used.has(o) && i < 200; i++) { const n = x.convert(make({ short: true })); if (!later.has(n)) o = n; }
+            used.add(o); said.set(w, o);
+        }
+        const conv = w => said.get(w) ?? w;
+        const mapRoots = o => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, conv(v)])));
+        const system = Object.freeze({
+            ...numerals, roots: mapRoots(numerals.roots), words: mapRoots(numerals.words),
+            classifiers: numerals.classifiers && Object.freeze(numerals.classifiers.map(c => ({ ...c, form: conv(c.form) })))
+        });
+        const halfOrdinals = numerals.config.halves ? Object.freeze(Object.fromEntries([3, 4, 5].map(k => [k, system.roots[k] + attach(system.roots[k], system.words.ordinal, spec2)]))) : numerals.halfOrdinals;
+        const dNumerals = Object.freeze({ ...system, halfOrdinals });
+        const fixed = new Set([...Object.values(dNumerals.roots), ...Object.values(dNumerals.words), ...(dNumerals.classifiers ?? []).map(c => c.form), ...lexicon.filter(isNumeral).map(e => numeralEntryForm(dNumerals, e, spec2) ?? e.form)]);
+        const affix = injective(x.convert, new Set(Object.values(derivationAffixes).map(a => a.form)), new Set([...x.stage, ...fixed]));
+        const dAffixes = Object.fromEntries(Object.entries(derivationAffixes).map(([t, a]) => [t, { ...a, protoForm: a.form, form: affix(a.form) }]));
+        return { dNumerals, dAffixes, replaced: replacements(words, x.stage, { spec, today: spec2, convert: x.convert, motherAffixes: derivationAffixes, affixes: dAffixes, fixed, own, stream }) };
+    };
+    const streams = branch === 'sister' ? ['replaced|sister', 'replaced'] : ['replaced', 'replaced|sister'];
+    const { dNumerals, dAffixes, replaced } = settle(h, today, streams[0]), others = settle(sh, withPhonotactics(spec, observePhonotactics(sh.stage, spec)), streams[1]).replaced;
+    const newForm = new Map([...replaced].map(([i, x]) => [words[i].id, x]));
     // lexicon: words by the rules, numeral entries recomposed from the daughter's numeral system
     let lex = lexicon.map(e => {
-        if (!isNumeral(e)) return { ...e, protoForm: e.form, form: wordForm.get(e.id) };
+        const x = newForm.get(e.id);
+        if (!isNumeral(e) && !x) return { ...e, protoForm: e.form, form: wordForm.get(e.id) };
+        if (x) {          // another word: it has neither the structure nor the root of the old one
+            const { derivation, root, pattern, ...plain } = e;
+            return { ...(x.kind === 'analogy' ? e : plain), protoForm: x.protoForm, form: x.form, replacement: { kind: x.kind, old: x.old, with: x.with } };
+        }
         const form = numeralEntryForm(dNumerals, e, today);
         return { ...e, protoForm: e.form, form: form ?? e.form };
     });
     lex = lex.map(e => e.id === 'adjective.many' && dNumerals.config.type === 'restricted' ? { ...e, form: dNumerals.words.many } : e);
-    // a composed numeral may now coincide with a word: the word keeps its older shape, or is lengthened
-    const seen = new Map();
-    const fixed = [];
-    for (const e of lex.filter(isNumeral)) seen.set(e.form, e.id);
-    for (const x of [...Object.values(dNumerals.roots), ...Object.values(dNumerals.words), ...(dNumerals.classifiers ?? []).map(c => c.form), ...Object.values(dAffixes).map(a => a.form)]) if (!seen.has(x)) seen.set(x, '#');
-    lex = lex.map(e => {
-        if (isNumeral(e)) return e;
-        let form = e.form;
-        for (let i = 0; seen.has(form) && seen.get(form) !== e.id && i < 20; i++) form = i === 0 ? e.protoForm : form + attach(form, dNumerals.words.ordinal ?? 'a', today);
-        if (form !== e.form) fixed.push(e.id);
-        seen.set(form, e.id);
-        return { ...e, form };
-    });
-    const trace = new Map(words.map((e, i) => [e.id, { rules: h.trace[i], blocked: h.blocked[i] }]));
+    const trace = new Map(words.map((e, i) => [e.id, h.trace[i]])), motherForm = new Map(lexicon.map(e => [e.id, e.form]));
     const letters = ws => new Set(ws.flatMap(x => [...x.replace(/ /g, '')]));
-    const before = letters(lexicon.map(e => e.protoForm ?? e.form)), after = letters(lex.map(e => e.form));
+    const before = letters(lexicon.map(e => e.form)), after = letters(lex.map(e => e.form));
     const inventory = { lost: [...before].filter(x => !after.has(x)).sort(), gained: [...after].filter(x => !before.has(x)).sort() };
     const entries = lex.map(e => {
-        const t = trace.get(e.id);
+        const t = trace.get(e.id), x = newForm.get(e.id);
         return {
-            id: e.id, lemma: e.lemma, pos: e.pos, proto: e.protoForm, daughter: e.form,
-            changes: t ? t.rules : (e.protoForm === e.form ? [] : ['numeral system']), blocked: t?.blocked ?? [],
+            id: e.id, lemma: e.lemma, pos: e.pos, proto: motherForm.get(e.id), daughter: e.form,
+            changes: x ? [] : t ?? (e.protoForm === e.form ? [] : ['numeral system']), replacement: x ? { kind: x.kind, old: x.old, with: x.with } : null,
             etymology: e.derivation ? `from *${e.derivation.parts.map(p => p.text).join(' + ')}` : null
         };
     });
@@ -333,17 +336,17 @@ export function deriveDaughter(spec, lexicon, derivationAffixes, numerals, branc
     const history = {
         rules: h.rules, lexicon: entries, alternations: alternations.slice(0, 12), attempts: h.attempts, inventory,
         affixes: Object.entries(dAffixes).filter(([, a]) => !a.sharedWith).map(([type, a]) => ({ type, proto: a.protoForm, daughter: a.form, position: a.position })),
-        stats: { words: entries.length, unchanged, blocked: h.blockedWords, repaired: fixed.length, rules: h.rules.length, span: h.span, alternations: alternations.length }
+        stats: { words: entries.length, unchanged, replaced: replaced.size, rules: h.rules.length, span: h.span, alternations: alternations.length }
     };
     // inflectional affixes are generated afterwards (they avoid the daughter's words) and then converted
-    const convertAffixes = (table, extraTaken = []) => mapAffixes(table, injective(h.convert, new Set(leaves(table)), new Set([...extraTaken, ...lexTaken, ...Object.values(dAffixes).map(a => a.form), ...Object.values(dNumerals.roots), ...Object.values(dNumerals.words)])));
+    const convertAffixes = (table, extraTaken = [], rows = []) => mapAffixes(table, injective(h.convert, new Set(leaves(table)), new Set([...extraTaken, ...lexTaken, ...lex.map(e => e.form), ...Object.values(dAffixes).map(a => a.form), ...Object.values(dNumerals.roots), ...Object.values(dNumerals.words)]), rows));
     // a word that enters the language at a given date only undergoes the changes that come after it
     const later = (w, year) => h.chosen.reduce((acc, ru, i) => { return h.years[i] >= year ? acc : applyRule(ru, acc, h.isV); }, w);
     history.sister = { rules: sh.rules, stats: { rules: sh.rules.length, same: words.filter((e, i) => sh.stage[i] === h.stage[i]).length, words: words.length, attempts: sh.attempts } };
     const sisterExamples = (count, excluded = new Set()) => {
         const steps = (build_, i) => { let w = words[i].form; const out = []; build_.chosen.forEach((ru, k) => { if (!build_.trace[i].includes(ru.id)) return; const o = applyRule(ru, w, build_.isV); if (o !== w) { w = o; out.push({ id: ru.id, years: build_.years[k], form: w }); } }); return out; };
         const rr = rng(`${spec.seed}|sister|examples`);
-        const idx = words.map((e, i) => i).filter(i => !excluded.has(words[i].id) && words[i].form !== h.stage[i] && words[i].form !== sh.stage[i] && words[i].form.length >= 4);
+        const idx = words.map((e, i) => i).filter(i => !excluded.has(words[i].id) && !replaced.has(i) && !others.has(i) && words[i].form !== h.stage[i] && words[i].form !== sh.stage[i] && words[i].form.length >= 4);
         const dist = i => editDistance(h.stage[i], sh.stage[i]);
         const apart = idx.filter(i => h.stage[i] !== sh.stage[i]).sort((a, b) => dist(b) - dist(a));
         const together = idx.filter(i => h.stage[i] === sh.stage[i]);
@@ -351,5 +354,5 @@ export function deriveDaughter(spec, lexicon, derivationAffixes, numerals, branc
         const chosenIdx = [...new Set([...apart.slice(0, Math.ceil(count * 0.4)), ...derived.slice(0, 3), ...shuffle(apart, rr).slice(0, count), ...shuffle(together, rr).slice(0, 2)])].slice(0, count);
         return chosenIdx.map(i => ({ id: words[i].id, lemma: words[i].lemma, etymology: words[i].derivation ? `*${words[i].derivation.parts.map(p => p.text).join(' + ')}` : null, mother: words[i].form, daughter: h.stage[i], sister: sh.stage[i], daughterSteps: steps(h, i), sisterSteps: steps(sh, i) }));
     };
-    return { spec: today, phonotactics, lexicon: lex, derivationAffixes: dAffixes, numerals: dNumerals, history, convertAffixes, convertWord: h.convert, traceWord: h.traceOf, later, sisterExamples, sisterForms: new Map(words.map((e, i) => [e.id, sh.stage[i]])) };
+    return { spec: today, phonotactics, lexicon: lex, derivationAffixes: dAffixes, numerals: dNumerals, history, convertAffixes, convertWord: h.convert, traceWord: h.traceOf, later, sisterExamples, sisterForms: new Map(words.map((e, i) => [e.id, sh.stage[i]]).filter((x, i) => !others.has(i))) };
 }

@@ -27,6 +27,17 @@ export const DEFAULTS = Object.freeze({
     caseSystem: 'moderate', adjPosition: 'after'
 });
 
+// Languages of the world with each order as the dominant one (WALS 81A, Matthew S. Dryer; the 189 without a dominant order are left out).
+export const ORDER_COUNTS = Object.freeze({ SOV: 564, SVO: 488, VSO: 95, VOS: 25, OVS: 11, OSV: 4 });
+
+// An order drawn with those weights. u: a number from 0 to 1, 1 excluded (this module draws nothing by itself).
+export function orderFrom(u) {
+    const entries = Object.entries(ORDER_COUNTS);
+    let x = u * entries.reduce((sum, [, n]) => sum + n, 0);
+    for (const [order, n] of entries) { x -= n; if (x < 0) return order; }
+    return entries.at(-1)[0];
+}
+
 // Values that no longer exist, still found in older codes and settings: the partitive article (until 1.45.0) never had a form of its own
 // and gave the same language as "both".
 const RETIRED = { articles: { partitive: 'both' } };

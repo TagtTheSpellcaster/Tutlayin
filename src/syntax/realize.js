@@ -3,7 +3,7 @@
 import { apart, pauseBefore, pauseAfter, noPauseAfter, quoted } from '../speech/pauses.js';
 import { norm } from '../core/text.js';
 import { label } from '../lexicon/schema.js';
-import { inflect, genderOf, pronounGender, vowelsOf } from '../morphology/inflect.js';
+import { inflect, sharesEnding, genderOf, pronounGender, vowelsOf } from '../morphology/inflect.js';
 import { cellOf } from '../morphology/affixes.js';
 import { agreementOf } from '../morphology/determiners.js';
 import { chooseValency } from './valency.js';
@@ -484,6 +484,7 @@ function addSubject(c, ctx) {
     if (!S) return;
     const r = nounPhrase(S, { case: c.caseS }, ctx);
     c.parts.S = c.prodrop ? [] : r.tokens;
+    c.pronoun = c.prodrop ? r.tokens : null;
     if (S.num && !S.and) c.personNumber = r.number;
     // gender of the subject: the noun's own; for he, she and it the natural one; for a demonstrative that agrees neuter; null (I, you, they, A and B) = the first gender
     const subjectGender = h => !spec.genders.length ? null : isDemonstrative(h) ? aloneGender(ctx.morph.affixes.determiners, spec) : h.pos === 'noun' ? genderOf(h, spec) : pronounGender(h, spec);
@@ -571,6 +572,9 @@ function addVerb(c, ctx) {
         if (local.evidentiality.mode === 'suffix' && affixes.local?.evidential?.[template.evid]) finite.evidential = template.evid;
         else evidence = ctx.word(ctx.need(EVIDENTIAL_ENTRY[template.evid]));
     }
+    // the ending is that of another person too: the pronoun is said after all ("che tu sia")
+    const conjugated = verbs[0] ? [verbs[0].entry] : c.verbEntry ? ctx.alternatives(v.head) : [];
+    if (c.pronoun && !imperative && !finite.nonfinite && conjugated.some(e => sharesEnding(e, finite, ctx.morph))) c.parts.S = c.pronoun;
     const helpers = words.map(x => x.entry ? ctx.word(x.entry, { ...x.features, ...(x === verbs[0] ? finite : { nonfinite: true }) }) : x);
     let said = [], second = [];
     if (!c.missing) {
@@ -863,6 +867,18 @@ export function reduplicationExamples(lang) {
 }
 
 // "I help you", "I help myself" and the like, for the guide and the tables. Both lists are empty where the verb shows its subject only.
+// Two persons with one ending (../morphology/syncretism.js): "you sleep", "they sleep", with the pronoun that tells them apart.
+export function syncretismExamples(lang) {
+    const own = parts(lang), index = buildIndex(lang.lexicon), { syncretism } = lang.syntax, morph = { spec: lang.spec, model: lang.morphology.model, affixes: lang.morphology.affixes }, P = 'pronoun.';
+    const WHO = { '1.singular': ['I', `${P}first_person_singular`], '2.singular': ['You', `${P}second_person_singular`], '3.singular': ['He', `${P}third_person_singular_male`], '1.plural': ['We', `${P}first_person_plural`], '1.exclusive': ['We', `${P}first_person_plural`], '2.plural': ['You', `${P}second_person_plural`], '3.plural': ['They', `${P}third_person_plural`] };
+    const VERBS = [['sleep', 'sleeps', 'slept'], ['eat', 'eats', 'ate'], ['come', 'comes', 'came'], ['see', 'sees', 'saw'], ['go', 'goes', 'went'], ['know', 'knows', 'knew']], TIMES = { present: {}, future: { tense: 'future' }, past: { tense: 'past' }, 'remote past': { tense: 'past', distance: 'remote' } };
+    return syncretism.filter(x => x.cells.every(c => WHO[c])).flatMap(({ cells, tenses }) => {
+        const tense = (tenses ?? ['present']).find(t => TIMES[t]), of = c => ({ tense, person: Number(c[0]), number: c.endsWith('singular') ? 'singular' : c.split('.')[1] });
+        const verb = tense && VERBS.find(([v]) => { const e = index.resolve(`${v}:verb`); return e && sharesEnding(e, of(cells[0]), morph); });
+        if (!verb || (tense === 'future' && lang.syntax.auxiliaries.future)) return [];
+        return cells.map(c => ({ en: `${WHO[c][0]} ${tense === 'future' ? `will ${verb[0]}` : tense === 'present' ? verb[c === '3.singular' ? 1 : 0] : verb[2]}.`, S: { head: WHO[c][1] }, V: { head: `${verb[0]}:verb` }, ...TIMES[tense] }));
+    }).map((t, i) => realize({ id: `syncretism${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
 export function verbPersonExamples(lang) {
     const own = parts(lang), { object, subject, reflexive } = lang.syntax.verbPerson, V = { head: 'help:verb' }, P = 'pronoun.', man = { head: 'man:noun', det: 'definite' }, dog = { head: 'dog:noun', det: 'definite' };
     const I = { head: `${P}first_person_singular` }, you = { head: `${P}second_person_singular` }, me = { head: `${P}first_person_singular_object` }, thee = { head: `${P}second_person_singular_object` }, they = { head: `${P}third_person_plural` };

@@ -58,7 +58,7 @@ export function derivationPhonology(spec) {
 }
 
 // Joins morphs the way the language does; `compound` adds the linking vowel after a consonant.
-function joinMorphs(forms, spec, phon, compound) {
+export function joinMorphs(forms, spec, phon, compound) {
     const ph = resolvePhonotactics(spec);
     const isVowel = ch => ph.vowels.includes(ch);
     return forms.reduce((acc, f) => {

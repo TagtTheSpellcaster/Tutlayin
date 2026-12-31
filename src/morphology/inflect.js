@@ -12,6 +12,7 @@
 //               languages (verb-person.js)
 import { hash, hashIndex } from '../core/rng.js';
 import { FUSED_NO_GENDER, cellOf, cellIn } from './affixes.js';
+import { sameEnding } from './syncretism.js';
 import { harmonize } from './harmony.js';
 import { agreementOf } from './determiners.js';
 import { copyOf } from './reduplication.js';
@@ -94,6 +95,12 @@ function paradigm(affixes, k, group) {
     return c.get(key);
 }
 
+// Whether the ending of this verb is also that of another person: features: { tense, person, number }
+export function sharesEnding(entry, f, morph) {
+    const v = paradigm(morph.affixes, classOf(entry, morph.affixes, morph.spec), 'verb').verb;
+    return !!v && sameEnding(v, f.tense ?? 'present', cellIn(v.agreement ?? v.fused?.present, cellOf(f.person, f.number))).length > 0;
+}
+
 // Full inflection: the regular form (daughter stem + daughter endings) unless the history of the language says otherwise.
 // The mother's stem and mother's endings were joined first and the whole word went through the sound changes, so a change can
 // reach across the boundary (umlaut, lenition, palatalisation…): that is where irregular and alternating forms come from.
@@ -163,7 +170,7 @@ function historical(entry, features, morph) {
     // the persons before the stem of a verb (verb-person.js)
     const at = entry.pos === 'verb' ? r.parts.findIndex(x => !PERSON.has(x.kind)) : 0;
     if (r.parts[at]?.kind !== 'stem') return r;
-    if (H.convert(entry.protoForm) !== entry.form) return r;                       // stem blocked or repaired: keep the regular form
+    if (H.convert(entry.protoForm) !== entry.form) return r;                       // a word made again by analogy, or a numeral: keep the regular form
     const p = inflectCore({ ...entry, form: entry.protoForm }, features, { spec: H.spec ?? morph.spec, model: morph.model, affixes: H.proto });
     if (p.parts.length < 2) return r;
     const form = H.convert(p.form);

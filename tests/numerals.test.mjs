@@ -5,7 +5,7 @@ import { resolveSpec } from '../src/spec.js';
 import { NUMERAL_TYPES, GENRE_DEFAULT } from '../src/numerals/choose.js';
 import { numeralMeaning, numeralForm, numeralParts, isDefined, maxDefined, MAX_NUMERAL, sampleNumbers } from '../src/numerals/system.js';
 import { GENRE_IDS } from '../src/genres.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const gen = (input = {}) => generateLanguage({ seed: 'num', ...input }, vocabulary, templates, derivations);
 // The system is decided with the options, before any word exists: distributions are counted without generating whole languages.
@@ -75,10 +75,10 @@ test('position: the numeral usually follows the adjective position, and can be f
     assert.equal(gen({ numeralPosition: 'after', adjPosition: 'before' }).numerals.config.position, 'after');
 });
 
-test('lexicon: numeral entries carry composed forms; all forms stay unique over every genre', () => {
+test('lexicon: numeral entries carry composed forms; homonyms are tolerable over every genre', () => {
     for (const genre of GENRE_IDS) {
         const L = gen({ genre, seed: `g-${genre}` });
-        assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length, genre);
+        assert.deepEqual(badHomonyms(L.lexicon), [], genre);
         const twelve = L.lexicon.find(e => e.id === 'number.twelve');
         if (twelve && L.numerals.config.type !== 'restricted') assert.equal(twelve.form, numeralForm(L.numerals, 12, L.spec).form);
     }

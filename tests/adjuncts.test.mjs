@@ -14,7 +14,7 @@ import { buildGuide } from '../src/grammar/guide.js';
 import { grammarTablesHtml, samplesHtml } from '../src/ui/render.js';
 import { describeLanguage } from '../src/description/describe.js';
 import { languageDocument, toMarkdown } from '../src/export.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const cache = new Map();
 const gen = (input, words = vocabulary) => { const k = JSON.stringify(input) + words.length; if (!cache.has(k)) cache.set(k, generateLanguage(input, words, templates, derivations)); return cache.get(k); };
@@ -95,11 +95,10 @@ test('"who" and "what" have the case of what they ask for', () => {
 test('every language has the everyday words and the reflexives it needs', () => {
     for (const [i, genre] of [undefined, ...GENRE_IDS].entries()) {
         const L = gen({ seed: `w${i}`, morphology: ['isolating', 'agglutinative', 'fusional'][i % 3], ...(genre ? { genre } : {}) }), byId = new Map(L.lexicon.map(e => [e.id, e]));
-        assert.equal(byId.size, L.lexicon.length);
+        assert.equal(byId.size, L.lexicon.length); assert.deepEqual(badHomonyms(L.lexicon), [], String(genre));
         for (const id of neededWords(L.syntax.information)) {
             const e = byId.get(id);
             assert.ok(e?.form && e.protoForm, `${genre}: ${id}`);
-            if (!e.colex) assert.equal(L.lexicon.filter(x => x.form === e.form && !x.colex).length, 1, `${genre}: ${id} = ${e.form}`);
         }
         const he = { head: 'pronoun.third_person_singular_male' };
         assert.ok(realize({ id: 'x', en: 'x', S: he, V: V('see'), O: { refl: true } }, partsOf(L)).tokens, genre);

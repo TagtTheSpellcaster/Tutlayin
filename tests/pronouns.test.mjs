@@ -10,7 +10,7 @@ import { buildGuide } from '../src/grammar/guide.js';
 import { grammarTablesHtml, lexiconRows } from '../src/ui/render.js';
 import { describeLanguage } from '../src/description/describe.js';
 import { languageDocument, toMarkdown, languageJson, lexiconCsv } from '../src/export.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const THREE = 'masculine-feminine-neuter';
 const choose = input => choosePronouns(resolveSpec(input).spec);
@@ -100,10 +100,10 @@ test('one or two words for the third person: possessives and reflexives follow, 
     assert.deepEqual(['three', 'two', 'one'].map(t => compileStory(story, undefined, t)[1].en), ['She sees him.', 'The woman sees the man.', 'The woman sees the man.']);
 });
 
-test('forms stay unique, in both sisters; the mother has the same new roots', () => {
+test('homonyms are tolerable, in both sisters; the mother has the same new roots', () => {
     for (const [base, ok] of [[FUS, p => p.clusivity], [AGG, p => p.clusivity], [ISO, p => p.clusivity && p.dual], [{ genre: 'undead' }, p => p.clusivity]]) {
         const a = find(base, ok), b = gen(a.input, 'sister');
-        for (const L of [a, b]) { const own = L.lexicon.filter(e => !e.colex).map(e => e.form); assert.equal(new Set(own).size, own.length); }
+        for (const L of [a, b]) assert.deepEqual(badHomonyms(L.lexicon), []);
         assert.equal(at(a, PRONOUN_IDS.inclusive).protoForm, at(b, PRONOUN_IDS.inclusive).protoForm);
     }
 });

@@ -6,7 +6,7 @@ import { GENRES, GENRE_IDS, genreDefaults } from '../src/genres.js';
 import { MODEL, VOWELS, CLUSTER_SETS, SOUND_CLASSES } from '../src/phonology/models.js';
 import { genreBonus } from '../src/lexicon/select.js';
 import { createWordFactory } from '../src/phonology/words.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const gen = (input = {}) => generateLanguage({ seed: 'gt', ...input }, vocabulary, templates, derivations);
 const lemmas = L => new Set(L.lexicon.map(e => e.lemma));
@@ -65,11 +65,11 @@ test('genre "none" changes nothing compared with no genre at all', () => {
     assert.deepEqual(none.samples.map(s => s.tokens), plain.samples.map(s => s.tokens));
 });
 
-test('every genre generates a complete language: unique forms, no skipped sample sentences, no adjustment notes', () => {
+test('every genre generates a complete language: tolerable homonyms, no skipped sample sentences, no adjustment notes', () => {
     for (const id of GENRE_IDS) for (const seed of ['a', 'b', 'c']) {
         const L = gen({ genre: id, seed });
         assert.equal(L.genre.id, id);
-        assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length, `${id}/${seed} unique forms`);
+        assert.deepEqual(badHomonyms(L.lexicon), [], `${id}/${seed} homonyms`);
         assert.deepEqual(L.skippedSamples, [], `${id}/${seed} skipped samples`);
         assert.deepEqual(L.notes, [], `${id}/${seed} notes`);
         assert.ok(L.lexicon.length >= 590, `${id}/${seed} lexicon size ${L.lexicon.length}`);

@@ -21,13 +21,14 @@ import { patternText, rootText } from './morphology/rootpattern.js';
 import { pronounTable } from './morphology/pronouns.js';
 import { demonstrativeTable } from './morphology/demonstratives.js';
 import { personCells } from './morphology/affixes.js';
+import { homonymNotes, homonymsOf } from './history/homonyms.js';
 import { determinerTables, exampleNoun, exampleVerb, exampleAdjective } from './morphology/examples.js';
 import { inalienableNouns } from './syntax/alienability.js';
 import { verbSlots, verbSuffixes, written } from './morphology/verb-person.js';
 import { tensesOf, tenseLabel } from './morphology/pasts.js';
 import { describeFusionalVerb } from './syntax/auxiliaries.js';
 import { punctuated } from './speech/pauses.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, syncretismExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -119,8 +120,8 @@ function paradigmSections(lang) {
         const helped = auxiliaryExamples(lang);
         blocks.push({ type: 'para', text: `${lang.syntax.pastsText} ${lang.syntax.auxiliariesText}` }, ...(helped.length ? [{ type: 'table', head: ['English', 'Sentence'], rows: helped.map(r => [r.english, punctuated(r.tokens, r.english)]) }] : []));
         if (affixes.object) blocks.push({ type: 'para', text: `Object ${affixes.person.place}es: ${Object.entries(affixes.object).map(([c, a]) => `${cellLabel(c)} ${written(a, affixes.person.place, affixes.harmony)}`).join(', ')}.` });
-        const { object, reflexive } = verbPersonExamples(lang), rows2 = list => ({ type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, punctuated(r.tokens, r.english)]) });
-        blocks.push({ type: 'para', text: lang.syntax.verbPersonText }, ...(object.length ? [rows2(object)] : []));
+        const { object, reflexive } = verbPersonExamples(lang), alike = syncretismExamples(lang), rows2 = list => ({ type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, punctuated(r.tokens, r.english)]) });
+        blocks.push({ type: 'para', text: lang.syntax.verbPersonText }, ...(object.length ? [rows2(object)] : []), { type: 'para', text: lang.syntax.syncretismText }, ...(alike.length ? [rows2(alike)] : []));
         if (reflexive.length) blocks.push({ type: 'para', text: `The reflexive is ${lang.syntax.informationText.reflexive}.` }, rows2(reflexive));
         out.push({ title: 'Verbs', blocks });
     }
@@ -192,12 +193,12 @@ function topicsOf(lexicon) {
     }).filter(t => t.groups.some(g => g.words.length));
 }
 function wordSections(lang, full) {
-    const ipa = form => ipaWord(form, stressOf(lang)), name = cap(lang.name);
+    const ipa = form => ipaWord(form, stressOf(lang)), name = cap(lang.name), twins = homonymNotes(full.lexicon);
     const mother = e => e.loan || !e.protoForm || e.protoForm === e.form ? '' : `mother *${e.protoForm}`;
     return [
         { title: 'Glossary by topic', blocks: [{ type: 'para', text: `The ${full.lexicon.length} words of the language by subject; in each, nouns first, then verbs, adjectives and the others.` },
             ...topicsOf(full.lexicon).flatMap(t => [{ type: 'heading', text: t.title }, ...t.groups.flatMap(g => [...(g.title ? [{ type: 'heading', text: g.title, level: 2 }] : []), { type: 'entries', items: g.words.map(e => ({ head: e.form, ipa: ipa(e.form), text: label(e), note: posText(e) })) }])])] },
-        { title: `Dictionary: ${name} to English`, blocks: [{ type: 'para', text: 'After the meaning: the part of speech, how the word is built and, where it differs, its form in the mother language (marked *).' }, ...byLetter(full.lexicon.map(e => ({ head: e.form, ipa: ipa(e.form), text: label(e), note: [posText(e), structureOf(e), mother(e)].filter(Boolean).join('; ') })))] },
+        { title: `Dictionary: ${name} to English`, blocks: [{ type: 'para', text: 'After the meaning: the part of speech, how the word is built and, where it differs, its form in the mother language (marked *).' }, ...byLetter(full.lexicon.map(e => ({ head: e.form, ipa: ipa(e.form), text: label(e), note: [posText(e), structureOf(e, true, twins), mother(e)].filter(Boolean).join('; ') })))] },
         // a verb goes under its own letter, not under "to"
         { title: `Dictionary: English to ${name}`, blocks: byLetter(full.lexicon.map(e => ({ head: e.pos === 'verb' ? label(e).replace(/^to (.+?)( \(.*)?$/, '$1$2, to') : label(e), ipa: '', text: e.form, note: posText(e) }))) }
     ];
@@ -236,8 +237,8 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Adjective position', `${lang.syntax.adjectivePosition} the noun`], ['Adpositions', lang.syntax.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'],
         ['Quantifiers', lang.syntax.quantifiersText],
         ['Phrases of place and means', lang.syntax.adjunctsText],
-        ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
-        ...(lang.syntax.verbPersonText ? [['Persons on the verb', lang.syntax.verbPersonText]] : []),
+        ['Subject pronouns', lang.syntax.prodrop ? `dropped when the verb carries person and number${lang.syntax.syncretism.length ? ', except where two persons have the same ending' : ''}` : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
+        ...(lang.syntax.verbPersonText ? [['Persons on the verb', `${lang.syntax.verbPersonText} ${lang.syntax.syncretismText}`]] : []),
         ...(lang.syntax.auxiliariesText ? [['Past tenses', lang.syntax.pastsText], ['Auxiliary verbs', lang.syntax.auxiliariesText]] : []),
         ['Necessity', lang.syntax.necessityText],
         ['Reduplication', lang.syntax.reduplicationText],
@@ -275,7 +276,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ...(lang.genre ? [sentenceSection(lang, `Specialised sentences — ${lang.genre.label}`, gen, 'Sentences typical of the speakers of this language.')] : []),
         composedSection(lang),
         ...(own.length ? [{ title: 'My sentences', blocks: own.map((x, i) => example(full, x, { number: i + 1 })) }] : []),
-        ...((lang.texts ?? []).length ? [{ title: 'Connected texts', blocks: [{ type: 'para', text: 'A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped.' },
+        ...((lang.texts ?? []).length ? [{ title: 'Connected texts', blocks: [{ type: 'para', text: 'A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped, unless two persons have the same ending.' },
             ...lang.texts.flatMap(t => [{ type: 'heading', text: `${t.title} (${t.kind})` }, ...t.lines.map(l => example(lang, { english: l.en, tokens: l.tokens }, l.speaker ? { speaker: l.speaker } : {}))])] }] : []),
         ...(idioms.length ? [{ title: 'Figurative expressions', blocks: [{ type: 'para', text: 'Phrases whose meaning is not the sum of their words.' }, ...idioms.map(x => example(lang, { english: x.en, tokens: x.tokens }, { english: `${x.en.replace(/\.$/, '')}: ${x.meaning}` }))] }] : [])
     ];
@@ -333,7 +334,7 @@ export function languageJson(lang, version = '', opts = {}) {
         morphology: { model: morphology.model, affixes: morphology.affixes, gender: morphology.gender, vowelHarmony: harmonyJson(morphology.harmony), rootPatterns: morphology.roots && { ...morphology.roots.patterns, brokenPlurals: morphology.roots.broken } },
         writing: (() => { const W = buildWriting(lang, opts.writing ?? 'auto', opts.direction ?? 'auto'); return { type: W.type, style: W.style, direction: W.direction, boustrophedon: W.boustrophedon, directionOdds: { rightToLeft: W.directionInfo.rtl, boustrophedon: W.directionInfo.share, age: W.directionInfo.age }, tradition: W.tradition, graphics: W.graphics, signSvg: signSvgs(W), sampleLines: sampleLinesSvg(lang, W), signs: W.letters.base.length, syllables: W.letters.syllables.length, rules: W.ruleText, exceptions: W.exceptions, ligatures: W.ligatures, joined: W.joined, numerals: (() => { const N = buildNumberSigns(lang, W, opts.numerals ?? {}); return { base: N.base, restricted: N.restricted, kind: N.cistercian ? `cistercian-${N.cistercian.system}` : N.composite ? 'dots-and-bars' : N.restricted ? 'tally' : 'glyphs', ...(N.cistercian ? { orientation: N.cistercian.orientation } : {}), examples: N.examples.map(e => ({ value: e.n, svg: N.write(e.n, 40) })) }; })() }; })(),
         description: (() => { const d = describeLanguage(lang, opts); return { infobox: Object.fromEntries(d.infobox.map(([k, v]) => [k, plainText(v)])), lead: d.lead.map(plainText), facts: d.facts, sections: d.sections.map(x => ({ title: x.title, paragraphs: [...x.paragraphs, ...(x.subsections ?? []).flatMap(y => y.paragraphs)].map(plainText) })) }; })(),
-        history: lang.history ? { rules: lang.history.rules, stats: lang.history.stats, loans: lang.history.loans ? { absorbency: lang.history.loans.absorbency, donors: lang.history.loans.donors, items: lang.history.loans.items } : null, words: lang.history.lexicon.map(w => ({ lemma: w.lemma, proto: w.proto, daughter: w.daughter, changes: w.changes, loan: w.loan ? w.loan.donor : null })) } : null,
+        history: lang.history ? { rules: lang.history.rules, stats: lang.history.stats, loans: lang.history.loans ? { absorbency: lang.history.loans.absorbency, donors: lang.history.loans.donors, items: lang.history.loans.items } : null, words: lang.history.lexicon.map(w => ({ lemma: w.lemma, proto: w.proto, daughter: w.daughter, changes: w.changes, loan: w.loan ? w.loan.donor : null, ...(w.replacement ? { replaced: w.replacement } : {}) })) } : null,
         wordFormation: lang.derivation ? { affixes: Object.fromEntries(Object.entries(lang.derivation.affixes).map(([t, a]) => [t, { form: a.form, position: a.position }])), derived: lang.derivation.stats.applied } : null,
         semantics: lang.semantics ? { kinship: lang.semantics.kinship.id, colourTerms: lang.semantics.colours.terms, pairs: lang.semantics.pairs.map(p => ({ original: p.original, extended: p.extended, mechanism: p.kind })), colourPairs: lang.semantics.colourPairs.map(p => [p.original, p.extended]), kinshipPairs: lang.semantics.kinshipPairs.map(p => [p.original, p.extended]) } : null,
         lexicon: full.lexicon.map(e => ({ word: e.form, id: e.id, ...(e.onRequest ? { madeOnRequest: true, mother: e.protoForm } : {}), ...(e.bound ? { bound: e.bound } : {}), ...(e.colex ? { sameWordAs: e.colex.with } : {}), english: label(e), pos: e.pos, ...(e.gender ? { gender: e.gender, genderBy: e.genderBy } : {}), domain: e.domain, group: e.group, ...(e.root ? { root: rootText(e.root), pattern: patternText(e.pattern) } : {}), ...(e.plural ? { brokenPlural: e.plural.form } : {}), ...(e.derivation ? { derivation: { type: e.derivation.type, parts: e.derivation.parts.map(p => p.text) } } : {}) })),
@@ -345,6 +346,7 @@ export function languageJson(lang, version = '', opts = {}) {
         texts: (lang.texts ?? []).map(t => ({ title: t.title, kind: t.kind, lines: t.lines.map(l => ({ ...(l.speaker ? { speaker: l.speaker } : {}), english: l.en, text: punctuated(l.tokens, l.en), gloss: glossSentence(lang, { english: l.en, tokens: l.tokens }).words.map(w => w.gloss).join(' ') })) })),
         sentencesByKind: Object.fromEntries(Object.keys(EXAMPLES).map(k => [TYPES[k], examplesOf(k, lang).map(x => ({ english: x.english, text: punctuated(x.tokens, x.english), gloss: x.words.map(w => w.gloss).join(' ') }))])),
         grammar: buildGuide(lang).sections.map(x => ({ title: x.title, topics: x.topics.map(t => ({ title: t.title, text: t.text, inThisLanguage: t.local, examples: t.examples.map(e => ({ form: e.native ?? e.words.map(w => w.form).join(' '), parts: e.words.map(w => w.seg).join(' '), gloss: e.words.map(w => w.gloss).join(' '), english: e.translation })) })) })),
+        homonyms: homonymsOf(full.lexicon).map(x => ({ word: x.form, ids: x.words.map(e => e.id) })),
         glossary: topicsOf(full.lexicon).map(t => ({ topic: t.title, words: t.groups.flatMap(g => g.words).map(e => [e.form, label(e)]) })),
         dictionary: { toEnglish: full.lexicon.map(e => [e.form, label(e)]).sort((a, b) => byText(a[0], b[0]) || byText(a[1], b[1])), fromEnglish: full.lexicon.map(e => [label(e).replace(/^to /, ''), e.form]).sort((a, b) => byText(a[0], b[0]) || byText(a[1], b[1])) },
         mySentences: (opts.sentences ?? []).map(x => compose(x, full)).filter(x => !x.problems.length).map(x => ({ english: x.english, text: punctuated(x.tokens, x.english), gloss: x.words.map(w => w.gloss).join(' '), structure: x.sentence }))

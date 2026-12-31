@@ -236,11 +236,12 @@ export function verbMorphologyHtml(lang) {
         notes.push(esc(describeFusionalVerb(lang.syntax.auxiliaries)));
     }
     notes.push(esc(lang.syntax.pastsText));
+    notes.push(esc(lang.syntax.syncretismText));
     const own = x => `<span class="morph-ending">${esc(x)}</span>`;
     if (affixes.object) notes.push(`Object ${affixes.person.place}es: ${Object.entries(affixes.object).map(([c, a]) => `${esc(cellLabel(c))} ${own(written(a, affixes.person.place, affixes.harmony))}`).join(' · ')}.`);
     if (affixes.reflexive) notes.push(`${affixes.reciprocal ? 'Reflexive' : affixes.person.reflexive === 'same' ? 'Reflexive and reciprocal' : 'Reflexive'} suffix (${v.mode === 'fusional' ? 'after the ending' : 'after the stem and the voice suffix'}): ${sfx(affixes.reflexive)}${affixes.reciprocal ? ` · reciprocal: ${sfx(affixes.reciprocal)}` : ''}.`);
     notes.push(esc(lang.syntax.questionsText));
-    notes.push(`Subject pronouns are dropped when the verb carries person and number${lang.syntax.copula.system === 'present' ? '; they stay where the verb “be” is missing' : lang.syntax.questions.system === 'inversion' ? '; they stay in yes/no questions' : ''}.`);
+    notes.push(`Subject pronouns are dropped when the verb carries person and number${lang.syntax.copula.system === 'present' ? '; they stay where the verb “be” is missing' : lang.syntax.questions.system === 'inversion' ? '; they stay in yes/no questions' : ''}${lang.syntax.syncretism.length ? '; they stay where two persons have the same ending' : ''}.`);
     return `<div class="card verb-morphology"><h3>Verb morphology</h3><div class="sub">Example verb: <strong>${esc(label(verb))}</strong> — <span class="morph-stem">${esc(verb.form)}</span></div><div class="morph-example-table${tenses.length > 3 ? ` many-tenses" style="--tenses:${tenses.length}` : ''}"><div class="morph-verb-head"><span>Subject</span>${tenses.map(t => `<span>${esc(tenseLabel(t, lang.syntax.pasts))}</span>`).join('')}</div>${rows}</div>${notes.map(n => `<div class="morph-note">${n}</div>`).join('')}</div>`;
 }
 
@@ -300,7 +301,7 @@ export function samplesHtml(lang) {
     const s = lang.syntax;
     const uni = lang.samples.filter(x => x.scope === 'universal'), gen = lang.samples.filter(x => x.scope === 'genre');
     const skip = scope => lang.skippedSamples.filter(x => x.scope === scope);
-    const note = `Word order ${esc(s.order)} · ${s.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'} · adjective ${esc(s.adjectivePosition)} the noun${s.prodrop ? ` · subject pronouns dropped (verb agreement)${s.copula.system === 'present' ? ' except without “be”' : ''}` : ''}`;
+    const note = `Word order ${esc(s.order)} · ${s.adpositionPosition === 'before' ? 'prepositions' : 'postpositions'} · adjective ${esc(s.adjectivePosition)} the noun${s.prodrop ? ` · subject pronouns dropped (verb agreement)${s.copula.system === 'present' ? ' except without “be”' : ''}${s.syncretism.length ? `${s.copula.system === 'present' ? ' and' : ' except'} where two persons have the same ending` : ''}` : ''}`;
     const left = sampleColumnHtml('Universal Sentences', `${uni.length} sentences every language needs, by topic`, uni, skip('universal'), 'No universal sentence could be built.');
     const right = lang.genre
         ? sampleColumnHtml(`Specialised Sentences · ${lang.genre.label}`, `${gen.length} sentences typical of this genre, by topic`, gen, skip('genre'), 'No specialised sentence could be built.')
@@ -309,14 +310,16 @@ export function samplesHtml(lang) {
     const it = s.informationText, noteInfo = it ? `<div class="morph-note">Demonstratives: ${esc(it.demonstratives)} · reflexive: ${esc(it.reflexive)} · topic: ${esc(it.topic)} · focus: ${esc(it.focus)}</div>` : '';
     const st = s.subordinationText, noteSub = st ? `<div class="morph-note">Complement: ${esc(st.complement)} · adverbial: ${esc(st.adverbial)} · converb: ${esc(st.converb)} · reported speech: ${esc(st.reported)} · quotative: ${esc(st.quotative)}</div>` : '';
     const lt = s.localText, noteLocal = lt ? `<div class="morph-note">Prohibitive: ${esc(lt.prohibitive)} · question words: ${esc(lt.wh)} · evidentiality: ${esc(lt.evidentiality)} · tense sequence: ${esc(lt.tenseSequence)} · politeness: ${esc(lt.register)}</div>` : '';
-    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.quantifiersText)}</div><div class="morph-note">${esc(s.adjunctsText)}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.necessityText)}</div><div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
+    return `<div class="sample-frame"><div class="morph-note">${note}</div><div class="morph-note">${esc(s.quantifiersText)}</div><div class="morph-note">${esc(s.adjunctsText)}</div>${s.pluralText ? `<div class="morph-note">${esc(s.pluralText)}</div>` : ''}${s.verbPersonText ? `<div class="morph-note">${esc(s.verbPersonText)} ${esc(s.syncretismText)}</div>` : ''}${s.auxiliariesText ? `<div class="morph-note">${esc(s.pastsText)} ${esc(s.auxiliariesText)}</div>` : ''}<div class="morph-note">${esc(s.necessityText)}</div><div class="morph-note">${esc(s.reduplicationText)}</div><div class="morph-note">${esc(s.questionsText)}</div><div class="morph-note">${esc(s.comparisonText)}</div>${[s.relativeText, s.serialText, s.chainingText, s.logophorText].filter(Boolean).map(x => `<div class="morph-note">${esc(x)}</div>`).join('')}<div class="morph-note">${esc(s.copulaText)}</div><div class="morph-note">${esc(s.alienabilityText)}</div><div class="morph-note">${esc(s.possessionText)}</div>${noteInfo}${noteVoice}${noteSub}${noteLocal}<div class="sample-columns">${left}${right}</div></div>`;
 }
 
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
-const wordStructure = e => e.colex ? `same word as “${e.colex.lemma ?? e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.colexLemmas ? `also names: ${e.colexLemmas.join(', ')}` : e.composed ? e.composed : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
-export const structureOf = (e, mark = true) => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : '', mark && e.onRequest ? 'made on request' : ''].filter(Boolean).join(' · ');
-export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
+import { homonymNotes, homonymsOf, replacementText } from '../history/homonyms.js';
+const wordStructure = e => e.colex ? `same word as “${e.colex.lemma ?? e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.colexLemmas ? `also names: ${e.colexLemmas.join(', ')}` : e.composed ? e.composed : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.replacement?.kind === 'diminutive' ? 'with the diminutive affix' : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
+// twins: which words have the same form (homonymNotes)
+export const structureOf = (e, mark = true, twins = null) => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : '', twins?.get(e.id) ?? '', mark && e.onRequest ? 'made on request' : ''].filter(Boolean).join(' · ');
+export const lexiconRows = (lexicon, twins = homonymNotes(lexicon)) => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e, true, twins) }));
 
 // The lexicon is arranged by topic (a vocabulary lists words alphabetically: that is the Dictionary tab).
 export const LEXICON_TOPICS = Object.freeze([
@@ -335,13 +338,14 @@ function tabooBody(entries, rows) {
     return `<p class="sub">Rude, vulgar and taboo vocabulary. Every language has some; these are ordinary words of the lexicon, with no separate grammatical register.</p>${titles.map(t => { const list = entries.filter(e => kind(e) === t); return list.length ? `<h4>${esc(t)} <span class="count">${list.length}</span></h4><div class="lexicon">${rows(list)}</div>` : ''; }).join('')}`;
 }
 export function lexiconHtml(lexicon) {
+    const twins = homonymNotes(lexicon);
     const sections = LEXICON_TOPICS.map(([domain, title]) => {
         const entries = lexicon.filter(e => e.domain === domain).sort((a, b) => (POS_ORDER.indexOf(a.pos) + 1 || 9) - (POS_ORDER.indexOf(b.pos) + 1 || 9) || label(a).localeCompare(label(b)));
         return { domain, title, entries };
     }).filter(x => x.entries.length);
     const rows = entries => entries.map(e => {
         const d = e.derivation;
-        return `<div class="lex-row"><span class="word">${esc(e.form)} ${sayWord(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(posText(e))}${structureOf(e) ? `<br><span class="structure">${esc(structureOf(e))}</span>` : ''}</span></div>`;
+        return `<div class="lex-row"><span class="word">${esc(e.form)} ${sayWord(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(posText(e))}${structureOf(e, true, twins) ? `<br><span class="structure">${esc(structureOf(e, true, twins))}</span>` : ''}</span></div>`;
     }).join('');
     return `<h3>Generated lexicon</h3>
 <div class="lex-toolbar"><span class="sub">${lexicon.length} words in ${sections.length} topics</span><span><button type="button" class="btn ghost" data-lex-toggle="open">Open all</button> <button type="button" class="btn ghost" data-lex-toggle="close">Close all</button></span></div>
@@ -595,9 +599,10 @@ export function historyHtml(lang) {
     const st = h.stats;
     const pct = n => `${Math.round(100 * n / st.words)}%`;
     const rules = h.rules.map((r, i) => [String(i + 1), `c. ${r.years} years ago`, r.label, `${r.words} (${pct(r.words)})`, r.example ?? '']);
-    const words = h.lexicon.filter(w => w.proto !== w.daughter && !w.loan);
+    const twins = homonymNotes(lang.lexicon), same = homonymsOf(lang.lexicon), given = h.lexicon.filter(w => w.replacement && !w.loan).sort((a, b) => a.lemma.localeCompare(b.lemma, 'en'));
+    const words = h.lexicon.filter(w => w.proto !== w.daughter && !w.loan && !w.replacement);
     const examples = [...words].sort((a, b) => b.changes.length - a.changes.length || a.lemma.localeCompare(b.lemma)).slice(0, 14);
-    const row = w => w.loan ? [w.daughter, `*${w.proto}`, w.lemma, `replaced by a loan (c. ${w.loan.years} years ago)`, `from ${donorName(w.loan.donor)} *${w.loan.source}*`, `replaces ${w.loan.replaced}`] : [w.daughter, `*${w.proto}`, w.lemma, w.changes.length ? w.changes.join(', ') : 'unchanged', w.etymology ?? '', w.blocked.length ? `kept apart from another word (${w.blocked.join(', ')} blocked)` : ''];
+    const row = w => w.loan ? [w.daughter, `*${w.proto}`, w.lemma, `replaced by a loan (c. ${w.loan.years} years ago)`, `from ${donorName(w.loan.donor)} *${w.loan.source}*`, `replaces ${w.loan.replaced}`] : [w.daughter, `*${w.proto}`, w.lemma, w.replacement ? '' : w.changes.length ? w.changes.join(', ') : 'unchanged', w.etymology ?? '', w.replacement ? replacementText(w.replacement) : twins.get(w.id) ?? ''];
     const donorName = id => h.loans?.donors.find(d => d.id === id)?.name ?? id;
     const inv = h.inventory;
     const invText = [inv.gained.length ? `new sounds: ${inv.gained.join(' ')}` : '', inv.lost.length ? `lost sounds: ${inv.lost.join(' ')}` : ''].filter(Boolean).join('; ');
@@ -605,13 +610,17 @@ export function historyHtml(lang) {
     const story = historyStory(lang);
     const storyHtml = story ? `<div class="card"><h3>History of the language</h3><p class="sub">${esc(story.intro)}</p><ol class="timeline">${story.events.map(e => `<li class="${e.kind}"><strong>c. ${e.years} years ago</strong> — ${esc(e.text)}</li>`).join('')}</ol><p class="sub">${esc(story.outro)}</p></div>` : '';
     return `${storyHtml}<div class="card"><h3>Mother language and sound changes</h3>
-<p class="sub">The language shown in every other tab is the <strong>${lang.family.branch === 'sister' ? 'sister language' : 'daughter'}</strong>. The generator first builds its mother (the proto-language, whose sound system is the one chosen in the Phonology settings) and then applies ${st.rules} ordered sound changes to every word, to the derivational and inflectional affixes and to the numerals. Forms marked * are the mother's. Derived words change as wholes, so related words come to differ in their roots. ${st.unchanged} of ${st.words} words (${pct(st.unchanged)}) are unchanged. A rule never makes a word identical to another word: where it would, that word keeps its older shape (${st.blocked} words${st.repaired ? `; ${st.repaired} more repaired after the numerals were recomposed` : ''})${h.attempts > 1 ? `; ${h.attempts} rule sets were tried` : ''}.${invText ? ` Sounds of the daughter against the mother — ${esc(invText)}.` : ''} Sentences, names and the calendar are built from the daughter's words, so inflected forms are made of changed stems and changed affixes (no further rule applies to them).</p>
+<p class="sub">The language shown in every other tab is the <strong>${lang.family.branch === 'sister' ? 'sister language' : 'daughter'}</strong>. The generator first builds its mother (the proto-language, whose sound system is the one chosen in the Phonology settings) and then applies ${st.rules} ordered sound changes to every word, to the derivational and inflectional affixes and to the numerals. Forms marked * are the mother's. Derived words change as wholes, so related words come to differ in their roots. ${st.unchanged} of ${st.words} words (${pct(st.unchanged)}) are unchanged. A sound change has no exceptions, so words that were different can become the same${h.attempts > 1 ? ` (${h.attempts} rule sets were tried, to have few such cases)` : ''}.${invText ? ` Sounds of the daughter against the mother — ${esc(invText)}.` : ''} Sentences, names and the calendar are built from the daughter's words, so inflected forms are made of changed stems and changed affixes (no further rule applies to them).</p>
 <h4>Sound changes, oldest first</h4>
 ${scrollTbl(['#', 'When', 'Change', 'Words affected', 'Example'], rules)}
 <h4>Examples: daughter against mother</h4>
 ${scrollTbl(['Daughter', 'Mother', 'English', 'Changes', 'Etymology', 'Note'], examples.map(row))}
 ${h.alternations.length ? `<h4>Related words whose root has diverged (${st.alternations})</h4>${scrollTbl(['Base', 'Derived', 'Mother: base → derived', 'Relation'], h.alternations.map(a => [a.base, a.derived, `*${a.baseProto} → *${a.derivedProto}`, `${a.lemmas} (${a.type})`]))}` : ''}
 ${h.affixes.length ? `<h4>Derivational affixes</h4>${scrollTbl(['Type', 'Mother', 'Daughter'], h.affixes.map(a => [a.type, a.position === 'prefix' ? `*${a.proto}-` : `*-${a.proto}`, a.position === 'prefix' ? `${a.daughter}-` : `-${a.daughter}`]))}` : ''}
+<h4>Words with the same form (${same.length})</h4>
+<p class="sub">${same.length ? 'The context tells them apart, as with English “bear” or “right”: they differ in part of speech or in subject.' : 'No two words of this language have the same form.'}${given.length ? ` Where it could not (two words of the grammar, a word and its derivative, two words of one kind and subject, or a numeral) one of the two was replaced: ${given.length} word${given.length === 1 ? '' : 's'}.` : ''}</p>
+${same.length ? `<div class="table-scroll history-scroll">${tbl(['Form', 'Words'], same.map(x => [x.form, x.words.map(e => `${label(e)} (${posText(e)})`).join(', ')]))}</div>` : ''}
+${given.length ? `<h4>Words replaced (${given.length})</h4><div class="table-scroll history-scroll">${tbl(['Today', 'Mother’s word', 'English', 'What happened'], given.map(w => [w.daughter, `*${w.proto}`, w.lemma, replacementText(w.replacement)]))}</div>` : ''}
 ${sisterHtml(h, lang.family)}
 ${loansHtml(h)}
 <h4>All words (${sorted.length})</h4>

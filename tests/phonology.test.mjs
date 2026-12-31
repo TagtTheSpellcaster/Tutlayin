@@ -4,7 +4,7 @@ import { generateLanguage } from '../src/engine.js';
 import { resolveSpec } from '../src/spec.js';
 import { MODEL, CLUSTER_SETS, resolveClusters } from '../src/phonology/models.js';
 import { resolvePhonotactics, validWord, createWordFactory } from '../src/phonology/words.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const gen = (input = {}) => generateLanguage({ seed: 'ph', ...input }, vocabulary, templates, derivations);
 const forms = L => L.lexicon.map(e => e.protoForm);
@@ -97,13 +97,13 @@ test('without a cluster choice the previous default behaviour is kept for cluste
     for (const w of forms(gen({ consonants: 'semitic' }))) assert.ok(runs(w, v).every(r => r.length <= 2) && !/^[^aeiou]{2}|[^aeiou]{2}$/.test(w), `semitic: ${w}`);
 });
 
-test('option sweep with clusters: unique forms, nothing skipped', () => {
+test('option sweep with clusters: tolerable homonyms, nothing skipped', () => {
     const pick = (a, i) => a[(i * 7 + 3) % a.length];
     const onset = [null, ['liquids'], ['nasal_stop', 'harsh'], ['none'], ['slavic', 'greek']], coda = [null, ['none'], ['liquid_stop'], ['harsh', 'fricative_stop']];
     for (let i = 0; i < 60; i++) {
         const input = { seed: `cs-${i}`, consonants: pick(Object.keys(MODEL), i), onsetClusters: pick(onset, i), codaClusters: pick(coda, i + 1), maxCluster: i % 2 ? 2 : 3, morphology: pick(['agglutinative', 'fusional', 'isolating'], i), mean: 1 + (i % 4) };
         const L = generateLanguage(input, vocabulary, templates, derivations);
-        assert.equal(new Set(L.lexicon.filter(e => !e.colex).map(e => e.form)).size, L.lexicon.filter(e => !e.colex).length, JSON.stringify(input));
+        assert.deepEqual(badHomonyms(L.lexicon), [], JSON.stringify(input));
         assert.deepEqual(L.skippedSamples, [], JSON.stringify(input));
     }
 });

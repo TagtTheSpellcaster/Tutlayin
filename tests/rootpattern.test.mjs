@@ -7,7 +7,7 @@ import { glossWord } from '../src/grammar/gloss.js';
 import { buildGuide } from '../src/grammar/guide.js';
 import { lexiconCsv, languageJson } from '../src/export.js';
 import { derivationHtml, lexiconHtml } from '../src/ui/render.js';
-import { vocabulary, templates, derivations } from './helpers.mjs';
+import { vocabulary, templates, derivations, badHomonyms } from './helpers.mjs';
 
 const cache = new Map();
 const gen = (input, branch = 'daughter') => { const k = JSON.stringify([input, branch]); if (!cache.has(k)) cache.set(k, generateLanguage(input, vocabulary, templates, derivations, { branch })); return cache.get(k); };
@@ -49,8 +49,7 @@ test('derivation by pattern keeps the root of the base; the other types and comp
             if (base.root && !base.loan) assert.deepEqual(e.derivation.root, base.root, e.lemma);
         }
         assert.ok(L.lexicon.some(e => e.derivation?.position === 'suffix' || e.derivation?.position === 'prefix'));
-        const forms = L.lexicon.filter(e => !e.colex).map(e => e.form);
-        assert.equal(new Set(forms).size, forms.length);
+        assert.deepEqual(badHomonyms(L.lexicon), []);
     }
 });
 

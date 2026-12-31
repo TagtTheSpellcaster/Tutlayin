@@ -15,6 +15,7 @@ import { languageName } from '../engine.js';
 import { STRESS_SYSTEMS, ipaWord, stressOf } from '../ipa.js';
 import { punctuated } from '../speech/pauses.js';
 import { NUMERAL_LABELS } from '../numerals/choose.js';
+import { homonymsOf } from '../history/homonyms.js';
 
 const S = (id, text) => `⟦s|${id}|${text}⟧`;
 const T = (title, text = title) => `⟦t|${title}|${text}⟧`;
@@ -143,10 +144,11 @@ function grammarSection(lang, id, r) {
     if (aff.additive) nouns.push(spec.morphology === 'isolating' ? `The additive “also” is a separate particle, ${aff.additive}, placed after the word it applies to.` : `The additive clitic “also”, -${aff.additive}, closes the word after every other ending.`);
     const verbs = [];
     const v = aff.verb;
-    verbs.push(spec.morphology === 'isolating' ? 'Verbs do not inflect. Aspect and negation are marked with particles; tense is not marked and is understood from the context or from words such as “yesterday”.' : 'Verbs are inflected for tense and agree with their subject in person and number' + (syntax.prodrop ? '; subject pronouns are dropped because the verb carries the person.' : '; subject pronouns are always expressed.'));
+    verbs.push(spec.morphology === 'isolating' ? 'Verbs do not inflect. Aspect and negation are marked with particles; tense is not marked and is understood from the context or from words such as “yesterday”.' : 'Verbs are inflected for tense and agree with their subject in person and number' + (syntax.prodrop ? `; subject pronouns are dropped because the verb carries the person${syntax.syncretism.length ? ', except where two persons have the same ending' : ''}.` : '; subject pronouns are always expressed.'));
     if (syntax.auxiliariesText) verbs.push(syntax.pastsText, syntax.auxiliariesText);
     verbs.push(syntax.necessityText);
     if (syntax.verbPersonText) verbs.push(syntax.verbPersonText);
+    if (syntax.syncretism.length) verbs.push(syntax.syncretismText);
     const loc = syntax.localText, val = syntax.valencyText, sb = syntax.subordinationText, inf = syntax.informationText;
     if (val) verbs.push(`Valency changes: passive — ${val.passive}; antipassive — ${val.antipassive}; causative — ${val.causative}; applicative — ${val.applicative}.`);
     if (loc) verbs.push(`Prohibition is expressed by ${loc.prohibitive}. ${cap(loc.evidentiality === 'not marked' ? 'Evidentiality is not marked' : `${T('Evidentiality')}: ${loc.evidentiality}`)}. Politeness: ${loc.register}.`);
@@ -249,6 +251,8 @@ export function describeLanguage(lang, opts = {}) {
         ]));
         const h = lang.history, first = h.rules[0], last = h.rules.at(-1);
         hist.push(`${Name} departs from its mother through ${h.stats.rules} ordered ${T('Sound change', 'sound changes')}. The earliest, c. ${first.years} years ago, was ${first.label}${first.example ? ` (${first.example})` : ''}; the most recent, c. ${last.years} years ago, was ${last.label}${last.example ? ` (${last.example})` : ''}. ${h.stats.unchanged} of ${h.stats.words} inherited words are still identical to the mother's, and ${h.stats.words - h.stats.unchanged} have changed.`);
+        const same = homonymsOf(lang.lexicon), fit = same.filter(x => x.words.every(e => e.domain !== 'taboo')), given = h.lexicon.filter(w => w.replacement && !w.loan), old = given.find(w => w.replacement.with && w.replacement.kind === 'root');
+        if (same.length) hist.push(`The changes made ${same.length} set${same.length === 1 ? '' : 's'} of words alike${fit.length ? ', such as ' : ''}${list(fit.slice(0, 2).map(x => `${x.form} (${x.words.map(e => `“${e.lemma}”`).join(' and ')})`))}.${old ? ` Where two words could not be told apart one was replaced: ${old.replacement.old} “${old.lemma}”, which had become the same as “${old.replacement.with}”, gave way to ${old.daughter}.` : ''}`);
         const contacts = story.events.filter(e => e.kind === 'contact');
         if (contacts.length) hist.push(`Contacts with other peoples left their mark. ${contacts.map(e => e.text).join(' ')}`);
         hist.push('The full table of changes, the loanwords and the comparison with the sister language are in the History tab.');

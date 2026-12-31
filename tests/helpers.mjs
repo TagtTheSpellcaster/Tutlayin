@@ -1,3 +1,4 @@
+import { homonymsOf, mayCoincide, MOST } from '../src/history/homonyms.js';
 import { readFileSync } from 'node:fs';
 const load = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 export const vocabularyFile = load('../data/vocabulary.json');
@@ -16,3 +17,9 @@ export const refsOf = t => {
     for (const k of ['S', 'V', 'O', 'A', 'B', 'initial']) if (t[k]) walk(t[k], k);
     return refs.filter(r => typeof r === 'string');
 };
+
+// Words may share a form since 2.10.0, but only where context tells them apart: the pairs that should not be there.
+export const badHomonyms = lexicon => homonymsOf(lexicon).flatMap(({ form, words }) => [
+    ...(words.length > MOST ? [`${form}: ${words.length} words`] : []),
+    ...words.flatMap((a, i) => words.slice(i + 1).filter(b => !mayCoincide(a, b)).map(b => `${form}: ${a.id} and ${b.id}`))
+]);

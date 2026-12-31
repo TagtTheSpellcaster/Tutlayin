@@ -35,8 +35,8 @@ test('agglutinative verbs are inflected: person, number and tense each have thei
         const [person, number] = cell.split('.');
         forms.add(inflect(see, { tense, person: Number(person), number }, m).form);
     }
-    assert.equal(forms.size, 3 * personCells(L.spec).length, 'every tense x person x number cell is distinct');
     const v = L.morphology.affixes.verb;
+    assert.equal(forms.size, 3 * new Set(Object.values(v.agreement)).size, 'every cell is distinct, but for persons that share an ending');
     assert.equal(v.mode, 'agglutinative');
     assert.equal(v.tense.present, '');
     assert.equal(v.agreement['3.singular'], '');
@@ -93,7 +93,8 @@ test('fusional verbs: one portmanteau ending per tense x person x number; negati
     assert.equal(v.mode, 'fusional');
     const cells = Object.values(v.fused).flatMap(t => Object.values(t));
     assert.equal(cells.length, Object.keys(v.fused).length * personCells(L.spec).length);
-    assert.equal(new Set(cells).size, cells.length, 'all cells distinct (one of them is the empty, unmarked ending)');
+    const same = Object.values(v.fused).reduce((n, row) => n + Object.keys(row).length - new Set(Object.values(row)).size, 0);
+    assert.equal(new Set(cells).size, cells.length - same, 'cells of different tenses are distinct; two persons of one tense may be the same (syncretism.js)');
     assert.equal(cells.filter(c => c === '').length, 1);
     const neg = sample(L, 'You cannot enter.');
     assert.ok(neg.tokens.some(t => t.id === 'logic.not'));
@@ -124,7 +125,9 @@ test('all affixes (nominal, possessive, verbal) are unique and never collide wit
         const L = gen({ morphology, consonants, number: 'singular-plural-dual', gender: 'masculine-feminine-neuter', caseSystem: 'extensive' });
         const a = L.morphology.affixes, all = [];
         const collect = x => { if (typeof x === 'string') { if (x) all.push(x); } else if (x && typeof x === 'object') Object.values(x).forEach(collect); };
-        const { classOverlays, classMap, suppletion, ...base } = a;
+        const { classOverlays, classMap, suppletion, verb, ...rest } = a;
+        // two persons may share an ending within a tense (syncretism.js)
+        const unique = row => [...new Set(Object.values(row))], base = { ...rest, verb: { ...verb, ...(verb.fused ? { fused: Object.values(verb.fused).map(unique) } : { agreement: unique(verb.agreement) }) } };
         collect({ ...base, numberMarkers: { plural: a.numberMarkers.plural, dual: a.numberMarkers.dual } });
         // class overlays share cells with the base table on purpose (syncretism), but never an ending with a root
         const overlayForms = []; collect2(classOverlays, overlayForms);

@@ -13,14 +13,14 @@ let curStress = 'penult';
 export const setStress = id => { curStress = id || 'penult'; };
 // A button that says a word or a sentence (listen.js): the IPA of its clauses, and for a sentence the tone of the voice (../speech/pauses.js)
 const sayIpa = form => ipaWord(form.toLowerCase(), curStress);
-const button = (ipa, tone, what) => `<button type="button" class="say" data-say="${esc(ipa)}"${tone ? ` data-tone="${esc(tone)}"` : ''} title="Listen" aria-label="${esc(what)}">▶</button>`;
+const button = (ipa, tone, what, voice) => `<button type="button" class="say" data-say="${esc(ipa)}"${tone ? ` data-tone="${esc(tone)}"` : ''}${voice ? ` data-voice="${esc(voice)}"` : ''} title="Listen" aria-label="${esc(what)}">▶</button>`;
 const sayWord = form => button(sayIpa(form), '', `Listen to ${form}`);
-function saySentence(tokens, english) {
+function saySentence(tokens, english, voice) {
     const { clauses, tone } = spokenParts(tokens, english);
-    return clauses.length ? button(clauses.map(c => c.map(sayIpa).join(' ')).join('|'), tone, `Listen to “${clauses.flat().join(' ')}”`) : '';
+    return clauses.length ? button(clauses.map(c => c.map(sayIpa).join(' ')).join('|'), tone, `Listen to “${clauses.flat().join(' ')}”`, voice) : '';
 }
 const ipaText = form => `/${ipaWord(form, curStress)}/`;
-import { spokenParts } from '../speech/pauses.js';
+import { spokenParts, punctuated } from '../speech/pauses.js';
 import { esc } from '../core/text.js';
 import { encodeLanguageCode } from '../code.js';
 import { label } from '../lexicon/schema.js';
@@ -34,7 +34,7 @@ import { verbSlots, verbSuffixes, written } from '../morphology/verb-person.js';
 import { tensesOf, tenseLabel } from '../morphology/pasts.js';
 import { describeFusionalVerb } from '../syntax/auxiliaries.js';
 import { inalienableNouns, suffixedNoun } from '../syntax/alienability.js';
-import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples, tokenText } from '../syntax/realize.js';
+import { possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from '../syntax/realize.js';
 import { personCells } from '../morphology/affixes.js';
 import { exampleNoun, exampleVerb, exampleAdjective, determinerTables } from '../morphology/examples.js';
 
@@ -244,19 +244,17 @@ export function verbMorphologyHtml(lang) {
     return `<div class="card verb-morphology"><h3>Verb morphology</h3><div class="sub">Example verb: <strong>${esc(label(verb))}</strong> — <span class="morph-stem">${esc(verb.form)}</span></div><div class="morph-example-table${tenses.length > 3 ? ` many-tenses" style="--tenses:${tenses.length}` : ''}"><div class="morph-verb-head"><span>Subject</span>${tenses.map(t => `<span>${esc(tenseLabel(t, lang.syntax.pasts))}</span>`).join('')}</div>${rows}</div>${notes.map(n => `<div class="morph-note">${n}</div>`).join('')}</div>`;
 }
 
-const tokenHtml = t => t.kind === 'alts'
-    ? `[${t.options.map(o => o.map(tokenHtml).join(' ')).join('|')}]`
-    : `<span class="sample-word" data-meaning="${esc(t.gloss)}">${t.parts.map(p => ['stem', 'stem-alt', 'suppletive'].includes(p.kind) ? esc(p.text) : `<span class="morph-ending" title="${esc(p.meaning ?? p.kind)}">${esc(p.text)}</span>`).join('')}</span>`;
+const tokenHtml = t => `<span class="sample-word" data-meaning="${esc(t.gloss)}">${t.parts.map(p => ['stem', 'stem-alt', 'suppletive'].includes(p.kind) ? esc(p.text) : `<span class="morph-ending" title="${esc(p.meaning ?? p.kind)}">${esc(p.text)}</span>`).join('')}</span>`;
 
 const flatTokens = tokens => tokens.flatMap(t => t.kind === 'alts' ? flatTokens(t.options[0]) : t.kind === 'word' ? [t.parts.map(p => p.text).join('')] : []);
-const pillHtml = s => `<div class="sample-pill"><div class="en"><b>${s.number}.</b> ${esc(s.english)}</div><div class="cl"><b>${s.number}.</b> ${s.tokens.map(tokenHtml).join(' ')} ${saySentence(s.tokens, s.english)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(s.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
+const pillHtml = s => `<div class="sample-pill"><div class="en"><b>${s.number}.</b> ${esc(s.english)}</div><div class="cl"><b>${s.number}.</b> ${punctuated(s.tokens, s.english, tokenHtml)} ${saySentence(s.tokens, s.english)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(s.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
 
 // a sentence of the composer (../compose/sentence.js), and the saved ones; a sentence this language cannot say keeps its place
 const composedIpa = made => showIpa ? `<div class="ipa-line">${esc(flatTokens(made.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : '';
 export const composedHtml = made => made.problems.length ? `<div class="compose-problems"><p class="sub">Still to do:</p><ul>${made.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`
-    : `<div class="compose-said">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
-export const composedExamplesHtml = list => `<ol class="compose-examples">${list.map((made, i) => `<li><div class="en">${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div><div class="compose-actions"><button type="button" class="btn ghost" data-example="${i}" aria-label="Put example ${i + 1} in the form">Use</button><button type="button" class="btn ghost" data-show="${i}" aria-label="Show how example ${i + 1} is made">Show how</button></div></li>`).join('')}</ol>`;
-export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>${made.offer ?? ''}` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
+    : `<div class="compose-said">${punctuated(made.tokens, made.english, tokenHtml)} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
+export const composedExamplesHtml = list => `<ol class="compose-examples">${list.map((made, i) => `<li><div class="en">${esc(made.english)}</div><div class="cl">${punctuated(made.tokens, made.english, tokenHtml)} ${saySentence(made.tokens, made.english)}</div><div class="compose-actions"><button type="button" class="btn ghost" data-example="${i}" aria-label="Put example ${i + 1} in the form">Use</button><button type="button" class="btn ghost" data-show="${i}" aria-label="Show how example ${i + 1} is made">Show how</button></div></li>`).join('')}</ol>`;
+export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>${made.offer ?? ''}` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${punctuated(made.tokens, made.english, tokenHtml)} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
     : '<p class="sub">No sentences saved yet.</p>';
 
 // Words made on request (../lexicon/on-request.js). A button carries the ids to make (data-make) and, for a word typed in the form, the place it goes to.
@@ -295,8 +293,8 @@ function sampleColumnHtml(title, subtitle, samples, skipped, emptyMessage) {
 export function textsHtml(lang) {
     const texts = lang.texts ?? [];
     if (!texts.length) return '';
-    const line = l => `<div class="sample-pill"><div class="en">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${esc(l.en)}</div><div class="cl">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${l.tokens.map(tokenHtml).join(' ')} ${saySentence(l.tokens, l.en)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(l.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
-    return `<div class="card"><h3>Connected texts</h3><p class="sub">Short texts built from the same grammar as the sample sentences. A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped. Hover a word for its meaning.</p>${texts.map(t => `<div class="story"><h4 class="sample-topic">${esc(t.title)} <span class="sub">(${esc(t.kind)})</span> <button type="button" class="btn ghost say-all" data-say-all aria-label="${esc(`Listen to the whole text “${t.title}”`)}">▶ Listen to all</button></h4>${t.lines.map(line).join('')}</div>`).join('')}</div>`;
+    const line = l => `<div class="sample-pill"><div class="en">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${esc(l.en)}</div><div class="cl">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${punctuated(l.tokens, l.en, tokenHtml)} ${saySentence(l.tokens, l.en, l.voice)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(l.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
+    return `<div class="card"><h3>Connected texts</h3><p class="sub">Short texts built from the same grammar as the sample sentences. A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped. In a dialogue each speaker has a voice of their own (woman, man or child); the other texts are read by the voice chosen under Voice. Hover a word for its meaning.</p>${texts.map(t => `<div class="story"><h4 class="sample-topic">${esc(t.title)} <span class="sub">(${esc(t.kind)})</span> <button type="button" class="btn ghost say-all" data-say-all aria-label="${esc(`Listen to the whole text “${t.title}”`)}">▶ Listen to all</button></h4>${t.lines.map(line).join('')}</div>`).join('')}</div>`;
 }
 export function samplesHtml(lang) {
     const s = lang.syntax;
@@ -419,7 +417,7 @@ function demonstrativesHtml(lang) {
 // yes/no questions (src/syntax/questions.js), comparison (src/syntax/comparison.js) and complex sentences (src/syntax/relative.js, serial.js, chaining.js, logophor.js): "I am hungry", "my dog", "I have a dog".
 function clauseCard(id, title, text, rows, column = 'Sentence') {
     if (!rows.length) return '';
-    return `<div class="card ${id}"><h3>${title}</h3><div class="morph-note">${esc(text)}</div><div class="table-scroll"><table class="names-table full-table"><thead><tr><th>English</th><th>${column}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.english)}</td><td>${esc(tokenText(r.tokens))}</td></tr>`).join('')}</tbody></table></div></div>`;
+    return `<div class="card ${id}"><h3>${title}</h3><div class="morph-note">${esc(text)}</div><div class="table-scroll"><table class="names-table full-table"><thead><tr><th>English</th><th>${column}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.english)}</td><td>${esc(punctuated(r.tokens, r.english))}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 const verbPersonHtml = lang => clauseCard('verb-person', 'Subject and object on the verb', lang.syntax.verbPersonText, verbPersonExamples(lang).object);
 const reflexiveHtml = lang => clauseCard('reflexive', '“Myself” and “each other”', `The reflexive is ${lang.syntax.informationText.reflexive}.`, verbPersonExamples(lang).reflexive);

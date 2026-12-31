@@ -4,6 +4,24 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.8.0
+- **Three genres**: *Beast-folk* (agglutinating, verb first, ergative: r, h and velars over three vowels; scents, tracks, pack, hunt, seasons, change of shape), *Alien* (agglutinating, object before subject, many cases: a soft-bodied people without lips, so no p, b, m, f, v or w; body, shared mind, first contact) and *Wasteland* (a worn fusional language that has lost its cases, with short closed words and many loans; water, scrap, barter, road, the world before). Each has its sounds, vocabulary weights, about thirty sentences, names, numerals, calendar, script, loans and description.
+- **216 new words**, 72 for each genre (`tools/lexicon/17-beastfolk-alien-wasteland.txt`), reserved to it like those of 2.7.0. *Radiation* now belongs to *Spacefarers* and *Wasteland* together. `tools/derivation/build.mjs` no longer derives a reserved word from one of another genre.
+- **Punctuation**: sentences in the language had none. They now have the final mark of their English, a comma at each pause, and quotation marks and a colon around words quoted: on every tab, in the description and in all the exported files. The marks are only written: words, codes and scripts do not contain them, and JSON files saved before open as they did.
+- **Questions sound like questions**: the voice now rises in every question, also where a particle, a suffix, the word order or *who* and *what* already mark it. Until 2.7.1 it rose only where nothing else did, so in most languages a question was read as a statement.
+- **Two voices in dialogues**: each speaker has a voice of their own, a man, a woman or a child, whatever voice is chosen in the menu; tone, speed and pitch are still those of the menu.
+- **Three new dialogues** (*A voice in the night*, *The child on the road*, *At the door*). Every language has one more dialogue at the end of its texts, one of these or of the two older ones, chosen from those its words can already say.
+- A sound a genre never uses (weight 0) is no longer in its consonant clusters. No earlier genre has such a consonant.
+- Fixed: in the exported grammar the figurative expressions had lost their meaning.
+- Consequence for existing seeds: a fifth text. Words, endings, sample sentences and the other texts stay the same. The dictionary has a new fingerprint, so a language code made before gives the usual warning. A dictionary of your own that already has one of the new words (*fur*, *claw*, *human*…) with the same part of speech has to give one of the two a gloss.
+- Tests: `speech.test.mjs`, `discourse.test.mjs`, `reserved-words.test.mjs`, `genres.test.mjs`.
+
+## 2.7.1
+- **Controls in the colours of the page**: checkboxes, sliders, open lists, selected text and the outline of the keyboard focus were in the blue of the browser. They now follow the theme, light or dark, and the green of the vocabulary manager. The sliders of the *Voice* menu look like the one of *Mean syllables*.
+- The open list of a select takes the colours only in browsers that let a page draw it (`appearance: base-select`, Chromium); elsewhere the list keeps the colours of the system. So do the suggestions under the word fields of the composer, in every browser.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `theme.test.mjs`.
+
 ## 2.7.0
 - **Two genres**: *Court tongue* (empires, nobility, high elves: fusional, verb-final, no articles; rank, protocol, succession, alliances, intrigue) and *Spacefarers* (crews, stations, colonies: isolating, short words, very few sibilants; air, hull, course, signals, colonies). Each has its sounds, vocabulary weights, about thirty sentences, names, numerals, calendar, script, loans and description.
 - **144 new words**, 72 for each genre (`tools/lexicon/16-court-spacefarers.txt`). They are **reserved**: the new field `genres` of the dictionary names the only genres that choose the word by themselves. The other languages can have it on request, and the button says that it is a word of another genre. The vocabulary manager shows the field and can change it.

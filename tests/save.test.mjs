@@ -34,7 +34,7 @@ test('save: a language opened from its file is the same, with its words on reque
 });
 
 test('save: the edits to the dictionary travel in the file, and the dictionary of the reader stays as it is', () => {
-    const edited = vocabulary.filter(e => e.id !== 'animal.lynx').map(e => e.id === 'body.hand' ? { ...e, lemma: 'paw' } : e);
+    const edited = vocabulary.filter(e => e.id !== 'animal.lynx').map(e => e.id === 'body.hand' ? { ...e, lemma: 'mitt' } : e);
     const a = session(edited, vocabulary);
     a('generate', { input, branch: 'daughter' });
     const text = save(a), f = readSaved(text);

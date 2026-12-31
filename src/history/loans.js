@@ -8,7 +8,7 @@ import { attach } from '../morphology/inflect.js';
 import { numeralValue } from '../numerals/system.js';
 
 // How readily a language takes words from outside (share of its lexicon, before the random factor).
-const ABSORBENCY = { orcish: 0.03, giant: 0.03, undead: 0.03, hive: 0.02, machine: 0.04, fey: 0.04, draconic: 0.04, dwarven: 0.05, infernal: 0.07, women: 0.07, artisan: 0.07, war: 0.09, arcane: 0.09, sacred: 0.09, thieves: 0.10, nomad: 0.10, marine: 0.13, merchant: 0.18, court: 0.08, spacefarer: 0.15 };
+const ABSORBENCY = { orcish: 0.03, giant: 0.03, undead: 0.03, hive: 0.02, machine: 0.04, fey: 0.04, draconic: 0.04, dwarven: 0.05, infernal: 0.07, women: 0.07, artisan: 0.07, war: 0.09, arcane: 0.09, sacred: 0.09, thieves: 0.10, nomad: 0.10, marine: 0.13, merchant: 0.18, court: 0.08, spacefarer: 0.15, beastfolk: 0.03, alien: 0.02, wasteland: 0.16 };
 const DEFAULT_ABSORBENCY = 0.08;
 
 export const DONOR_ROLES = {
@@ -20,7 +20,8 @@ export const DONOR_ROLES = {
 const ROLE_ORDER = {
     war: ['conqueror', 'neighbour', 'trade'], merchant: ['trade', 'neighbour', 'conqueror'], sacred: ['sacred', 'neighbour', 'trade'], arcane: ['sacred', 'trade'],
     marine: ['trade', 'neighbour', 'conqueror'], orcish: ['neighbour', 'conqueror'], nomad: ['neighbour', 'trade', 'conqueror'], thieves: ['neighbour', 'trade', 'conqueror'], dwarven: ['trade', 'neighbour'], infernal: ['sacred', 'conqueror'],
-    court: ['sacred', 'trade'], spacefarer: ['trade', 'neighbour']
+    court: ['sacred', 'trade'], spacefarer: ['trade', 'neighbour'],
+    beastfolk: ['neighbour', 'conqueror'], alien: ['neighbour'], wasteland: ['neighbour', 'trade', 'conqueror']
 };
 const NEVER = new Set(['grammar', 'number', 'need']);
 

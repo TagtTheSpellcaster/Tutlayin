@@ -13,7 +13,7 @@ import { buildWriting, WRITING_LABELS } from '../writing/system.js';
 import { generateNames } from '../names.js';
 import { languageName } from '../engine.js';
 import { STRESS_SYSTEMS, ipaWord, stressOf } from '../ipa.js';
-import { tokenText } from '../syntax/realize.js';
+import { punctuated } from '../speech/pauses.js';
 import { NUMERAL_LABELS } from '../numerals/choose.js';
 
 const S = (id, text) => `⟦s|${id}|${text}⟧`;
@@ -32,6 +32,9 @@ const BIOME = { alpine: 'high alpine valleys', arctic: 'ice and arctic coast', d
 const TECH = { stone: 'carved in stone', clay: 'pressed into clay', brush: 'painted with a brush', pen: 'written with a pen', print: 'set in type' };
 const CULTURE_FACTOR = { nomadic: 0.2, tribal: 0.2, hunter_gatherer: 0.1, shamanic: 0.3, animist: 0.4, sisterhood: 0.05, occult: 0.1, monastic: 0.1, urban: 2, imperial: 2.5, industrial: 2, post_industrial: 2, colonial: 1.8, bureaucratic: 1.6 };
 const BIOME_FACTOR = { arctic: 0.3, tundra: 0.3, desert: 0.5, alpine: 0.5, space: 1 };
+// where a genre lives, when the era says too little
+const GENRE_SETTLEMENT = { beastfolk: 'dens, burrows and seasonal camps', wasteland: 'camps among the ruins, fortified yards and a few markets' };
+const settlementsOf = (f, lang) => GENRE_SETTLEMENT[lang.genre?.id] ?? ERA_SETTLEMENT[f.era] ?? 'villages and towns';
 const GENRE_STATUS = {
     sacred: { kind: 'liturgical', text: 'Liturgical language: used in worship and learning, with no community of native speakers.' },
     undead: { kind: 'extinct', text: 'Extinct as a spoken language; it survives in ritual use.' },
@@ -41,9 +44,10 @@ const GENRE_STATUS = {
     merchant: { kind: 'trade', text: 'Language of trade, widely used as a second language.' },
     war: { kind: 'military', text: 'Language of command in the armies of the speakers.' },
     court: { kind: 'court', text: 'Language of the court and its chancery, learned by officials, envoys and all who seek an audience.' },
-    spacefarer: { kind: 'working', text: 'Working language of ships and stations, shared by crews of different origins.' }
+    spacefarer: { kind: 'working', text: 'Working language of ships and stations, shared by crews of different origins.' },
+    alien: { kind: 'isolated', text: 'Language of a people that is not human, known to others only since the first contact.' }
 };
-const GENRE_SCALE = { thieves: 0.02, women: 0.02, machine: 0.5, merchant: 0.6, war: 0.2, giant: 0.1, draconic: 0.01, infernal: 0.02, arcane: 0.03, court: 0.05, spacefarer: 0.5 };
+const GENRE_SCALE = { thieves: 0.02, women: 0.02, machine: 0.5, merchant: 0.6, war: 0.2, giant: 0.1, draconic: 0.01, infernal: 0.02, arcane: 0.03, court: 0.05, spacefarer: 0.5, beastfolk: 0.1, wasteland: 0.1 };
 const ORDER = { SVO: ['Subject–verb–object', 'subject–verb–object'], SOV: ['Subject–object–verb', 'subject–object–verb'], VSO: ['Verb–subject–object', 'verb–subject–object'], VOS: ['Verb–object–subject', 'verb–object–subject'], OSV: ['Object–subject–verb', 'object–subject–verb'], OVS: ['Object–verb–subject', 'object–verb–subject'] };
 
 const roundSig = (n, d = 2) => { if (n < 10) return Math.round(n); const p = 10 ** (Math.floor(Math.log10(n)) - d + 1); return Math.round(n / p) * p; };
@@ -175,7 +179,7 @@ function vocabularySection(lang, id, r) {
 function sampleSection(lang, id) {
     const text = lang.texts?.[0];
     if (!text) return null;
-    const rows = text.lines.map(l => ({ speaker: l.speaker ?? null, native: tokenText(l.tokens), english: l.en }));
+    const rows = text.lines.map(l => ({ speaker: l.speaker ?? null, native: punctuated(l.tokens, l.en), english: l.en }));
     return { id, title: 'Sample text', paragraphs: [`“${text.title}”, a ${text.kind === 'dialogue' ? 'dialogue' : 'short narrative'} in ${cap(lang.name)}, with an English translation. More texts are in the Texts tab.`], sample: { title: text.title, rows } };
 }
 
@@ -255,8 +259,8 @@ export function describeLanguage(lang, opts = {}) {
     const geo = [];
     const cul = cultureText(f.culture);
     geo.push(V(r, [
-        `${Name} is ${f.status?.kind === 'liturgical' ? 'used' : 'spoken'} in ${place}${cul ? `, in a ${cul} society` : ''}, where the settlements are ${ERA_SETTLEMENT[f.era] ?? 'villages and towns'}.`,
-        `The ${Name}-speaking area lies in ${place}${cul ? `; the society is ${cul}` : ''}. The settlements are ${ERA_SETTLEMENT[f.era] ?? 'villages and towns'}.`
+        `${Name} is ${f.status?.kind === 'liturgical' ? 'used' : 'spoken'} in ${place}${cul ? `, in a ${cul} society` : ''}, where the settlements are ${settlementsOf(f, lang)}.`,
+        `The ${Name}-speaking area lies in ${place}${cul ? `; the society is ${cul}` : ''}. The settlements are ${settlementsOf(f, lang)}.`
     ]));
     geo.push(`Place names in the language include ${list(towns.map(t => `${P(t.name)}${t.meaning ? ` (“${t.meaning.replace(/-/g, ' ')}”)` : ''}`))}. The region itself, ${P(region.name)}${region.meaning ? ` (“${region.meaning.replace(/-/g, ' ')}”)` : ''}, gives its name to the area.`);
     geo.push(f.status ? f.status.text : V(r, [

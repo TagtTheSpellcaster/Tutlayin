@@ -18,7 +18,8 @@ const PROFILES = {
     machine: { culture: 'technocratic', era: 'futuristic' }, hive: { culture: 'communal' }, women: { culture: 'sisterhood' },
     artisan: { culture: 'artisan' }, thieves: { culture: 'urban' }, nomad: { culture: 'nomadic', biome: 'grassland' },
     sacred: { culture: 'religious' }, undead: { culture: 'occult' }, merchant: { culture: 'mercantile' },
-    court: { culture: 'aristocratic' }, spacefarer: { culture: 'spacefaring', biome: 'space', era: 'futuristic' }
+    court: { culture: 'aristocratic' }, spacefarer: { culture: 'spacefaring', biome: 'space', era: 'futuristic' },
+    beastfolk: { culture: 'hunter_gatherer', biome: 'forest' }, alien: { biome: 'space', era: 'futuristic' }, wasteland: { culture: 'post_industrial' }
 };
 
 // Expanded letters (see phonology/script.js) for the genres where a marked alphabet adds to the impression of the language.
@@ -207,7 +208,34 @@ export const GENRES = Object.freeze(Object.fromEntries([
             bias: { c: { nasal: 1.6, stop: 1.4, sibilant: 0.25 }, v: {}, closed: 1.4 } },
         { domains: { space: 4, technology: 1, transport: 1, body: 0.8, food: 0.8 }, groups: { 'nature/celestial': 5, 'transport/spacecraft': 4, 'transport/faster_than_light': 4, 'transport/teleportation': 2, 'technology/science_fiction': 3, 'technology/computation': -3, 'technology/machine_acts': -1, 'material/advanced_speculative': 1, 'technology/energy': 2, 'technology/communication': 2.5, 'technology/electronic_technology': 1.5, 'technology/medical_technology': 1.5, 'weapon/science_fiction': 1, 'maritime/navigation': 2, 'society/labor_and_professions': 2, 'settlement/infrastructure': 1.5, 'settlement/settlement_process': 1.5, 'nature/landform': 1 },
             tags: { spacefaring: 6, digital: -3, computing: -4 }, cultures: { spacefaring: 4 }, biomes: { space: 3 }, eras: { futuristic: 2, modern: 0.5 },
-            domainsAvoid: { magic: -1.5, faith: -1, craft: -1.5, clothing: -0.5 }, exclude: { domains: [], tags: [] } })
+            domainsAvoid: { magic: -1.5, faith: -1, craft: -1.5, clothing: -0.5 }, exclude: { domains: [], tags: [] } }),
+
+    G('beastfolk', 'Beast-folk',
+        'Growled and breathy: r, h and velars over three vowels, open syllables, words of two syllables; agglutinating grammar with the verb first and an ergative case; scents, tracks, the pack, the hunt and the turn of the seasons.',
+        { morphology: 'agglutinative', articles: 'none', order: 'VSO', plural: 'suffix', number: 'singular-plural', gender: 'none', relations: 'ergative', caseSystem: 'moderate', adjPosition: 'after' },
+        { consonants: 'english', vowels: 'minimal', mean: 2, onsetClusters: ['liquids'], codaClusters: ['none'], maxCluster: 2,
+            bias: { c: { r: 2.4, h: 2.4, velar: 1.6, nasal: 1.2, sibilant: 0.4, θ: 0, labial: 0.7, l: 0.6 }, v: { open: 1.8, back: 1.3 }, closed: 1 } },
+        { domains: { animal: 3, body: 2.5, nature: 1, food: 1 }, groups: { 'animal/animals': 3, 'animal/animal_groups': 4, 'action/survival': 3, 'action/perception': 3, 'nature/vegetation': 1.5 },
+            tags: { hunting: 3, predator: 3, wild: 2, dragon: -6, insect: -4, hive: -5, fey: -4, giant: -3, monster: -1 }, cultures: { hunter_gatherer: 3, tribal: 1.5, animist: 1 }, biomes: { forest: 2, grassland: 1 }, eras: {},
+            domainsAvoid: { technology: -2.5, craft: -1.5, clothing: -1.5, household: -1 }, exclude: { domains: [], tags: [] } }),
+
+    G('alien', 'Alien',
+        'The speech of a soft-bodied people without lips: dental and velar sounds, front rounded vowels, no p, b, m, f, v or w; object before subject, many cases; a body unlike ours, a shared mind and the first contact with humans.',
+        { morphology: 'agglutinative', articles: 'none', order: 'OSV', plural: 'suffix', number: 'singular-plural', gender: 'none', relations: 'cases', caseSystem: 'extensive', adjPosition: 'after' },
+        { consonants: 'english', vowels: 'extended', mean: 2.4, onsetClusters: ['nasal_stop'], codaClusters: ['none'], maxCluster: 2,
+            bias: { c: { labial: 0, θ: 2.5, ŋ: 2.5, ʃ: 1.4, r: 0.4, d: 0.7 }, v: { y: 2.2, ø: 2, æ: 1.6, o: 0.5 }, closed: 0.5 } },
+        { domains: { space: 2.5, body: 2, abstract: 1.5, nature: 0.8 }, groups: { 'action/perception': 3, 'action/cognition': 3, 'nature/celestial': 3, 'nature/insect_body': 1, 'abstract/existence_and_reality': 3, 'transport/spacecraft': 2, 'transport/teleportation': 3, 'technology/science_fiction': 1.5 },
+            tags: { computing: -3, digital: -3, dragon: -5, fey: -4, infernal: -5, giant: -4, undead: -4 }, cultures: { spacefaring: 2, posthuman: 2 }, biomes: { space: 2 }, eras: { futuristic: 2 },
+            domainsAvoid: { household: -2, clothing: -2, craft: -2, faith: -1.5, food: -1, music: -1 }, exclude: { domains: [], tags: [] } }),
+
+    G('wasteland', 'Wasteland',
+        'A worn-down fusional language: short closed syllables, hard stops, no cases left and prepositions in their place, words borrowed from everyone; scrap, water, ruins, barter and the memory of the world before.',
+        { morphology: 'fusional', articles: 'both', order: 'SVO', plural: 'suffix', number: 'singular-plural', gender: 'none', relations: 'prepositions', caseSystem: 'minimal', adjPosition: 'before' },
+        { consonants: 'english', vowels: 'standard', mean: 1.5, onsetClusters: ['liquids', 'sibilant_stop'], codaClusters: ['liquid_stop', 'sibilant_stop'], maxCluster: 2,
+            bias: { c: { stop: 1.3, r: 1.3, θ: 0.3, voiceless: 1.2 }, v: { mid: 1.2 }, closed: 2 } },
+        { domains: { transport: 1.5, weapon: 1.5, settlement: 1.5, material: 1, object: 1, technology: 0.8 }, groups: { 'weapon/firearms': 4, 'weapon/projectile': 3, 'transport/motor_vehicle': 5, 'settlement/utilities': 3, 'settlement/settlement_type': 2, 'technology/container_and_storage': 2, 'technology/hand_tool': 2, 'action/survival': 3, 'society/thieves_and_crime': 1.5, 'nature/natural_process': 2, 'society/social_problems': 3, 'food/food_culture': 1.5 },
+            tags: { computing: -4, digital: -4, dragon: -6, fey: -5, magic: -4, infernal: -4, violence: 1, 'sci-fi': -2 }, cultures: { post_industrial: 4, industrial: 1.5 }, biomes: { desert: 2 }, eras: { modern: 2 },
+            domainsAvoid: { magic: -3, maritime: -2, faith: -1, craft: -1, clothing: -0.5 }, exclude: { domains: [], tags: [] } })
 ].map(g => [g.id, g])));
 
 export const GENRE_IDS = Object.freeze(Object.keys(GENRES));

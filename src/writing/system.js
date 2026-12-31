@@ -15,7 +15,8 @@ const BY_GENRE = {
     merchant: ['alphabet', 'mixed'], women: ['alphabet', 'curvy'], artisan: ['alphabet', 'mixed'], fey: ['abugida', 'curvy'], infernal: ['abugida', 'angular'],
     draconic: ['abugida', 'mixed'], sacred: ['abjad', 'curvy'], arcane: ['abjad', 'mixed'], nomad: ['abjad', 'mixed'], undead: ['abjad', 'angular'],
     marine: ['syllabary', 'curvy'], thieves: ['syllabary', 'mixed'], hive: ['syllabary', 'geometric'],
-    court: ['abugida', 'curvy'], spacefarer: ['alphabet', 'geometric']
+    court: ['abugida', 'curvy'], spacefarer: ['alphabet', 'geometric'],
+    beastfolk: ['syllabary', 'angular'], alien: ['abugida', 'curvy'], wasteland: ['alphabet', 'angular']
 };
 
 const VOWEL_LETTERS = new Set([...'aeiouyøæ']);

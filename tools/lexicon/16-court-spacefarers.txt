@@ -34,7 +34,9 @@ spacer, groundling, settler, colonist, medic, technician, mechanic, passenger
 ## ship_and_station | tags=hardware
 airlock, bulkhead, cockpit, hangar, docking bay, cargo bay, thruster, life support, capsule, lander, colony ship, space station, satellite, tether, filter, pump
 ## deep_space
-oxygen, vacuum, gravity, weightlessness, radiation, atmosphere, debris, solar flare, nebula, galaxy, star system, gravity well
+oxygen, vacuum, gravity, weightlessness, atmosphere, debris, solar flare, nebula, galaxy, star system, gravity well
+## deep_space | genres=spacefarer,wasteland
+radiation
 ## voyage
 homeworld, world, frontier, trajectory, coordinates, velocity, light-year, descent, planetfall, cryosleep, shift
 ## space_dangers

@@ -35,7 +35,7 @@ const GENRE_NUMERALS = Object.freeze({
 export const GENRE_DEFAULT = Object.freeze({
     dwarven: 'vigesimal', giant: 'quinary', orcish: 'quinary', nomad: 'quinary', fey: 'vigesimal', machine: 'octal',
     merchant: 'duodecimal', sacred: 'duodecimal', arcane: 'duodecimal', infernal: 'duodecimal',
-    hive: 'decimal', undead: 'decimal', marine: 'decimal', artisan: 'decimal', war: 'decimal', women: 'decimal', thieves: 'decimal', draconic: 'decimal', court: 'decimal', spacefarer: 'decimal'
+    hive: 'decimal', undead: 'decimal', marine: 'decimal', artisan: 'decimal', war: 'decimal', women: 'decimal', thieves: 'decimal', draconic: 'decimal', court: 'decimal', spacefarer: 'decimal', beastfolk: 'quinary', alien: 'octal', wasteland: 'decimal'
 });
 
 const pickWeighted = (table, r) => {

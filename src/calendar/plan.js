@@ -17,7 +17,7 @@ export const RIGIDITY = Object.freeze([
     'Fixed rules (set months, canonical hours or bells)', 'Standardised (equal units, clocks)'
 ]);
 const ERA_RIGIDITY = [0, 1, 2, 2, 3, 3];
-const GENRE_ERA = { giant: 0, orcish: 0, draconic: 1, nomad: 1, sacred: 1, hive: 1, war: 2, marine: 2, fey: 2, dwarven: 2, infernal: 2, arcane: 2, women: 2, artisan: 2, thieves: 2, undead: 2, merchant: 3, machine: 5, court: 2, spacefarer: 5 };
+const GENRE_ERA = { giant: 0, orcish: 0, draconic: 1, nomad: 1, sacred: 1, hive: 1, war: 2, marine: 2, fey: 2, dwarven: 2, infernal: 2, arcane: 2, women: 2, artisan: 2, thieves: 2, undead: 2, merchant: 3, machine: 5, court: 2, spacefarer: 5, beastfolk: 0, alien: 5, wasteland: 2 };
 const ERA_WEIGHTS = [1, 2, 4, 1.5, 1.5, 1];
 export const ARCHETYPES = Object.freeze({
     agrarian: 'Settled farmers (rivers, plains)', monsoon: 'Tropical / monsoon farmers', pastoral: 'Herders and nomads',

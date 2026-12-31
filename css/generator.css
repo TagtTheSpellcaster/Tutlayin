@@ -584,11 +584,6 @@ main {
 .compact-grid > .field { margin-top: 0; }
 .phonotactic-info { grid-column: 1 / -1; }
 .header-tools #copy-vocabulary { white-space: nowrap; }
-#mean[type="range"] { width: 100%; height: 24px; padding: 0; background: transparent; border: 0; outline: none; appearance: none; -webkit-appearance: none; accent-color: transparent; }
-#mean[type="range"]::-webkit-slider-runnable-track { height: 1px; background: var(--muted); }
-#mean[type="range"]::-moz-range-track { height: 1px; background: var(--muted); }
-#mean[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; border: 1px solid var(--accent); background: var(--panel); cursor: pointer; }
-#mean[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--accent); background: var(--panel); cursor: pointer; }
 #app-version { white-space: nowrap; }
 #sample-sentences-output .sample-frame { margin-top: 0; }
 
@@ -890,3 +885,30 @@ main {
 .voice-menu .field { margin: 0 0 10px }
 .voice-menu p { margin: 10px 0 0 }
 .voice-menu .field select, .voice-menu .field input { width: 100% }
+
+/* form controls in the colours of the page instead of the browser's blue. The open list of a select can be coloured only where the browser
+   lets the page draw it (appearance: base-select); the others keep their own list. */
+:root { accent-color: var(--accent) }
+::selection { background: var(--accent); color: var(--primary-text) }
+:where(a, summary, input, select, textarea, button):focus-visible { outline-color: var(--accent-text) }
+.field input[type="range"] { width: 100%; height: 24px; padding: 0; background: transparent; border: 0; appearance: none; -webkit-appearance: none; cursor: pointer }
+.field input[type="range"]:focus { outline: none }
+input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: var(--muted) }
+input[type="range"]::-moz-range-track { height: 1px; background: var(--muted) }
+input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; border: 1px solid var(--accent); background: var(--panel) }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--accent); background: var(--panel) }
+input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--accent) }
+input[type="range"]:focus-visible::-moz-range-thumb { background: var(--accent) }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select }
+  select { display: inline-block; vertical-align: top; position: relative; min-width: 0; padding-right: 26px; white-space: nowrap; overflow: hidden }
+  .field select { padding-right: 26px }
+  select::picker-icon { position: absolute; inset: 0 0 0 auto; display: flex; align-items: center; padding: 0 10px 0 6px; background: inherit; color: var(--muted); font-size: .7em }   /* the field's own background: a long label stops at the arrow */
+  select::picker(select) { max-height: 60vh; margin: 4px 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); box-shadow: var(--shadow) }
+  option { padding: 5px 8px; border-radius: 5px; font-weight: 400; white-space: normal }
+  option::checkmark { color: var(--accent-text) }
+  option:checked { color: var(--accent-text); font-weight: 600 }
+  option:hover, option:focus { background: var(--accent); color: var(--primary-text); outline: none }
+  option:is(:hover, :focus)::checkmark { color: inherit }
+  option:disabled { background: none; color: var(--muted) }
+}

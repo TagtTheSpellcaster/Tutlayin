@@ -80,10 +80,11 @@ The "Show IPA" checkbox in the header adds a transcription to the lexicon, dicti
 ## Listening
 The ▶ buttons say a word of the lexicon or the dictionary, a name, a sample sentence, a line of a text or the whole text, and the sentences of the composer. The voice is **eSpeak NG**, a synthesiser that runs in the browser; it is loaded at the first click (1.5 MB) and nothing is sent anywhere.
 - **Sounds**: all the 59 sounds of `src/ipa.js`. eSpeak NG has them, but in the tables of different languages: `tools/speech/build.mjs` puts them together in one table and leaves out the dictionaries (23 MB). What is said is the IPA of the page, stress included.
-- **Pauses** (`src/speech/pauses.js`): `realize()` marks where it joins two clauses: around a clause with *if, because, when*…, a direct quotation, a correlative or a chained clause, before *and* and *but* between clauses, after *hello, yes, no*. A clause with *that* and an ordinary relative clause have no pause. The marks do not belong to the language: they are not in the words, the codes or the exported files.
-- **Intonation**: the voice falls at the end of a sentence. It rises only in yes/no questions, and only in the languages that mark them with nothing else; where a particle, a suffix or the word order tells the question, it falls, as with *who* and *what*.
-- **Voices** (*Voice*, in the header): woman, man, child, with speed and pitch; the choice is kept in the browser. Small variations of pitch, speed and length make the voice less mechanical. They are drawn from the text, so a sentence always has the same ones; where a text has long vowels, a long one is never shortened and a short one hardly lengthened. A word of four syllables or more is never faster than the speed chosen: hurried, it is hard to follow.
-- **Tones** (*Tone*, in the same menu): plain, angry, afraid, sad, solemn. The reader chooses, because the program does not know how a sentence is meant; the tone stays until it is changed. Each one (`MANNERS` in `voices.js`) sets pitch, melody, speed, loudness, brightness, tremor and pauses, and was tuned by ear. A question told by the voice alone still rises.
+- **Pauses** (`src/speech/pauses.js`): `realize()` marks where it joins two clauses: around a clause with *if, because, when*…, a direct quotation, a correlative or a chained clause, before *and* and *but* between clauses, after *hello, yes, no*. A clause with *that* and an ordinary relative clause have no pause. The marks do not belong to the language: they are not in the words or the codes.
+- **Punctuation** (`punctuated()` in the same file): what the voice says with a pause the page writes with a comma, or with a colon before a quotation that closes the sentence; quoted words have quotation marks, and the final mark is that of the English. It is a convention of the page and of the exported files, in Latin letters only: the native script has none, and so has a phrase that is not a sentence.
+- **Intonation**: the voice falls at the end of a sentence and rises at the end of a question, whatever else marks it. Until 2.7.1 it rose only in the yes/no questions that nothing else marked.
+- **Voices** (*Voice*, in the header): woman, man, child, with speed and pitch; the choice is kept in the browser. In a dialogue each speaker has a voice of their own instead (`voices` in `src/discourse/texts.js`; in the meeting written by the planner that of the first speaker follows the trade they name). Small variations of pitch, speed and length make the voice less mechanical. They are drawn from the text, so a sentence always has the same ones; where a text has long vowels, a long one is never shortened and a short one hardly lengthened. A word of four syllables or more is never faster than the speed chosen: hurried, it is hard to follow.
+- **Tones** (*Tone*, in the same menu): plain, angry, afraid, sad, solemn. The reader chooses, because the program does not know how a sentence is meant; the tone stays until it is changed. Each one (`MANNERS` in `voices.js`) sets pitch, melody, speed, loudness, brightness, tremor and pauses, and was tuned by ear. A question rises in all of them.
 - Of alternatives in brackets the first one is said, as in the glosses.
 - Limits: the timbre stays that of a synthesiser. Two equal consonants in a row, as in *t* + *ts*, are hard to tell from one. The rise of a question is the same in every language, and so is the length of the pauses. The examples of the Grammar tab, numerals and calendar have no button. The tones are easier to tell apart than to believe: what makes an angry or a frightened voice is above all its timbre.
 
@@ -258,7 +259,7 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Intonation only** (20 / 18 / 25): the words of the statement.
 - **Inversion** (0 / 0 / 15): verb, subject, object. Only in languages with SVO order whose copula is never left out; the others take the particle. The subject pronoun is said, since without it question and statement would be the same. Ability and negation words move with the verb; an auxiliary comes before the subject alone, *can-you you help me?*
 - Question words may take the same particle (`local.js`), only where yes/no questions have it. The particle leaves the lexicon at the very end where nothing uses it, so no other word moves.
-- Limits: the shares by type are estimates; the means over the genres were compared with chapters 116 and 92 of WALS. Inversion does not reach questions with *who* or *what*; no tone, no *go-not-go* questions, no particle that depends on the expected answer; intonation is seen only in the English question mark.
+- Limits: the shares by type are estimates; the means over the genres were compared with chapters 116 and 92 of WALS. Inversion does not reach questions with *who* or *what*; no tone, no *go-not-go* questions, no particle that depends on the expected answer; intonation is seen only in the question mark, and heard in every question, marked otherwise or not.
 
 ## Comparison
 `src/syntax/comparison.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
@@ -361,7 +362,7 @@ The buttons under the name of a generated language:
 - Junction: if joining stem and affix creates a forbidden consonant cluster, the last vowel of the stem is inserted as a linking vowel.
 
 ## Language genres
-`src/genres.js` defines 20 genres: war, orcish, giant, marine, fey, draconic, dwarven, infernal, arcane, machine, hive, women (secret women's tongue in the manner of Nüshu), artisan (craftsmen's cant), thieves, nomad, sacred, undead, merchant (trade pidgin), court (empires and nobility) and spacefarer (crews, stations, colonies).
+`src/genres.js` defines 23 genres: war, orcish, giant, marine, fey, draconic, dwarven, infernal, arcane, machine, hive, women (secret women's tongue in the manner of Nüshu), artisan (craftsmen's cant), thieves, nomad, sacred, undead, merchant (trade pidgin), court (empires and nobility), spacefarer (crews, stations, colonies), beastfolk (packs, scents, seasons), alien (a people without lips, first contact) and wasteland (ruins, scrap, scarce water).
 
 A genre has four parts:
 1. **Structure**: default values for the grammatical options (morphology, articles, word order, relations, plural, gender, adjective position). Only options you leave unset are filled; anything you choose yourself wins.
@@ -369,11 +370,13 @@ A genre has four parts:
 3. **Profile**: the culture, biome and era the interface selects with the genre (only where the genre has a clear identity). They are soft preferences you can change.
 4. **Semantics**: weights for dictionary domains, groups, tags, cultures, biomes and eras, and exclusions (a fey tongue has no war vocabulary). With a genre the lexicon grows from 600 to up to 900 entries.
 
-**Reserved words**: an entry of the dictionary may have the field `genres`, the only genres that choose it by themselves; they take all of theirs (72 words for *court*, 72 for *spacefarer*). The other languages never do, so such words change none of them, but can have them on request (see *Words made on request*).
+**Reserved words**: an entry of the dictionary may have the field `genres`, the only genres that choose it by themselves; they take all of theirs (72 words for each of *court*, *spacefarer*, *beastfolk*, *alien* and *wasteland*, which shares *radiation* with *spacefarer*). The other languages never do, so such words change none of them, but can have them on request (see *Words made on request*).
 
 Limits of the two genres of 2.7.0: the weights of sounds and words are estimates. *Court* has no levels of politeness in its grammar, only in its words. *Spacefarer* has the structure of the thieves' cant and the trade pidgin, and differs in sounds, words and classifiers (in about nine languages out of ten). With its biome, *space*, the language has no *river*, and the universal sentence that needs it is left out. *Queen* and *crew* are the entries of the hive and of the thieves, used for every queen and crew.
 
-The dictionary (7,683 entries) is rebuilt from the sources in `tools/lexicon/*.txt` with `node tools/lexicon/build.mjs` (idempotent; it validates the result), then `node tools/validate.mjs`.
+Limits of the three genres of 2.8.0: the weights of sounds and words are estimates here too. *Alien* has a human grammar with rare choices (object before subject, no labials): the program has no structure that human languages lack, and texts and idioms still speak of kings, bread and wolves. *Beast-folk* with its biome, *forest*, and *Alien* with *space* have no *river* and leave out one universal sentence; *Wasteland* selects no biome, because *desert* would fill it with the words of the nomads. The dictionary has no *tail* of an animal, nor a general *body*, *mind* or *medicine*.
+
+The dictionary (7,899 entries) is rebuilt from the sources in `tools/lexicon/*.txt` with `node tools/lexicon/build.mjs` (idempotent; it validates the result), then `node tools/validate.mjs`.
 
 ## Sample sentences
 The sentences are shown in the *Texts* tab, in two columns:
@@ -406,7 +409,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can`, `must` (`enter:v/neg,can`).
 - `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts; the language decides whether they stand before or after verb and object (see *Phrases of place and means*). The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
-- Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first); words for one genre only go under `@genres` (see `16-court-spacefarers.txt`).
+- Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first); words for one genre only go under `@genres` (see `16-court-spacefarers.txt` and `17-beastfolk-alien-wasteland.txt`).
 
 ## Versioning
 See `CHANGELOG.md`. `MAJOR.MINOR.PATCH`: something of a new kind for the user, or old language codes that no longer load, raises MAJOR; any other new feature raises MINOR (patch back to 0), a bug fix raises PATCH. Update `src/version.js`, `package.json` and the top of the changelog together; `npm test` fails if they disagree.

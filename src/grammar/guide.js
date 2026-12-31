@@ -1,6 +1,7 @@
 // The grammar guide: for every topic a short explanation (texts.js), what the language does, glossed examples built with the real
 // engine (inflect and the sentence realiser) and a "How it works" box with a word-for-word calque. Pure: language -> data.
 //   topic = { id, title, text, local: [strings], examples: [{ words: [{form, seg, gloss}], translation }], box: { lines, calque, note }? }
+import { punctuated } from '../speech/pauses.js';
 import { GUIDE_TEXTS } from './texts.js';
 import { ABBREVIATIONS, glossWord, glossOf, codesIn, joinParts, pronounGloss } from './gloss.js';
 import { inflect, genderOf } from '../morphology/inflect.js';
@@ -154,7 +155,7 @@ function sentenceExample(lang, re) {
     const s = lang.samples?.find(x => re.test(x.english));
     return s ? glossSentence(lang, s) : null;
 }
-// a realised sentence { english, tokens } with its glosses
+// a realised sentence { english, tokens } with its glosses; native: the sentence with its punctuation
 export function glossSentence(lang, s) {
     const flat = t => t.kind === 'alts' ? t.options[0].flatMap(flat) : [t];
     const byId = new Map(lang.lexicon.map(e => [e.id, e]));
@@ -172,7 +173,7 @@ export function glossSentence(lang, s) {
         else { gloss = t.gloss ?? t.id; calque = gloss; }
         return { form: t.form, seg: joinParts(parts, parts.map(p => p.text)), gloss, calque };
     });
-    return { words: words.map(({ calque, ...w }) => w), calque: words.map(w => w.calque).join(' '), translation: s.english.replace(/\[([^\]|]+)(?:\|[^\]]*)*\]/g, '$1') };
+    return { words: words.map(({ calque, ...w }) => w), calque: words.map(w => w.calque).join(' '), translation: s.english.replace(/\[([^\]|]+)(?:\|[^\]]*)*\]/g, '$1'), native: punctuated(s.tokens, s.english, undefined, true) };
 }
 
 // ---- topics ----

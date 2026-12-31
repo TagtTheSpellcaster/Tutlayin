@@ -15,7 +15,7 @@ const VOWEL_SET = new Set(['a', 'e', 'i', 'o', 'u', 'y', 'ø', 'æ']);
 const share = (words, pred) => words.filter(pred).length / words.length;
 
 test('genre definitions only use valid options, models, cluster sets and phonetic classes', () => {
-    assert.equal(GENRE_IDS.length, 20);
+    assert.equal(GENRE_IDS.length, 23);
     for (const g of Object.values(GENRES)) {
         for (const [k, v] of Object.entries(g.grammar)) assert.ok(OPTIONS[k]?.includes(v), `${g.id}.grammar.${k}=${v}`);
         assert.ok(MODEL[g.sound.consonants], `${g.id} consonants`);
@@ -101,7 +101,10 @@ test('semantics: each genre selects its own specialised vocabulary', () => {
         undead: ['crypt', 'wraith', 'exhume', 'sarcophagus'],
         merchant: ['tariff', 'haggle', 'ledger', 'caravanserai'],
         court: ['vizier', 'etiquette', 'abdicate', 'illegitimate'],
-        spacefarer: ['airlock', 'homeworld', 'terraform', 'habitable']
+        spacefarer: ['airlock', 'homeworld', 'terraform', 'habitable'],
+        beastfolk: ['pawprint', 'packmate', 'howl', 'ravenous'],
+        alien: ['tentacle', 'mind-link', 'dissect', 'translucent'],
+        wasteland: ['scrap', 'fallout', 'scavenge', 'rusty']
     };
     assert.deepEqual(Object.keys(expect).sort(), [...GENRE_IDS].sort());
     for (const [id, words] of Object.entries(expect)) {

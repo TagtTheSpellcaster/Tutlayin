@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { punctuated } from '../src/speech/pauses.js';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
 import { GENRE_IDS } from '../src/genres.js';
@@ -138,7 +139,7 @@ test('a saved sentence is a structure: another language says it again, and the b
     assert.equal(writeSentences({ setItem() { throw new Error('full'); } }, [s]), false);
     const opts = { sentences: [s] };
     for (const out of [toMarkdown(languageDocument(A, 'x', opts)), toHtml(languageDocument(A, 'x', opts))]) assert.ok(out.includes('My sentences') && out.includes(a.english));
-    assert.deepEqual(JSON.parse(languageJson(A, 'x', opts)).mySentences.map(x => [x.text, x.structure]), [[a.text, s]]);
+    assert.deepEqual(JSON.parse(languageJson(A, 'x', opts)).mySentences.map(x => [x.text, x.structure]), [[punctuated(a.tokens, a.english), s]]);
     assert.ok(!toMarkdown(languageDocument(A, 'x')).includes('My sentences'));
 });
 

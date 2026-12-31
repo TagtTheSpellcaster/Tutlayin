@@ -1,0 +1,66 @@
+# Words reserved to one genre (@genres), as in 16-court-spacefarers.txt: only that genre chooses them by itself. Elsewhere they can still be made on request.
+
+@domain animal
+@culture hunter_gatherer,tribal
+@tags beastfolk
+@genres beastfolk
+
+## pack_people | animacy=human
+packmate, alpha, runt, stray, tracker, stalker, skinchanger, shapeshifter, biped, cub
+## beast_body
+fur, mane, claw, talon, paw, hoof, snout, whisker, beak, feather, antler, tusk, hackles, scruff, plumage, udder
+## scent_and_tracks | tags=hunting
+scent, musk, spoor, pawprint, scent mark
+## beast_places | tags=place
+burrow, warren, watering hole, feeding ground
+## beast_life
+carcass, rut, mating season, hibernation, instinct, bloodlust
+## hunters | animacy=animate | tags=hunting
+predator
+## beast_acts | tags=action
+vi:howl, vi:growl, vi:snarl, vi:purr, vi:whimper, vi:hiss, vi:prowl, vi:pounce, vi:bristle, vi:hibernate, vi:crouch, vi:leap, vi:lope
+v:sniff, v:stalk, v:gnaw, v:maul, v:nuzzle, v:wag
+## beast_qualities | tags=quality
+a:feral, a:furred, a:clawed, a:feathered, a:ravenous, a:keen-scented, a:untamed, a:four-legged, a:two-legged, a:submissive, a:dominant
+
+@domain space
+@culture posthuman
+@era futuristic
+@tags alien
+@genres alien
+
+## strangers | animacy=human
+human, alien, outsider, symbiont, clone, hybrid, specimen, emissary, translator, broodmate
+## alien_body
+tentacle, tendril, eyestalk, membrane, gill, pore, spore, secretion, ichor, appendage, frond
+## alien_mind
+thought, mind-link, telepathy, consensus, resonance, frequency, harmonic, dimension
+## first_contact
+first contact, abduction, dissection, assimilation, symbiosis, mutation
+## alien_places
+biosphere, spire, hatchery, obelisk, artifact, vessel
+## alien_acts | tags=action
+v:absorb, v:assimilate, v:perceive, v:observe, v:dissect, v:abduct, v:dissolve
+vi:merge, vi:mutate, vi:hover, vi:regenerate, vi:divide, vi:resonate
+## alien_qualities | tags=quality
+a:translucent, a:telepathic, a:sentient, a:incomprehensible, a:gelatinous, a:amorphous, a:symbiotic, a:asexual, a:amphibious, a:iridescent, a:harmless, a:primitive, a:many-eyed, a:boneless, a:bioluminescent, a:soundless, a:lipless, a:shapeless
+
+@domain settlement
+@culture post_industrial
+@era
+@tags wasteland
+@genres wasteland
+
+## wasteland_people | animacy=human
+scavenger, wastelander, mutant, drifter, looter, refugee, cannibal, straggler, tinkerer, water seller
+## wasteland_places | tags=place
+ruins, scrapyard, dump, highway, overpass, dead zone, wasteland
+## salvage | domain=object
+scrap, scrap metal, tin can, jerrycan, gasoline, tire, gas mask, rag, barricade, booby trap, pipe bomb, generator, water filter, blowtorch
+## wasteland_dangers
+fallout, contamination, plague, infection, famine, dehydration, thirst, sandstorm, acid rain, collapse, apocalypse, old world
+## wasteland_acts | tags=action
+v:scavenge, v:siphon, v:contaminate, v:hotwire, v:strip, v:dig up, v:board up
+vi:scrounge, vi:starve
+## wasteland_qualities | tags=quality
+a:abandoned, a:rusty, a:scarce, a:contaminated, a:toxic, a:desolate, a:ruined, a:makeshift, a:ragged, a:starving, a:drinkable, a:undrinkable, a:infected, a:collapsed, a:deserted, a:uninhabitable, a:expired, a:sunburnt, a:dented, a:bulletproof

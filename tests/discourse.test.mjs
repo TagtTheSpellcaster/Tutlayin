@@ -1,21 +1,41 @@
 import test from 'node:test';
+import { VOICES } from '../src/speech/voices.js';
 import assert from 'node:assert/strict';
 import { generateLanguage } from '../src/engine.js';
-import { STORIES, compileStory } from '../src/discourse/texts.js';
+import { STORIES, DIALOGUES, compileStory } from '../src/discourse/texts.js';
 import { textsHtml, historyHtml } from '../src/ui/render.js';
 import { historyStory } from '../src/history/story.js';
 import { vocabulary, templates, derivations } from './helpers.mjs';
 
 const gen = (seed, extra = {}) => generateLanguage({ seed, ...extra }, vocabulary, templates, derivations);
 
-test('texts: every language gets a dialogue and three more texts (three of them planned), all lines realised, deterministic', () => {
+test('texts: every language gets a dialogue, three more texts (three of the four planned) and one more dialogue, all lines realised, deterministic', () => {
     for (const seed of ['dx1', 'dx2', 'dx3', 'dx4']) {
         const L = gen(seed), again = gen(seed);
-        assert.equal(L.texts.length, 4, seed);
-        assert.ok(L.texts.some(t => t.kind === 'dialogue'));
+        assert.equal(L.texts.length, 5, seed);
+        assert.ok(L.texts.slice(0, 4).some(t => t.kind === 'dialogue') && L.texts[4].kind === 'dialogue'); assert.equal(new Set(L.texts.map(t => t.id)).size, 5);
         assert.deepEqual(L.texts.map(t => t.title), again.texts.map(t => t.title));
         for (const t of L.texts) for (const l of t.lines) assert.ok(l.tokens.length >= 1 && l.en, `${t.id}: ${l.en}`);
     }
+});
+
+test('texts: the two speakers of a dialogue have two voices, a story none of its own; each dialogue comes up', () => {
+    const met = new Set(), seeds = Array.from({ length: 24 }, (_, i) => `dv${i}`);
+    for (const s of [...STORIES, ...DIALOGUES].filter(x => x.kind === 'dialogue')) assert.equal(new Set(Object.values(s.voices)).size, 2, s.id);
+    for (const [i, seed] of seeds.entries()) {
+        const L = gen(seed, { morphology: ['isolating', 'agglutinative', 'fusional'][i % 3] });
+        met.add(L.texts[4].id);
+        for (const t of L.texts) {
+            const voices = new Map(t.lines.map(l => [l.speaker, l.voice]));
+            if (t.kind !== 'dialogue') { assert.deepEqual([...voices], [[undefined, undefined]]); continue; }
+            assert.equal(voices.size, 2); assert.equal(new Set(voices.values()).size, 2, `${seed} ${t.id}`);
+            for (const v of voices.values()) assert.ok(v in VOICES);
+            const job = t.id.startsWith('plan:') && t.lines.map(l => l.en.match(/^I am an? (\w+)\.$/)?.[1]).find(Boolean);
+            if (['queen', 'woman', 'baker', 'healer'].includes(job)) assert.equal(voices.get('A'), 'woman'); if (job === 'child') assert.equal(voices.get('A'), 'child');
+        }
+        const html = textsHtml(L); for (const v of new Set(L.texts.flatMap(t => t.lines.map(l => l.voice)).filter(Boolean))) assert.ok(html.includes(`data-voice="${v}"`));
+    }
+    for (const d of DIALOGUES) assert.ok(met.has(d.id), d.id);
 });
 
 test('texts: referring expressions follow the discourse (indefinite, then definite, then pronoun)', () => {

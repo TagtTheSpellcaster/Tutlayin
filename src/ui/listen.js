@@ -40,8 +40,8 @@ export function createListener({ say }) {
             const awake = context.resume();
             const { speak } = await import('../speech/voice.js');
             await awake;
-            for (const [i, { clauses, tone }] of list.entries()) {
-                const made = await speak(clauses, { ...set, tone });
+            for (const [i, { clauses, tone, voice }] of list.entries()) {
+                const made = await speak(clauses, { ...set, tone, ...(voice ? { voice } : {}) });
                 if (own !== turn) return;
                 await sound(made);
                 if (i + 1 < list.length) await new Promise(r => setTimeout(r, PAUSE * 1000));
@@ -50,7 +50,7 @@ export function createListener({ say }) {
         } catch (e) { if (own === turn) say(`The voice could not be loaded or played: ${e.message}.`); }
         if (own === turn) stop();
     }
-    const read = b => ({ clauses: b.dataset.say.split('|'), tone: b.dataset.tone ?? '' });
+    const read = b => ({ clauses: b.dataset.say.split('|'), tone: b.dataset.tone ?? '', voice: b.dataset.voice });          // a voice of its own: a speaker of a dialogue
 
     document.addEventListener('click', ev => {
         const b = ev.target.closest?.('[data-say], [data-say-all]');

@@ -4,7 +4,7 @@
 // out altogether). Lines are the same templates as the sample sentences, so inflection, word order, case and agreement come
 // from the language. The English is built from the same decisions (a hunter ... the hunter ... he).
 import { buildIndex, templateRefs, realize } from '../syntax/realize.js';
-import { rng } from '../core/rng.js';
+import { rng, shuffle } from '../core/rng.js';
 import { toTemplate, SUBJECT_ROLES } from '../syntax/frame.js';
 import { DiscourseState } from './state.js';
 import { planStories } from './planner.js';
@@ -111,7 +111,7 @@ export const STORIES = Object.freeze([
         ]
     },
     {
-        id: 'seen-by-whom', title: 'Who saw whom', kind: 'dialogue',
+        id: 'seen-by-whom', title: 'Who saw whom', kind: 'dialogue', voices: { A: 'child', B: 'man' },
         lines: [
             { speaker: 'A', frame: { q: 'yesno', pred: V('see'), roles: { agent: np('wolf:noun'), patient: np('hunter:noun') }, tense: 'past' }, en: 'Did the wolf see the hunter?' },
             { speaker: 'B', frame: { initial: [{ head: 'no:particle' }], pred: V('see'), roles: { agent: np('hunter:noun'), patient: np('wolf:noun') }, tense: 'past', info: { focus: 'S' } }, en: 'No, it was the hunter who saw the wolf.' },
@@ -129,7 +129,7 @@ export const STORIES = Object.freeze([
         ]
     },
     {
-        id: 'bread-and-water', title: 'Bread and water', kind: 'dialogue',
+        id: 'bread-and-water', title: 'Bread and water', kind: 'dialogue', voices: { A: 'man', B: 'woman' },
         lines: [
             { speaker: 'A', frame: { initial: [{ head: 'hello:particle' }, { head: 'friend:noun' }], roles: {} }, en: 'Hello, friend.' },
             { speaker: 'B', frame: { initial: [{ head: 'hello:particle' }], q: 'yesno', pred: V('be'), roles: { theme: { head: 'pronoun.second_person_singular' }, attribute: cop('hungry') } }, en: 'Hello. Are you hungry?' },
@@ -137,6 +137,49 @@ export const STORIES = Object.freeze([
             { speaker: 'B', frame: { pred: V('have'), roles: { agent: { head: 'pronoun.first_person_singular' }, patient: { head: 'bread:noun', and: { head: 'water:noun' } } } }, en: 'I have bread and water.' },
             { speaker: 'B', frame: { mood: 'imperative', pred: V('eat'), roles: {} }, en: 'Eat.' },
             { speaker: 'A', frame: { initial: [{ head: 'thanks:particle' }, { head: 'friend:noun' }], roles: {} }, en: 'Thank you, friend.' }
+        ]
+    }
+]);
+
+// More dialogues. A language has one of them after its other texts, chosen from those its words can already say, so that no word is added for it.
+const I = { head: 'pronoun.first_person_singular' }, YOU = { head: 'pronoun.second_person_singular' };
+const said = (speaker, en, frame) => ({ speaker, en, frame: { roles: {}, ...frame } });
+const ask = word => [{ head: `interrogative.${word}` }], call = lemma => ({ head: `${lemma}:noun` }), HERE = { head: 'here:adverb' };
+export const DIALOGUES = Object.freeze([
+    {
+        id: 'voice-in-the-night', title: 'A voice in the night', kind: 'dialogue', voices: { A: 'child', B: 'woman' },
+        lines: [
+            said('A', 'Mother, I am afraid.', { initial: [{ ...call('mother'), apart: true }], pred: V('be'), roles: { theme: I, attribute: cop('afraid') } }),
+            said('B', 'Why are you afraid?', { initial: ask('why'), pred: V('be'), roles: { theme: YOU, attribute: cop('afraid') } }),
+            said('A', 'I hear a wolf.', { pred: V('hear'), roles: { experiencer: I, patient: np('wolf:noun', 'indefinite') } }),
+            said('B', 'The wolf is not here.', { pred: { ...V('be'), neg: true }, roles: { theme: np('wolf:noun'), attribute: HERE } }),
+            said('B', 'Sleep, my child.', { mood: 'imperative', pred: V('sleep'), initial: [{ ...call('child'), poss: 'my:determiner', apart: true }] }),
+            said('A', 'Good night, mother.', { initial: [{ head: 'night:noun', adj: 'good:adjective', apart: true }, call('mother')] })
+        ]
+    },
+    {
+        id: 'child-on-the-road', title: 'The child on the road', kind: 'dialogue', voices: { A: 'man', B: 'child' },
+        lines: [
+            said('A', 'Hello, child.', { initial: [{ head: 'hello:particle' }, call('child')] }),
+            said('B', 'Who are you?', { initial: ask('who'), pred: V('be'), roles: { theme: YOU } }),
+            said('A', 'I am a friend.', { pred: V('be'), roles: { theme: I, attribute: np('friend:noun', 'indefinite') } }),
+            said('A', 'Where is the river?', { initial: ask('where'), pred: V('be'), roles: { theme: np('river:noun') } }),
+            said('B', 'The river is there.', { pred: V('be'), roles: { theme: np('river:noun'), attribute: { head: 'there:adverb' } } }),
+            said('A', 'Can you help me?', { q: 'yesno', pred: { ...V('help'), aux: 'can:particle' }, roles: { agent: YOU, patient: { head: 'pronoun.first_person_singular_object' } } }),
+            said('B', 'Yes, I can help you.', { initial: [{ head: 'yes:particle' }], pred: { ...V('help'), aux: 'can:particle' }, roles: { agent: I, patient: { head: 'pronoun.second_person_singular_object' } } }),
+            said('A', 'Thank you, child.', { initial: [{ head: 'thanks:particle' }, call('child')] })
+        ]
+    },
+    {
+        id: 'at-the-door', title: 'At the door', kind: 'dialogue', voices: { A: 'man', B: 'woman' },
+        lines: [
+            said('A', 'I am tired.', { pred: V('be'), roles: { theme: I, attribute: cop('tired') } }),
+            said('A', 'Can I sleep here?', { q: 'yesno', pred: { ...V('sleep'), aux: 'can:particle' }, roles: { agent: I, adjunct: HERE } }),
+            said('B', 'Where do you go?', { initial: ask('where'), pred: V('go'), roles: { agent: YOU } }),
+            said('A', 'I go to the river.', { pred: V('go'), roles: { agent: I, oblique: { adp: 'to:adposition', case: 'dative', np: np('river:noun') } } }),
+            said('B', 'The road is long, and the night is cold.', { pred: V('be'), roles: { theme: np('road:noun'), attribute: cop('long') }, coord: { conj: 'and:conjunction', frame: { pred: V('be'), roles: { theme: np('night:noun'), attribute: cop('cold') } } } }),
+            said('B', 'Enter!', { mood: 'imperative', pred: V('enter') }),
+            said('A', 'Thank you, friend.', { initial: [{ head: 'thanks:particle' }, call('friend')] })
         ]
     }
 ]);
@@ -226,7 +269,7 @@ export function compileStory(story, actors = story.actors ?? ACTORS, third = 'th
     });
 }
 
-const COMPILED = new Map(STORIES.map(s => [s.id, compileStory(s)]));
+const COMPILED = new Map([...STORIES, ...DIALOGUES].map(s => [s.id, compileStory(s)]));
 const PLANNED = new WeakMap();   // planned stories are compiled once per story object
 const VARIANTS = new WeakMap();  // the same for languages with fewer pronouns
 const compiledFor = (story, third) => {
@@ -281,20 +324,19 @@ function joined(group) {
 
 export function realizeStories(lang, ids, planned = [], third = 'three') {
     const out = [];
-    for (const id of ids) {
-        const story = STORIES.find(s => s.id === id) ?? planned.find(s => s.id === id);
-        if (!story) continue;
+    const tell = story => {
         const told = story.kind === 'narrative' ? longAgo : t => t;
         const compiled = compiledFor(story, third), line = l => {
             let res = realize(told(l.template), lang), en = l.en;
             if (res.skipped === 'unavailable' && l.alt) { res = realize(told(l.alt.template), lang); en = l.alt.en; }
             if (res.quote === 'direct' && l.enDirect) en = l.enDirect;
             else if (res.noShift && l.enNoShift) en = l.enNoShift;
-            return res.skipped ? null : { en, speaker: l.speaker, tokens: res.tokens };
+            return res.skipped ? null : { en, speaker: l.speaker, ...(l.speaker ? { voice: story.voices?.[l.speaker] } : {}), tokens: res.tokens };
         };
         const lines = lang.chaining && story.kind === 'narrative' ? chainLines(compiled, lang.chaining).flatMap(l => line(l) ?? (l.single ?? []).map(line)) : compiled.map(line);
-        if (lines.some(l => !l)) continue;
-        out.push({ id, title: story.title, kind: story.kind, lines });
-    }
+        return lines.every(Boolean) && !!out.push({ id: story.id, title: story.title, kind: story.kind, lines });
+    };
+    for (const id of ids) { const story = STORIES.find(s => s.id === id) ?? planned.find(s => s.id === id); if (story) tell(story); }
+    shuffle([...STORIES.filter(s => s.kind === 'dialogue' && !ids.includes(s.id)), ...DIALOGUES], rng(`${lang.spec.seed}|dialogues`)).some(tell);
     return out;
 }

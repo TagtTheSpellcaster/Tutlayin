@@ -27,6 +27,13 @@ test('theme: text, secondary text and accent text reach 4.5:1 on every surface; 
     }
 });
 
+test('theme: the controls of both pages take the accent of the page, not the blue of the browser', () => {
+    const manager = fs.readFileSync(new URL('../css/vocabulary.css', import.meta.url), 'utf8');
+    assert.match(css, /:root \{ accent-color: var\(--accent\) \}/); assert.match(manager, /:root \{ accent-color: #146b55 \}/);
+    for (const sheet of [css, manager]) { assert.match(sheet, /::selection \{ background: /); assert.match(sheet, /select::picker\(select\) \{ appearance: base-select \}/); assert.match(sheet, /option:hover, option:focus \{ background: /); }
+    for (const part of ['-webkit-slider-thumb', '-moz-range-thumb']) assert.ok(css.includes(`\ninput[type="range"]::${part}`), part);
+});
+
 test('theme: resolution of the saved choice', () => {
     assert.equal(resolveTheme('light', false), 'light'); assert.equal(resolveTheme('dark', true), 'dark');
     assert.equal(resolveTheme('system', true), 'light'); assert.equal(resolveTheme('system', false), 'dark'); assert.equal(resolveTheme('anything', true), 'dark');

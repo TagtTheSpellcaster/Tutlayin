@@ -72,7 +72,7 @@ test('planner: a language gets a meeting, a quest and an event with their words,
     for (const seed of ['t1', 't2', 't3', 't4', 't5', 't6']) {
         const L = gen(seed), planned = L.texts.filter(t => t.id.startsWith('plan:'));
         assert.deepEqual(planned.map(t => t.id.split(':')[1]).sort(), ['event', 'meeting', 'quest'], seed);
-        assert.equal(L.texts.length, 4, seed);
+        assert.equal(L.texts.length, 5, seed);
         for (const t of planned) for (const l of t.lines) assert.ok(l.tokens.length, `${seed} ${l.en}`);
         const ids = new Set(L.lexicon.map(e => e.id));
         for (const s of planStories({ seed }, index)) for (const key of Object.keys(s.actors)) assert.ok(ids.has(index.resolve(`${key}:noun`).id), `${seed}: ${key} is a word of the language`);

@@ -1,0 +1,41 @@
+@genre alien
+
+## First contact
+We come from the stars. | S=WE | V=come:v | A=from>the pl star:n
+We are not your enemies. | S=WE | V=be:v/neg | O=your pl enemy:n
+Do you perceive our thoughts? | q=yn | S=YOU | V=perceive:v | O=our pl thought:n
+The emissary speaks with the humans. | S=the emissary:n | V=speak:v | A=with>the pl human:n
+The translator does not understand. | S=the translator:n | V=understand:v/neg
+Your words are incomprehensible. | S=your pl word:n | V=be:v | O=incomprehensible:a
+
+## The body
+My tentacles are [long|cold]. | S=my pl tentacle:n | V=be:v | O=long:a|cold:a
+The membrane is translucent. | S=the membrane:n | V=be:v | O=translucent:a
+I have seven eyestalks. | S=I | V=have:v | O=#7 eyestalk:n
+My appendage regenerates. | S=my appendage:n | V=regenerate:v
+We divide when we are old. | S=WE | V=divide:v | adv=when:c ~ S=WE ~ V=be:v ~ O=old:a
+The symbiont lives in my blood. | S=the symbiont:n | V=live:v | A=in>my blood:n
+
+## One mind
+We are [many|sentient]. | S=WE | V=be:v | O=many:d|sentient:a
+The thought resonates. | S=the thought:n | V=resonate:v
+The consensus is strong. | S=the consensus:n | V=be:v | O=strong:a
+I hear your thoughts. | S=I | V=hear:v | O=your pl thought:n
+We will merge. | tense=future | S=WE_IN | V=merge:v
+Silence is a frequency. | S=silence:n | V=be:v | O=a frequency:n
+
+## Watching the humans
+The humans are [primitive|harmless]. | S=the pl human:n | V=be:v | O=primitive:a|harmless:a
+We observe the humans again and again. | S=WE | V=observe:v/iter | O=the pl human:n
+The human has two eyes. | S=the human:n | V=have:v | O=#2 eye:n
+The specimen sleeps. | S=the specimen:n | V=sleep:v
+Do not dissect the specimen! | mood=imperative | V=dissect:v/neg | O=the specimen:n
+The humans open their mouths when they are afraid. | S=the pl human:n | V=open:v | O=their pl mouth:n | adv=when:c ~ S=THEY ~ V=be:v ~ O=afraid:a
+
+## Homeworld and ships
+Two suns rise. | S=#2 sun:n | V=rise:v
+The vessel hovers above the city. | S=the vessel:n | V=hover:v | A=above>the city:n
+The spire is iridescent. | S=the spire:n | V=be:v | O=iridescent:a
+The brood sleeps in the hatchery. | S=the brood:n | V=sleep:v | A=in>the hatchery:n
+The obelisk is older than your star. | S=the obelisk:n | V=be:v | O=cmp old:a | A=than:c>your star:n
+The artifact is very old. | S=the artifact:n | V=be:v | O=very old:a

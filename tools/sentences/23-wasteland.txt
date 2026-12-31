@@ -1,0 +1,42 @@
+@genre wasteland
+
+## Water and food
+Is the water drinkable? | q=yn | S=the water:n | V=be:v | O=drinkable:a
+The water is [toxic|contaminated]. | S=the water:n | V=be:v | O=toxic:a|contaminated:a
+Do not drink! | mood=imperative | V=drink:v/neg
+Give me the tin can. | mood=imperative | V=give:v | O=the tin_can:n | A=to>ME
+We are starving. | S=WE | V=be:v | O=starving:a
+The water filter is broken. | S=the water_filter:n | V=be:v | O=broken:a
+
+## Ruins and salvage
+We scavenge the ruins again and again. | S=WE | V=scavenge:v/iter | O=the ruins:n
+There is scrap under the dust. | S=scrap:n | V=exist:v | A=under>the dust:n
+The house is [abandoned|empty]. | S=the house:n | V=be:v | O=abandoned:a|empty:a
+I found a [generator|gas mask]. | tense=past | S=I | V=find:v | O=a generator:n|gas_mask:n
+Strip the engine. | mood=imperative | V=strip:v | O=the engine:n
+The rusty knife is sharp. | S=the +rusty knife:n | V=be:v | O=sharp:a
+
+## Trade
+I trade two bullets for the gasoline. | S=I | V=trade:v | O=#2 bullet:n | A=for>the gasoline:n
+The water seller lies. | S=the water_seller:n | V=lie:v
+Gasoline is scarce. | S=gasoline:n | V=be:v | O=scarce:a
+What do you have? | init=WHAT | V=have:v | S=YOU
+This is not enough. | S=THIS | V=be:v/neg | O=enough:d
+
+## Road and dangers
+The highway is [long|dangerous]. | S=the highway:n | V=be:v | O=long:a|dangerous:a
+The looters come. | S=the pl looter:n | V=come:v
+Hide behind the barricade! | mood=imperative | V=hide:v | A=behind>the barricade:n
+The sandstorm will come tonight. | tense=future | S=the sandstorm:n | V=come:v | A=tonight:n
+Do not enter the dead zone. | mood=imperative | V=enter:v/neg | O=the dead_zone:n
+The refugees need water. | S=the pl refugee:n | V=need:v | O=water:n
+Board up the window! | mood=imperative | V=board_up:v | O=the window:n
+The radiation is strong. | S=the radiation:n | V=be:v | O=strong:a
+My brother is infected. | S=my brother:n | V=be:v | O=infected:a
+
+## The world before
+The city was large before the collapse. | tense=past | S=the city:n | V=be:v | O=large:a | A=before>the collapse:n
+My father remembers the old world. | S=my father:n | V=remember:v | O=the old_world:n
+The machines do not work. | S=the pl machine:n | V=work:v/neg
+We are alone. | S=WE | V=be:v | O=alone:a
+We will rebuild the town. | tense=future | S=WE_IN | V=rebuild:v | O=the town:n

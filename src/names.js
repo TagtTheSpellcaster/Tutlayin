@@ -42,7 +42,10 @@ const NAME_STYLES = Object.freeze({
     undead: S('epithet', 2.4, 'bone grave shadow ash night', 'tomb grave crypt', { heads: ['settlement', 'faith'], nouns: ['body'] }),
     merchant: S('clan', 1.7, 'coin salt silk grain scale', 'market harbour road bridge', { heads: ['settlement', 'transport'], nouns: ['object'] }),
     court: S('title', 2.7, 'crown jewel gold rose lion star silk', 'palace garden hall court', { heads: ['settlement'], nouns: ['clothing', 'nature'] }, ['emperor', 'empress', 'king', 'queen', 'prince', 'princess', 'duke', 'duchess', 'lord', 'lady']),
-    spacefarer: S('clan', 1.6, 'star comet dust signal moon light', 'station dock orbit crater', { heads: ['settlement', 'nature'], nouns: ['nature', 'space'] })
+    spacefarer: S('clan', 1.6, 'star comet dust signal moon light', 'station dock orbit crater', { heads: ['settlement', 'nature'], nouns: ['nature', 'space'] }),
+    beastfolk: S('epithet', 2.0, 'fang claw paw mane antler scent moon', 'den burrow warren grove ridge', { heads: ['nature'], nouns: ['animal', 'body'] }),
+    alien: S('single', 2.8, 'tendril spore membrane resonance star', 'spire hatchery obelisk crater', { heads: ['nature', 'space'], nouns: ['space', 'body'] }),
+    wasteland: S('epithet', 1.5, 'rust scrap dust ash bullet dog rag', 'ruins dump camp scrapyard highway', { heads: ['settlement'], nouns: ['object', 'material'] })
 });
 export const nameStyle = genre => NAME_STYLES[genre] ?? NAME_STYLES.default;
 

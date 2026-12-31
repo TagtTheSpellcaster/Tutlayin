@@ -8,6 +8,7 @@ import { OVERLAY_VERSION, diffVocabulary, overlaySize } from './lexicon/store.js
 import { cleanSentence } from './compose/sentence.js';
 import { DIRECTION_MODES, WRITING_TYPES } from './writing/system.js';
 import { tokenText } from './syntax/realize.js';
+import { withoutMarks } from './speech/pauses.js';          // files saved before 2.8.0 have no punctuation
 
 export const SAVE_FORMAT = 'Tutlayin language', SAVE_VERSION = 1;
 export const NO_EDITS = Object.freeze({ version: OVERLAY_VERSION, added: [], modified: [], removed: [] });
@@ -54,7 +55,7 @@ export function readSaved(text) {
 
 // How the language made again differs from the file: { words, changed, missing, added, sentences, changedSentences, same }
 export function compareWithSaved(lang, { lexicon, samples }) {
-    const now = new Map(lang.lexicon.map(e => [e.id, e.form])), then = new Map(lexicon), key = (en, text) => `${en}\n${text}`;
+    const now = new Map(lang.lexicon.map(e => [e.id, e.form])), then = new Map(lexicon), key = (en, text) => `${en}\n${withoutMarks(text)}`;
     const said = new Set(lang.samples.map(s => key(s.english, tokenText(s.tokens))));
     const changed = lexicon.filter(([id, form]) => now.has(id) && now.get(id) !== form).length, missing = lexicon.filter(([id]) => !now.has(id)).length, added = lang.lexicon.filter(e => !then.has(e.id)).length;
     const changedSentences = samples.filter(([en, text]) => !said.has(key(en, text))).length;

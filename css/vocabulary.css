@@ -169,3 +169,21 @@ form input { width: 100%; }
 button.primary { background: #146b55; color: #fff; border-color: #1c9675; } button.primary:hover { background: #1a8068; }
 .page-footer { padding: 14px 32px 24px; border-top: 1px solid #d8ddd8; color: #5a615b; font-size: 12px; text-align: center; }
 .page-footer a { color: inherit; }
+
+/* form controls in the colours of the page instead of the browser's blue. The open list of a select can be coloured only where the browser
+   lets the page draw it (appearance: base-select); the others keep their own list. */
+:root { accent-color: #146b55 }
+::selection { background: #146b55; color: #fff }
+:where(a, summary, input, select, textarea, button):focus-visible { outline-color: #146b55 }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select }
+  select { display: inline-block; vertical-align: top; position: relative; min-width: 0; padding-right: 26px; white-space: nowrap; overflow: hidden }
+  select::picker-icon { position: absolute; inset: 0 0 0 auto; display: flex; align-items: center; padding: 0 10px 0 6px; background: inherit; color: #5a615b; font-size: .7em }   /* the field's own background: a long label stops at the arrow */
+  select::picker(select) { max-height: 60vh; margin: 4px 0; padding: 4px; border: 1px solid #c8cec8; border-radius: 8px; background: white; color: #222; box-shadow: 0 6px 18px rgba(0, 0, 0, .15) }
+  option { padding: 5px 8px; border-radius: 5px; font-weight: 400; white-space: normal }
+  option::checkmark { color: #146b55 }
+  option:checked { color: #146b55; font-weight: 600 }
+  option:hover, option:focus { background: #146b55; color: #fff; outline: none }
+  option:is(:hover, :focus)::checkmark { color: inherit }
+  option:disabled { background: none; color: #5a615b }
+}

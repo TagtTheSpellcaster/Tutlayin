@@ -74,7 +74,7 @@ function articleAllowed(entry, mode) {
 // against its limit, so they never displace other words and the forms of the other words do not change. The groups ending in _basic are
 // always added; of the rest a share is drawn from the seed, larger for some genres and smaller for others.
 const TABOO_SHARE = 0.35;
-const TABOO_SHARE_BY_GENRE = { orcish: 0.65, giant: 0.55, undead: 0.5, infernal: 0.6, war: 0.6, thieves: 0.65, marine: 0.5, nomad: 0.45, sacred: 0.12, fey: 0.15, machine: 0.12, hive: 0.1, arcane: 0.2, women: 0.25, court: 0.15, spacefarer: 0.5 };
+const TABOO_SHARE_BY_GENRE = { orcish: 0.65, giant: 0.55, undead: 0.5, infernal: 0.6, war: 0.6, thieves: 0.65, marine: 0.5, nomad: 0.45, sacred: 0.12, fey: 0.15, machine: 0.12, hive: 0.1, arcane: 0.2, women: 0.25, court: 0.15, spacefarer: 0.5, beastfolk: 0.4, alien: 0.05, wasteland: 0.65 };
 export function tabooEntries(vocabulary, spec) {
     const share = TABOO_SHARE_BY_GENRE[spec.genre] ?? TABOO_SHARE;
     return vocabulary.filter(e => e.domain === 'taboo' && !genreExcludes(e, spec) && !conflictsWithFilters(e, spec)

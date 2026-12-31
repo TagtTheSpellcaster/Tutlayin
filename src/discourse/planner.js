@@ -107,7 +107,8 @@ export function planStory(spec, index, schema, number = 1) {
         }
         say('B', { pred: V('have'), roles: { agent: me, patient: np(thing, 'indefinite') } }, `I have ${article(thing)}${thing.lemma}.`);
         say('A', { initial: [{ head: 'thanks:particle' }, { head: 'friend:noun' }], roles: {} }, 'Thank you, friend.');
-        return finish('A meeting on the road', 'dialogue');
+        // two voices, that of the first after the trade
+        return { ...finish('A meeting on the road', 'dialogue'), voices: { A: job.lemma === 'child' ? 'child' : job.pron === 'female' ? 'woman' : 'man', B: job.pron === 'male' || job.lemma === 'stranger' ? 'woman' : 'man' } };
     }
     function finish(title, kind) {
         return { id: `plan:${schema}:${number}`, title, kind, lines, actors, planned: true };

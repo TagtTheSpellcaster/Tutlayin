@@ -1,0 +1,44 @@
+@genre beastfolk
+
+## Scents and tracks
+I smell [blood|smoke]. | S=I | V=smell:v | O=blood:n|smoke:n
+The scent is [old|strong]. | S=the scent:n | V=be:v | O=old:a|strong:a
+Follow the scent! | mood=imperative | V=follow:v | O=the scent:n
+There is a pawprint in the snow. | S=a pawprint:n | V=exist:v | A=in>the snow:n
+The wind carries your scent. | S=the wind:n | V=carry:v | O=your scent:n
+The tracker sniffs the ground again and again. | S=the tracker:n | V=sniff:v/iter | O=the ground:n
+
+## The hunt
+We hunt when the moon rises. | S=WE_IN | V=hunt:v | adv=when:c ~ S=the moon:n ~ V=rise:v
+The pack stalks the deer. | S=the pack:n | V=stalk:v | O=the deer:n
+[Crouch|Leap]! | mood=imperative | V=crouch:v|leap:v
+The predator pounces on the prey. | S=the predator:n | V=pounce:v | A=on>the prey:n
+We left the carcass near the watering hole. | tense=past | S=WE | V=leave:v | O=the carcass:n | A=near>the watering_hole:n
+I am ravenous. | S=I | V=be:v | O=ravenous:a
+
+## Pack and rank
+The alpha eats before the pack. | S=the alpha:n | V=eat:v | A=before>the pack:n
+You are my packmate. | S=YOU | V=be:v | O=my packmate:n
+The runt is [weak|submissive]. | S=the runt:n | V=be:v | O=weak:a|submissive:a
+The stray does not have a pack. | S=the stray:n | V=have:v/neg | O=a pack:n
+Do not growl! | mood=imperative | V=growl:v/neg
+Our pack is large. | S=our_in pack:n | V=be:v | O=large:a
+
+## Den and seasons
+The cubs sleep in the burrow. | S=the pl cub:n | V=sleep:v | A=in>the burrow:n
+The mother nuzzles the cub. | S=the mother:n | V=nuzzle:v | O=the cub:n
+Your fur is [warm|cold]. | S=your fur:n | V=be:v | O=warm:a|cold:a
+The winter will be long. | tense=future | S=the winter:n | V=be:v | O=long:a
+The bear hibernates. | S=the bear:n | V=hibernate:v
+The watering hole is dry. | S=the watering_hole:n | V=be:v | O=dry:a
+
+## Claw and voice
+My claws are sharp. | S=my pl claw:n | V=be:v | O=sharp:a
+The wolves howl. | S=the pl wolf:n | V=howl:v
+He [snarls|growls]. | S=HE | V=snarl:v|growl:v
+Hide your claws! | mood=imperative | V=hide:v | O=your pl claw:n
+
+## The change of shape
+The skinchanger is among the wolves. | S=the skinchanger:n | V=be:v | A=among>the pl wolf:n
+I was two-legged. | tense=past | S=I | V=be:v | O=two-legged:a
+Do not trust the bipeds. | mood=imperative | V=trust:v/neg | O=the pl biped:n

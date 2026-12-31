@@ -26,6 +26,7 @@ import { inalienableNouns } from './syntax/alienability.js';
 import { verbSlots, verbSuffixes, written } from './morphology/verb-person.js';
 import { tensesOf, tenseLabel } from './morphology/pasts.js';
 import { describeFusionalVerb } from './syntax/auxiliaries.js';
+import { punctuated } from './speech/pauses.js';
 import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
@@ -80,22 +81,22 @@ function paradigmSections(lang) {
     if (dem.rows.length) out.push({ title: 'Demonstratives', blocks: [{ type: 'para', text: `${lang.syntax.demonstrativesText.join(' ')} The table gives the forms of a demonstrative that stands alone.` }, { type: 'table', head: ['Term', ...dem.cases.map(c => c ?? 'Form')], rows: dem.rows.map(r => [r.label, ...r.cells.map(c => `${plain(c.parts)}${c.tail ? ` ${c.tail}` : ''}`)]) }] });
     const pronouns = pronounTable(lang);
     const being = copulaExamples(lang);
-    if (being.length) out.push({ title: 'Copula', blocks: [{ type: 'para', text: lang.syntax.copulaText }, { type: 'table', head: ['English', 'Sentence'], rows: being.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (being.length) out.push({ title: 'Copula', blocks: [{ type: 'para', text: lang.syntax.copulaText }, { type: 'table', head: ['English', 'Sentence'], rows: being.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const plurals = pluralExamples(lang);
-    if (plurals.length) out.push({ title: 'Plural', blocks: [{ type: 'para', text: lang.syntax.pluralText }, { type: 'table', head: ['English', 'Phrase'], rows: plurals.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (plurals.length) out.push({ title: 'Plural', blocks: [{ type: 'para', text: lang.syntax.pluralText }, { type: 'table', head: ['English', 'Phrase'], rows: plurals.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const repeated = reduplicationExamples(lang);
-    if (repeated.length) out.push({ title: 'Reduplication', blocks: [{ type: 'para', text: lang.syntax.reduplicationText }, { type: 'table', head: ['English', 'Phrase'], rows: repeated.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (repeated.length) out.push({ title: 'Reduplication', blocks: [{ type: 'para', text: lang.syntax.reduplicationText }, { type: 'table', head: ['English', 'Phrase'], rows: repeated.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const possessors = possessorExamples(lang);
-    if (possessors.length) out.push({ title: 'Possessors', blocks: [{ type: 'para', text: lang.syntax.alienabilityText }, { type: 'table', head: ['English', 'Phrase'], rows: possessors.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (possessors.length) out.push({ title: 'Possessors', blocks: [{ type: 'para', text: lang.syntax.alienabilityText }, { type: 'table', head: ['English', 'Phrase'], rows: possessors.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const having = possessionExamples(lang);
-    if (having.length) out.push({ title: 'Predicative possession', blocks: [{ type: 'para', text: lang.syntax.possessionText }, { type: 'table', head: ['English', 'Sentence'], rows: having.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (having.length) out.push({ title: 'Predicative possession', blocks: [{ type: 'para', text: lang.syntax.possessionText }, { type: 'table', head: ['English', 'Sentence'], rows: having.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const asking = questionExamples(lang);
-    if (asking.length) out.push({ title: 'Yes/no questions', blocks: [{ type: 'para', text: lang.syntax.questionsText }, { type: 'table', head: ['English', 'Sentence'], rows: asking.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (asking.length) out.push({ title: 'Yes/no questions', blocks: [{ type: 'para', text: lang.syntax.questionsText }, { type: 'table', head: ['English', 'Sentence'], rows: asking.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const compared = comparisonExamples(lang);
-    if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, tokenText(r.tokens)]) }] });
+    if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     const S = lang.syntax;
     for (const [title, text, list] of [['Necessity', S.necessityText, necessityExamples(lang)], ['Quantifiers', S.quantifiersText, quantifierExamples(lang)], ['Phrases of place and means', S.adjunctsText, adjunctExamples(lang)], ['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
-        if (list.length) out.push({ title, blocks: [{ type: 'para', text }, { type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) }] });
+        if (list.length) out.push({ title, blocks: [{ type: 'para', text }, { type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, punctuated(r.tokens, r.english)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
     const v = affixes.verb;
@@ -116,9 +117,9 @@ function paradigmSections(lang) {
             if (affixes.possessive) blocks.push({ type: 'para', text: `Possessor suffixes (between number and case${lang.syntax.alienability === 'none' ? '' : `; only on ${inalienableNouns(lang.syntax.alienability)}`}): ${Object.entries(affixes.possessive).map(([cell, a]) => `${cellLabel(cell)} ${a}`).join(', ')}.` });
         } else blocks.push({ type: 'para', text: describeFusionalVerb(lang.syntax.auxiliaries) });
         const helped = auxiliaryExamples(lang);
-        blocks.push({ type: 'para', text: `${lang.syntax.pastsText} ${lang.syntax.auxiliariesText}` }, ...(helped.length ? [{ type: 'table', head: ['English', 'Sentence'], rows: helped.map(r => [r.english, tokenText(r.tokens)]) }] : []));
+        blocks.push({ type: 'para', text: `${lang.syntax.pastsText} ${lang.syntax.auxiliariesText}` }, ...(helped.length ? [{ type: 'table', head: ['English', 'Sentence'], rows: helped.map(r => [r.english, punctuated(r.tokens, r.english)]) }] : []));
         if (affixes.object) blocks.push({ type: 'para', text: `Object ${affixes.person.place}es: ${Object.entries(affixes.object).map(([c, a]) => `${cellLabel(c)} ${written(a, affixes.person.place, affixes.harmony)}`).join(', ')}.` });
-        const { object, reflexive } = verbPersonExamples(lang), rows2 = list => ({ type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) });
+        const { object, reflexive } = verbPersonExamples(lang), rows2 = list => ({ type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, punctuated(r.tokens, r.english)]) });
         blocks.push({ type: 'para', text: lang.syntax.verbPersonText }, ...(object.length ? [rows2(object)] : []));
         if (reflexive.length) blocks.push({ type: 'para', text: `The reflexive is ${lang.syntax.informationText.reflexive}.` }, rows2(reflexive));
         out.push({ title: 'Verbs', blocks });
@@ -140,12 +141,12 @@ const cap = name => name[0].toUpperCase() + name.slice(1);
 // ---- examples with their glosses ----
 const flat = tokens => tokens.flatMap(t => t.kind === 'alts' ? flat(t.options[0]) : t.kind === 'word' ? [t.parts.map(p => p.text).join('')] : []);
 // s: a realised sentence { english, tokens }; the glosses follow the first of the alternatives
-const example = (lang, s, more = {}) => ({ type: 'igt', ...more, native: tokenText(s.tokens), ipa: flat(s.tokens).map(w => ipaWord(w, stressOf(lang))).join(' '), words: glossSentence(lang, s).words, english: s.english });
+const example = (lang, s, more = {}) => ({ type: 'igt', native: punctuated(s.tokens, s.english), ipa: flat(s.tokens).map(w => ipaWord(w, stressOf(lang))).join(' '), words: glossSentence(lang, s).words, english: s.english, ...more });
 // the examples of the guide: words in a row make a table, sentences stand alone
 function guideExamples(lang, examples) {
     const out = [], IPA = w => ipaWord(w, stressOf(lang));
     for (const e of examples) {
-        if (e.words.length > 1) { out.push({ type: 'igt', native: e.words.map(w => w.form).join(' '), ipa: e.words.map(w => IPA(w.form)).join(' '), words: e.words, english: e.translation }); continue; }
+        if (e.words.length > 1) { out.push({ type: 'igt', native: e.native ?? e.words.map(w => w.form).join(' '), ipa: e.words.map(w => IPA(w.form)).join(' '), words: e.words, english: e.translation }); continue; }
         const w = e.words[0];
         if (out.at(-1)?.type !== 'table') out.push({ type: 'table', head: ['Form', 'IPA', 'Parts', 'Gloss', 'Meaning'], rows: [] });
         out.at(-1).rows.push([w.form, IPA(w.form), w.seg, w.gloss, e.translation]);
@@ -276,7 +277,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ...(own.length ? [{ title: 'My sentences', blocks: own.map((x, i) => example(full, x, { number: i + 1 })) }] : []),
         ...((lang.texts ?? []).length ? [{ title: 'Connected texts', blocks: [{ type: 'para', text: 'A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped.' },
             ...lang.texts.flatMap(t => [{ type: 'heading', text: `${t.title} (${t.kind})` }, ...t.lines.map(l => example(lang, { english: l.en, tokens: l.tokens }, l.speaker ? { speaker: l.speaker } : {}))])] }] : []),
-        ...(idioms.length ? [{ title: 'Figurative expressions', blocks: [{ type: 'para', text: 'Phrases whose meaning is not the sum of their words.' }, ...idioms.map(x => example(lang, { english: x.en, tokens: x.tokens }, { english: `${x.en}: ${x.meaning}` }))] }] : [])
+        ...(idioms.length ? [{ title: 'Figurative expressions', blocks: [{ type: 'para', text: 'Phrases whose meaning is not the sum of their words.' }, ...idioms.map(x => example(lang, { english: x.en, tokens: x.tokens }, { english: `${x.en.replace(/\.$/, '')}: ${x.meaning}` }))] }] : [])
     ];
     const history = h && { title: 'Mother language and sound changes', blocks: [{ type: 'para', text: `${cap(lang.name)} descends from ${lang.family.proto}, its mother language, through the sound changes below, applied in the same order to every word and every affix.` }, ...withoutWordList(blocksOf(historyHtml(lang))).filter(b => b.text !== 'Mother language and sound changes')].concat(h.sister?.examples?.length ? [{ type: 'heading', text: `Words of ${cap(lang.name)} and of ${cap(lang.family.sister)} compared` }, { type: 'table', head: ['English', 'Mother', cap(lang.name), cap(lang.family.sister)], rows: h.sister.examples.map(x => [x.lemma, `*${x.mother}`, x.daughter, x.sister]) }] : []) };
     const names = { title: 'Names', blocks: NAME_KINDS.flatMap(k => [{ type: 'heading', text: k.label }, { type: 'table', head: ['Name', 'Meaning'], rows: generateNames(lang, { kind: k.id, count: 20 }).map(n => [n.name, n.meaning ?? '']) }]) };
@@ -340,13 +341,13 @@ export function languageJson(lang, version = '', opts = {}) {
             numbers: Object.fromEntries(sampleNumbers(lang.numerals).map(n => [n, numeralForm(lang.numerals, n, lang.spec).form])) },
         calendar: { config: lang.calendar.config, logic: lang.calendar.logic, seasons: lang.calendar.seasons, months: lang.calendar.months, week: lang.calendar.week, day: lang.calendar.day, secondary: lang.calendar.secondary, small: lang.calendar.small, instruments: lang.calendar.instruments, vocabulary: lang.calendar.vocabulary },
         names: Object.fromEntries(NAME_KINDS.map(k => [k.id, generateNames(lang, { kind: k.id, count: 20 }).map(n => ({ name: n.name, meaning: n.meaning }))])),
-        sentences: lang.samples.map(s => ({ scope: s.scope, topic: s.topic, english: s.english, text: tokenText(s.tokens) })),
-        texts: (lang.texts ?? []).map(t => ({ title: t.title, kind: t.kind, lines: t.lines.map(l => ({ ...(l.speaker ? { speaker: l.speaker } : {}), english: l.en, text: tokenText(l.tokens), gloss: glossSentence(lang, { english: l.en, tokens: l.tokens }).words.map(w => w.gloss).join(' ') })) })),
-        sentencesByKind: Object.fromEntries(Object.keys(EXAMPLES).map(k => [TYPES[k], examplesOf(k, lang).map(x => ({ english: x.english, text: x.text, gloss: x.words.map(w => w.gloss).join(' ') }))])),
-        grammar: buildGuide(lang).sections.map(x => ({ title: x.title, topics: x.topics.map(t => ({ title: t.title, text: t.text, inThisLanguage: t.local, examples: t.examples.map(e => ({ form: e.words.map(w => w.form).join(' '), parts: e.words.map(w => w.seg).join(' '), gloss: e.words.map(w => w.gloss).join(' '), english: e.translation })) })) })),
+        sentences: lang.samples.map(s => ({ scope: s.scope, topic: s.topic, english: s.english, text: punctuated(s.tokens, s.english) })),
+        texts: (lang.texts ?? []).map(t => ({ title: t.title, kind: t.kind, lines: t.lines.map(l => ({ ...(l.speaker ? { speaker: l.speaker } : {}), english: l.en, text: punctuated(l.tokens, l.en), gloss: glossSentence(lang, { english: l.en, tokens: l.tokens }).words.map(w => w.gloss).join(' ') })) })),
+        sentencesByKind: Object.fromEntries(Object.keys(EXAMPLES).map(k => [TYPES[k], examplesOf(k, lang).map(x => ({ english: x.english, text: punctuated(x.tokens, x.english), gloss: x.words.map(w => w.gloss).join(' ') }))])),
+        grammar: buildGuide(lang).sections.map(x => ({ title: x.title, topics: x.topics.map(t => ({ title: t.title, text: t.text, inThisLanguage: t.local, examples: t.examples.map(e => ({ form: e.native ?? e.words.map(w => w.form).join(' '), parts: e.words.map(w => w.seg).join(' '), gloss: e.words.map(w => w.gloss).join(' '), english: e.translation })) })) })),
         glossary: topicsOf(full.lexicon).map(t => ({ topic: t.title, words: t.groups.flatMap(g => g.words).map(e => [e.form, label(e)]) })),
         dictionary: { toEnglish: full.lexicon.map(e => [e.form, label(e)]).sort((a, b) => byText(a[0], b[0]) || byText(a[1], b[1])), fromEnglish: full.lexicon.map(e => [label(e).replace(/^to /, ''), e.form]).sort((a, b) => byText(a[0], b[0]) || byText(a[1], b[1])) },
-        mySentences: (opts.sentences ?? []).map(x => compose(x, full)).filter(x => !x.problems.length).map(x => ({ english: x.english, text: x.text, gloss: x.words.map(w => w.gloss).join(' '), structure: x.sentence }))
+        mySentences: (opts.sentences ?? []).map(x => compose(x, full)).filter(x => !x.problems.length).map(x => ({ english: x.english, text: punctuated(x.tokens, x.english), gloss: x.words.map(w => w.gloss).join(' '), structure: x.sentence }))
     }, null, 2);
 }
 

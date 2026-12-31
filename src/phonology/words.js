@@ -48,9 +48,11 @@ export function resolvePhonotactics(c = {}) {
     const vowels = extraV.length ? [...vowelsFor(c.vowels), ...extraV] : vowelsFor(c.vowels);
     const maxCluster = [2, 3].includes(Number(c.maxCluster)) ? Number(c.maxCluster) : 3;
     const onsetChosen = Array.isArray(c.onsetClusters), codaChosen = Array.isArray(c.codaClusters);
-    const onset = onsetChosen ? resolveClusters(modelKey, 'onset', c.onsetClusters, maxCluster) : (model.clusters ?? []).filter(cl => cl.length <= maxCluster);
-    const coda = codaChosen ? resolveClusters(modelKey, 'coda', c.codaClusters, maxCluster) : [];
     const bias = c.soundBias ?? null;
+    // a sound the genre never uses (weight 0) is not in its clusters either
+    const usable = cl => [...cl].every(sym => [...(CONSONANT_CLASSES[sym] ?? []), sym].every(k => bias?.c?.[k] !== 0));
+    const onset = (onsetChosen ? resolveClusters(modelKey, 'onset', c.onsetClusters, maxCluster) : (model.clusters ?? []).filter(cl => cl.length <= maxCluster)).filter(usable);
+    const coda = codaChosen ? resolveClusters(modelKey, 'coda', c.codaClusters, maxCluster).filter(usable) : [];
     return {
         modelKey, model, vowels, maxCluster, onsetChosen, codaChosen, onset, coda,
         extraV, extraC,

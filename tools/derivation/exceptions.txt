@@ -35,3 +35,27 @@
 + agent flatterer < flattery
 + act conspiracy < conspire
 + compound homeworld < home + world
+# Words reserved to a genre (tools/lexicon/17-beastfolk-alien-wasteland.txt)
+- ravenous plumage hatchery soundless
++ adjective furred < fur
++ adjective clawed < claw
++ adjective feathered < feather
++ act hibernation < hibernate
++ compound pawprint < paw + print
++ compound bloodlust < blood + lust
++ act abduction < abduct
++ act dissection < dissect
++ act assimilation < assimilate
++ act mutation < mutate
++ privative shapeless < shape
++ compound wasteland < waste + land
++ agent wastelander < wasteland
++ agent looter < loot
++ compound scrapyard < scrap + yard
++ compound highway < high + way
++ compound sandstorm < sand + storm
++ act contamination < contaminate
++ result contaminated < contaminate
++ result abandoned < abandon
++ result collapsed < collapse
++ adjective starving < starve

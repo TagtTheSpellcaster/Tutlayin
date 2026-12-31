@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import { generateLanguage } from '../src/engine.js';
 import { generateNames } from '../src/names.js';
 import { LETTER_IPA, ipaWord, stressOf } from '../src/ipa.js';
-import { spokenParts } from '../src/speech/pauses.js';
+import { spokenParts, punctuated, withoutMarks, quoted, apart } from '../src/speech/pauses.js';
 import { PHONEMES, soundsOf, toEspeak } from '../src/speech/phonemes.js';
 import { varyWords, varySounds } from '../src/speech/humanize.js';
+import { tokenText } from '../src/syntax/realize.js';
 import { VOICES, DEFAULT_VOICE, MANNERS, DEFAULT_MANNER, SPEED } from '../src/speech/voices.js';
 import { speak } from '../src/speech/voice.js';
 import { readVoice, voiceSettingsHtml } from '../src/ui/listen.js';
@@ -43,15 +44,34 @@ test('speech: the pauses fall between clauses and never change the words', () =>
     assert.ok(two > 15);
 });
 
-test('speech: the voice rises only in yes/no questions that nothing else marks', () => {
+test('speech: the voice rises in every question, whatever else marks it', () => {
     const systems = new Set();
     for (const L of LANGUAGES) for (const s of L.samples) {
         const { tone } = spokenParts(s.tokens, s.english);
-        if (/^(Do you understand|Can you help me)\?/.test(s.english)) { systems.add(L.syntax.questions.system); assert.equal(tone, L.syntax.questions.system === 'intonation' ? '?' : '.', `${L.spec.seed} ${s.english}`); }
-        if (/^(Who|What) /.test(s.english)) assert.equal(tone, '.');
+        if (/^(Do you understand|Can you help me)\?/.test(s.english)) { systems.add(L.syntax.questions.system); assert.equal(tone, '?', `${L.spec.seed} ${s.english}`); }
+        if (/^(Who|What) /.test(s.english)) assert.equal(tone, '?');
         if (s.english === 'Help me!') assert.equal(tone, '!');
+        if (/^I am (hungry|small)/.test(s.english)) assert.equal(tone, '.');
     }
     assert.ok(systems.has('intonation') && systems.size > 1, [...systems].join());
+});
+
+test('punctuation: the final mark is that of the English, commas fall at the pauses, and the words stay as they are', () => {
+    let commas = 0;
+    for (const L of LANGUAGES) for (const { english, tokens } of [...L.samples, ...L.texts.flatMap(t => t.lines.map(l => ({ english: l.en, tokens: l.tokens })))]) {
+        const text = punctuated(tokens, english), end = english.replace(/ \([^()]*\)$/, '').replace(/”|"$/, '').at(-1);
+        assert.equal(withoutMarks(text), tokenText(tokens), english);
+        assert.equal(text.replace(/”$/, '').at(-1), end, `${english} => ${text}`); assert.doesNotMatch(text, /[,:][,:.?!]|\s[,:.?!]/, text);
+        if (tokens.every(t => t.kind === 'word')) { const { clauses } = spokenParts(tokens, english); assert.equal((text.match(/[,:]/g) ?? []).length, clauses.length - 1, `${english} => ${text}`); commas += clauses.length > 1; }
+    }
+    assert.ok(commas > 30, String(commas));
+    const word = (form, more) => ({ kind: 'word', form, parts: [{ text: form, kind: 'stem' }], ...more });
+    const say = [word('said')], quote = quoted([word('I'), word('come')]);
+    assert.equal(punctuated([...say, ...apart(quote)], 'He said: "I come."'), 'said: “I come.”');
+    assert.equal(punctuated([...apart(quote), ...say], 'He said: "I come."'), '“I come”, said.');
+    assert.equal(punctuated([word('stone'), word('heart')], 'a heart of stone'), 'stone heart');
+    assert.equal(punctuated([{ kind: 'alts', options: [[word('a')], [word('b')]] }, word('c')], '[A|B] c?'), '[a|b] c?');
+    assert.equal(punctuated([{ kind: 'alts', options: [[word('a')], [word('b')]] }, word('c')], '[A|B] c?', undefined, true), 'a c?');
 });
 
 test('speech: the variations are drawn from the text, and keep long and short vowels apart', () => {

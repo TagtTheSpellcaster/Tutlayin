@@ -7,7 +7,7 @@
 // The language itself is not touched: withWords() returns another one with a longer lexicon. Names, script, grammar and description are made from the
 // original, since they take the lexicon as a sample. Pure and deterministic, no DOM.
 import { createWordFactory } from '../phonology/words.js';
-import { isShort, conflictsWithFilters, genreExcludes } from './select.js';
+import { isShort, conflictsWithFilters, genreExcludes, reservedElsewhere } from './select.js';
 import { applyDerivation } from '../derivation/derive.js';
 import { hasRoots, createRootFactory, breakPlurals } from '../morphology/rootpattern.js';
 import { genderOfNew } from '../morphology/gender.js';
@@ -83,8 +83,8 @@ export function withWords(lang, ids, vocabulary, derivations = []) {
     return Object.freeze({ ...lang, lexicon: [...lang.lexicon, ...[...added.values()].sort((a, b) => (a.id < b.id ? -1 : 1))] });
 }
 
-// Why the language would not have had the word by itself: 'setting' (era or biome), 'genre', or null.
-export const whyLeftOut = (e, spec) => conflictsWithFilters(e, spec) ? 'setting' : genreExcludes(e, spec) ? 'genre' : null;
+// Why the language would not have had the word by itself: 'setting' (era or biome), 'reserved' (to another genre), 'genre', or null.
+export const whyLeftOut = (e, spec) => conflictsWithFilters(e, spec) ? 'setting' : reservedElsewhere(e, spec) ? 'reserved' : genreExcludes(e, spec) ? 'genre' : null;
 
 // The senses of the dictionary a text can mean, among those the language does not have: the whole name first, then (more: true) names that begin with it,
 // then those that contain it. kind: noun, verb, adjective, adverb, or null for all of them.

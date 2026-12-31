@@ -261,7 +261,7 @@ export const composedListHtml = list => list.length ? list.map((made, i) => `<di
 
 // Words made on request (../lexicon/on-request.js). A button carries the ids to make (data-make) and, for a word typed in the form, the place it goes to.
 const makeButton = (entries, text, path = '') => `<button type="button" class="btn good" data-make="${esc(entries.map(e => e.id).join(' '))}"${path ? ` data-for="${esc(path)}"` : ''}>${esc(text)}</button>`;
-const LEFT_OUT = { setting: 'outside the era or the biome of this language', genre: 'the genre of this language avoids it' };
+const LEFT_OUT = { setting: 'outside the era or the biome of this language', genre: 'the genre of this language avoids it', reserved: 'a word of another genre' };
 // senses: entries of the dictionary; why: entry -> a key of LEFT_OUT or null
 export function sensesHtml(senses, why, text, path = '') {
     if (!text) return '';

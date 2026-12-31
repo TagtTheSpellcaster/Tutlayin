@@ -367,3 +367,6 @@ a:long + boat => longboat
 a:long + house => longhouse
 a:high + land => highland
 a:low + land => lowland
+
+## Words reserved to a genre
+light + year => light-year

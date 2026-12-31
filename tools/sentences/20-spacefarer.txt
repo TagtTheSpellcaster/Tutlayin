@@ -1,0 +1,44 @@
+@genre spacefarer
+
+## Air and hull
+The airlock is closed. | S=the airlock:n | V=be:v | O=closed:a
+Close the airlock! | mood=imperative | V=close:v | O=the airlock:n
+We need oxygen. | S=WE_IN | V=need:v | O=oxygen:n
+The [filter|pump] is broken. | S=the filter:n|pump:n | V=be:v | O=broken:a
+There is a leak in the cockpit. | S=a leak:n | V=exist:v | A=in>the cockpit:n
+I cannot breathe. | S=I | V=breathe:v/neg,can
+
+## Course and maneuvers
+The ship leaves the station. | S=the ship:n | V=leave:v | O=the station:n
+We enter the atmosphere. | S=WE_IN | V=enter:v | O=the atmosphere:n
+The descent is dangerous. | S=the descent:n | V=be:v | O=dangerous:a
+The captain knows the coordinates. | S=the captain:n | V=know:v | O=the coordinates:n
+The [thruster|engine] is ready. | S=the thruster:n|engine:n | V=be:v | O=ready:a
+
+## Signals and rescue
+We hear a distress call. | S=WE_IN | V=hear:v | O=a distress_call:n
+The signal is [weak|strong]. | S=the signal:n | V=be:v | O=weak:a|strong:a
+Answer me! | mood=imperative | V=answer:v | O=ME
+The lander is lost. | S=the lander:n | V=be:v | O=lost:a
+The passengers are safe. | S=the pl passenger:n | V=be:v | O=safe:a
+
+## Life on board
+The crew sleeps. | S=the crew:n | V=sleep:v
+The medic helps the passenger. | S=the medic:n | V=help:v | O=the passenger:n
+The mechanic repairs the pump again and again. | S=the mechanic:n | V=repair:v/iter | O=the pump:n
+The shift is very long. | S=the shift:n | V=be:v | O=very long:a
+We count the capsules. | S=WE | V=count:v | O=the pl capsule:n
+The water is cold. | S=the water:n | V=be:v | O=cold:a
+
+## Worlds and colonies
+The planet is [habitable|barren]. | S=the planet:n | V=be:v | O=habitable:a|barren:a
+The settlers explore the frontier. | S=the pl settler:n | V=explore:v | O=the frontier:n
+The colony has three domes. | S=the colony:n | V=have:v | O=#3 dome:n
+There is ice under the dust. | S=ice:n | V=exist:v | A=under>the dust:n
+
+## Home and distance
+My child does not know the homeworld. | S=my child:n | V=know:v/neg | O=the homeworld:n
+I remember the [homeworld|sun]. | S=I | V=remember:v | O=the homeworld:n|sun:n
+My friend is on the satellite. | S=my friend:n | V=be:v | A=on>the satellite:n
+We will not return. | S=WE | V=return:v/neg | tense=future
+The world is large. | S=the world:n | V=be:v | O=large:a

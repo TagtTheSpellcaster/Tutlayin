@@ -39,9 +39,11 @@ const GENRE_STATUS = {
     women: { kind: 'secret', text: 'A secret language, handed down between women and not taught to outsiders.' },
     machine: { kind: 'machine', text: 'Working language of machines, learned by human operators as a second language.' },
     merchant: { kind: 'trade', text: 'Language of trade, widely used as a second language.' },
-    war: { kind: 'military', text: 'Language of command in the armies of the speakers.' }
+    war: { kind: 'military', text: 'Language of command in the armies of the speakers.' },
+    court: { kind: 'court', text: 'Language of the court and its chancery, learned by officials, envoys and all who seek an audience.' },
+    spacefarer: { kind: 'working', text: 'Working language of ships and stations, shared by crews of different origins.' }
 };
-const GENRE_SCALE = { thieves: 0.02, women: 0.02, machine: 0.5, merchant: 0.6, war: 0.2, giant: 0.1, draconic: 0.01, infernal: 0.02, arcane: 0.03 };
+const GENRE_SCALE = { thieves: 0.02, women: 0.02, machine: 0.5, merchant: 0.6, war: 0.2, giant: 0.1, draconic: 0.01, infernal: 0.02, arcane: 0.03, court: 0.05, spacefarer: 0.5 };
 const ORDER = { SVO: ['Subject–verb–object', 'subject–verb–object'], SOV: ['Subject–object–verb', 'subject–object–verb'], VSO: ['Verb–subject–object', 'verb–subject–object'], VOS: ['Verb–object–subject', 'verb–object–subject'], OSV: ['Object–subject–verb', 'object–subject–verb'], OVS: ['Object–verb–subject', 'object–verb–subject'] };
 
 const roundSig = (n, d = 2) => { if (n < 10) return Math.round(n); const p = 10 ** (Math.floor(Math.log10(n)) - d + 1); return Math.round(n / p) * p; };

@@ -27,11 +27,12 @@ be
     society.hoard_goods society.corner_the_market action.summon_people action.gather_people action.hesitate action.overeat action.overwork action.oversleep action.overflow
     taboo.shit_v taboo.piss_v taboo.fart_v taboo.swear taboo.fuck_off taboo.piss_off taboo.get_lost taboo.shut_up taboo.drop_dead taboo.pass_away taboo.relieve_oneself
     taboo.cuss taboo.blaspheme taboo.bugger_off taboo.kiss_my_arse taboo.go_fuck_oneself taboo.wank taboo.belch_v taboo.puke_v taboo.spit taboo.ejaculate taboo.masturbate
+    society.abdicate society.curtsy space.undock space.leak_v space.accelerate space.decelerate
     taboo.defecate taboo.urinate taboo.menstruate taboo.go_to_the_privy taboo.expose_oneself taboo.strip_naked taboo.go_naked
 - about that
     verb.think verb.dream
 - against
-    society.rebel society.revolt
+    society.rebel society.revolt society.conspire
 - at
     verb.arrive verb.look verb.shout verb.laugh verb.smile animal.glare
 - for
@@ -43,12 +44,12 @@ be
 - on
     society.snitch_v society.grass society.speculate
 - over
-    verb.jump
+    verb.jump society.reign_v
 - to
     verb.come verb.go verb.return verb.travel verb.walk verb.run verb.swim verb.fly verb.listen society.belong family.send_a_letter faith.pray faith.genuflect faith.bow
     society.migrate action.lie
 - with
-    verb.fight society.negotiate society.cooperate society.compete war.skirmish_v family.swear_sisterhood abstract.bargain society.haggle action.talk taboo.copulate
+    verb.fight society.negotiate society.cooperate society.compete war.skirmish_v family.swear_sisterhood abstract.bargain society.haggle society.plead action.talk taboo.copulate
     taboo.fornicate
 ?
     verb.drink verb.eat verb.leave verb.enter verb.exit verb.climb verb.cross verb.follow verb.lead verb.stop verb.turn verb.move verb.watch verb.smell verb.ask verb.answer
@@ -66,7 +67,7 @@ be
     nature.mock nature.shake nature.awaken animal.circle animal.hatch nature.feed nature.digest nature.spawn nature.colonize society.graze society.herd society.drive
     society.load society.ride society.raid society.pack technology.boot technology.synchronize technology.scan technology.compute technology.process technology.power_down
     technology.power_up technology.shut_down technology.halt technology.buffer_v society.burgle society.cheat society.evade society.flee society.bid society.appraise
-    society.weigh society.measure society.count_v society.tally society.import_v society.export_v society.tax action.rule action.obey action.command action.forgive
+    society.weigh society.measure society.count_v society.tally society.import_v society.export_v society.tax action.rule action.obey action.command action.forgive space.refuel space.vent space.settle space.explore
     action.heal action.judge action.accept action.sign action.study action.light action.rewrite action.reread craft.unwind quality.strengthen quality.widen quality.lengthen
     quality.deepen quality.heighten quality.warm quality.darken quality.brighten quality.whiten quality.blacken quality.redden quality.sweeten quality.thicken quality.shorten
     quality.thin quality.tighten quality.lighten quality.clean quality.wet quality.fill quality.empty society.unload taboo.fuck
@@ -118,7 +119,7 @@ be
     technology.overwrite technology.erase technology.store technology.optimize technology.diagnose technology.fabricate technology.lock technology.unlock technology.align
     technology.target society.lift society.nick society.filch society.snatch society.mug society.swindle society.con society.counterfeit society.fence_v society.smuggle
     society.case society.shadow society.tail society.stake_out society.cover society.bribe_v society.blackmail society.double_cross society.hang society.flog society.arrest
-    society.imprison society.invoice society.levy society.fine action.seek action.protect action.reward action.welcome action.drop action.honor action.miss action.rebuild
+    society.imprison society.invoice society.levy society.fine society.usurp society.dismiss space.terraform action.seek action.protect action.reward action.welcome action.drop action.honor action.miss action.rebuild
     action.undo action.redo action.remake action.retake action.recall action.overburn society.uncover taboo.curse_at taboo.lie_with taboo.insult taboo.spit_on taboo.sneer_at
     taboo.jeer_at taboo.mock_to_one_s_face taboo.call_names taboo.shame_publicly taboo.slander taboo.tell_off taboo.screw taboo.shag taboo.bang taboo.bonk taboo.hump
     taboo.mount taboo.spew taboo.suck taboo.lick taboo.grope taboo.fondle taboo.bugger taboo.take taboo.know_carnally taboo.deflower taboo.violate
@@ -130,10 +131,10 @@ be
 ! on
     verb.put craft.lay magic.inscribe
 ! that
-    verb.imagine verb.find magic.foretell animal.claim technology.acknowledge society.inform action.warn
+    verb.imagine verb.find space.discover magic.foretell animal.claim technology.acknowledge society.inform action.warn
 ! to
     verb.give verb.tell verb.show verb.invite verb.carry verb.bring verb.send verb.tie verb.sell clothing.fasten family.confide family.pledge family.give_away faith.offer
-    faith.pour_out technology.transmit technology.relay_v society.lend society.owe society.repay society.ship society.refund action.connect
+    faith.pour_out technology.transmit technology.relay_v society.lend society.owe society.repay society.ship society.refund society.bestow society.grant action.connect
 ! to that
     verb.say verb.whisper faith.proclaim action.promise
 ! want

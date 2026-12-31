@@ -24,7 +24,7 @@ export const participle = verb => verb === 'square-up' ? 'squared up' : firstWor
 export const gerund = verb => verb === 'square-up' ? 'squaring up' : firstWord(verb, v => v === 'be' ? 'being' : /ie$/.test(v) ? `${v.slice(0, -2)}ying` : /[^eoy]e$/.test(v) ? `${v.slice(0, -1)}ing` : `${doubled(v)}ing`);
 
 const PLURALS = { child: 'children', man: 'men', woman: 'women', person: 'people', foot: 'feet', tooth: 'teeth', goose: 'geese', ox: 'oxen', sheep: 'sheep', deer: 'deer', leaf: 'leaves', half: 'halves', calf: 'calves', loaf: 'loaves', elf: 'elves', self: 'selves', dwarf: 'dwarves', lowlife: 'lowlifes',
-    talisman: 'talismans', dice: 'dice', chassis: 'chassis', matrix: 'matrices', codex: 'codices', clothing: 'clothing', kin: 'kin', ...Object.fromEntries(['hero', 'potato', 'tomato', 'echo', 'volcano', 'tornado', 'torpedo', 'cargo'].map(w => [w, `${w}es`])) };
+    talisman: 'talismans', dice: 'dice', debris: 'debris', regalia: 'regalia', chassis: 'chassis', matrix: 'matrices', codex: 'codices', clothing: 'clothing', kin: 'kin', ...Object.fromEntries(['hero', 'potato', 'tomato', 'echo', 'volcano', 'tornado', 'torpedo', 'cargo'].map(w => [w, `${w}es`])) };
 const PATTERNS = [[/([ml])ouse$/, '$1ice'], [/(wol|scar|shel|thie)f$/, '$1ves'], [/(li|wi|kni)fe$/, '$1ves'], [/(fish|[er]craft)$/, '$1'], [/man$/, 'men'], [/([sx])is$/, '$1es'], [/(s|x|z|ch|sh)$/, '$1es'], [/([^aeiou])y$/, '$1ies'], [/$/, 's']];
 const NOT_MEN = /(hu|sha|ger|ro)man$/, SINGULAR_S = /(ss|us|is|gas|canvas|geas|lens|cyclops|xiphos|peplos|rhinoceros)$/;
 // "Scissors", "goods", "old ways": the dictionary has the plural itself.
@@ -32,7 +32,7 @@ const headWord = lemma => /^\S+ (of|in|at|on|with|to|from) /.test(lemma) ? lemma
 export const isPluralNoun = lemma => { const w = headWord(lemma); return /s$/.test(w) && !SINGULAR_S.test(w); };
 const pluralWord = w => PLURALS[w] ?? (NOT_MEN.test(w) ? `${w}s` : /s$/.test(w) && !SINGULAR_S.test(w) ? w : w.replace(...PATTERNS.find(([re]) => re.test(w))));
 // "Man of war" and "mother-in-law" have the plural on the first word, the other compounds on the last.
-export const pluralNoun = lemma => /^\S+ (of|in|at|on|with|to|from) /.test(lemma) ? lemma.replace(/^\S+/, pluralWord) : /-in-law$/.test(lemma) ? lemma.replace(/^[^-]+/, pluralWord) : lemma.replace(/\S+$/, pluralWord);
+export const pluralNoun = lemma => /^\S+ (of|in|at|on|with|to|from) /.test(lemma) ? lemma.replace(/^\S+/, pluralWord) : /-in-(law|waiting)$/.test(lemma) ? lemma.replace(/^[^-]+/, pluralWord) : lemma.replace(/\S+$/, pluralWord);
 
 const DEGREES = { good: 'better', bad: 'worse', far: 'farther', little: 'less', many: 'more', much: 'more' };
 const syllables = w => (w.replace(/e$/, '').match(/[aeiouy]+/g) ?? []).length || 1;

@@ -4,6 +4,7 @@
 // Source format (one block per file, see the .txt files):
 //   @domain war            default domain for the following lines
 //   @era a,b  @culture a,b  @biome a,b  @region a,b  @tags a,b   defaults (empty value resets)
+//   @genres a,b           words reserved to these genres (also a group option)
 //   @animacy human         default animacy of nouns (default: inanimate)
 //   @tier common           default tier (default: domain)
 //   ## group | tags=a,b | era=a,b | culture=a,b | biome=a,b | animacy=human | tier=common | domain=x
@@ -29,7 +30,7 @@ const added = [], skipped = [], pendingRels = [];
 
 const sources = fs.readdirSync(path.dirname(fileURLToPath(import.meta.url))).filter(f => f.endsWith('.txt')).sort();
 for (const f of sources) {
-    const D = { domain: null, era: [], culture: [], biome: [], region: [], tags: [], animacy: 'inanimate', tier: 'domain' };
+    const D = { domain: null, era: [], culture: [], biome: [], region: [], tags: [], genres: [], animacy: 'inanimate', tier: 'domain' };
     let G = null;
     const lines = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), f), 'utf8').split('\n');
     lines.forEach((raw, ln) => {
@@ -41,7 +42,7 @@ for (const f of sources) {
             const m = line.match(/^@(\w+)\s*(.*)$/);
             const [, key, val] = m;
             if (key === 'domain') { if (!DOMAINS.includes(val)) throw new Error(`${where}: unknown domain ${val}`); D.domain = val; }
-            else if (['era', 'culture', 'biome', 'region', 'tags'].includes(key)) D[key] = list(val);
+            else if (['era', 'culture', 'biome', 'region', 'tags', 'genres'].includes(key)) D[key] = list(val);
             else if (key === 'animacy' || key === 'tier') D[key] = val || (key === 'tier' ? 'domain' : 'inanimate');
             else throw new Error(`${where}: unknown directive ${key}`);
             G = null;
@@ -49,10 +50,10 @@ for (const f of sources) {
         }
         if (line.startsWith('##')) {
             const [name, ...opts] = line.slice(2).split('|').map(x => x.trim());
-            G = { group: name, domain: D.domain, tags: [], era: D.era, culture: D.culture, biome: D.biome, region: D.region, animacy: D.animacy, tier: D.tier };
+            G = { group: name, domain: D.domain, tags: [], era: D.era, culture: D.culture, biome: D.biome, region: D.region, genres: D.genres, animacy: D.animacy, tier: D.tier };
             for (const o of opts) {
                 const [k, v] = o.split('=').map(x => x.trim());
-                if (['tags', 'era', 'culture', 'biome', 'region'].includes(k)) G[k] = list(v ?? '');
+                if (['tags', 'era', 'culture', 'biome', 'region', 'genres'].includes(k)) G[k] = list(v ?? '');
                 else if (['animacy', 'tier', 'domain'].includes(k)) G[k] = v;
                 else throw new Error(`${where}: unknown group option ${k}`);
             }
@@ -81,7 +82,7 @@ for (const f of sources) {
             const features = pos === 'noun' ? { animacy: G.animacy } : pos === 'verb' ? { transitivity } : {};
             const entry = { id, lemma, ...(gloss ? { gloss } : {}), pos, domain: G.domain, group: G.group, tier: G.tier,
                 region: [...G.region], culture: [...G.culture], biome: [...G.biome], era: [...G.era],
-                tags: [...new Set([...G.tags, ...D.tags])], features, relations: {} };
+                tags: [...new Set([...G.tags, ...D.tags])], ...(G.genres.length ? { genres: [...G.genres] } : {}), features, relations: {} };
             ids.add(id); senses.add(key); vocabulary.push(entry); added.push(entry);
         }
     });

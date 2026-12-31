@@ -4,6 +4,15 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.7.0
+- **Two genres**: *Court tongue* (empires, nobility, high elves: fusional, verb-final, no articles; rank, protocol, succession, alliances, intrigue) and *Spacefarers* (crews, stations, colonies: isolating, short words, very few sibilants; air, hull, course, signals, colonies). Each has its sounds, vocabulary weights, about thirty sentences, names, numerals, calendar, script, loans and description.
+- **144 new words**, 72 for each genre (`tools/lexicon/16-court-spacefarers.txt`). They are **reserved**: the new field `genres` of the dictionary names the only genres that choose the word by themselves. The other languages can have it on request, and the button says that it is a word of another genre. The vocabulary manager shows the field and can change it.
+- Court names have titles of their own (*emperor, empress, prince, duke*…).
+- `tools/derivation/build.mjs` gives again the pairs of `data/derivations.json`: run as it was, it would have added 22 pairs with taboo words. A word every language may have is never derived from a reserved one.
+- English of the composer: *ladies-in-waiting*, and *debris* and *regalia* without a plural ending.
+- Consequence for existing seeds: none. The dictionary has a new fingerprint, so a language code made before gives the usual warning.
+- Tests: `reserved-words.test.mjs`, `genres.test.mjs`.
+
 ## 2.6.0
 - **Tones**: the *Voice* menu has a new choice, *Tone*: plain (the usual one), angry, afraid, sad, solemn. It holds for every ▶ button and is kept in the browser with the voice. Each tone changes pitch, melody, speed, loudness, brightness and pauses (`src/speech/voices.js`, `src/speech/manner.js`).
 - In every tone the questions that only the voice marks still rise.

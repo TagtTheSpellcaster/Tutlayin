@@ -15,7 +15,7 @@ const VOWEL_SET = new Set(['a', 'e', 'i', 'o', 'u', 'y', 'ø', 'æ']);
 const share = (words, pred) => words.filter(pred).length / words.length;
 
 test('genre definitions only use valid options, models, cluster sets and phonetic classes', () => {
-    assert.equal(GENRE_IDS.length, 18);
+    assert.equal(GENRE_IDS.length, 20);
     for (const g of Object.values(GENRES)) {
         for (const [k, v] of Object.entries(g.grammar)) assert.ok(OPTIONS[k]?.includes(v), `${g.id}.grammar.${k}=${v}`);
         assert.ok(MODEL[g.sound.consonants], `${g.id} consonants`);
@@ -99,7 +99,9 @@ test('semantics: each genre selects its own specialised vocabulary', () => {
         nomad: ['yurt', 'migrate', 'steppe', 'mare\'s milk'],
         sacred: ['altar', 'litany', 'pilgrimage', 'absolve'],
         undead: ['crypt', 'wraith', 'exhume', 'sarcophagus'],
-        merchant: ['tariff', 'haggle', 'ledger', 'caravanserai']
+        merchant: ['tariff', 'haggle', 'ledger', 'caravanserai'],
+        court: ['vizier', 'etiquette', 'abdicate', 'illegitimate'],
+        spacefarer: ['airlock', 'homeworld', 'terraform', 'habitable']
     };
     assert.deepEqual(Object.keys(expect).sort(), [...GENRE_IDS].sort());
     for (const [id, words] of Object.entries(expect)) {
@@ -196,6 +198,6 @@ test('genre profile: the culture / biome / era a genre selects exist in the dict
             assert.ok((g.semantics[dims[k]]?.[v] ?? 0) > 0, `${g.id}: ${k} "${v}" is not weighted by the genre`);
         }
     }
-    // only where the genre has an identity: no genre selects all three dimensions
-    assert.ok(Object.values(GENRES).every(g => Object.keys(g.profile).length < 3));
+    // only where the genre has an identity: the spacefarers alone select all three dimensions
+    assert.deepEqual(Object.values(GENRES).filter(g => Object.keys(g.profile).length === 3).map(g => g.id), ['spacefarer']);
 });

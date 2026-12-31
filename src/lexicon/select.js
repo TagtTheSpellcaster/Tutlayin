@@ -31,7 +31,9 @@ export function genreBonus(e, sem) {
 }
 
 const excludedByGenre = (e, sem) => !!sem && e.tier !== 'core' && (sem.exclude?.domains?.includes(e.domain) || e.tags.some(t => sem.exclude?.tags?.includes(t)));
-export const genreExcludes = (e, spec) => excludedByGenre(e, spec.semantics);
+// Words reserved to a genre (`genres` in the dictionary): the other languages never choose them, so adding some changes no other language.
+export const reservedElsewhere = (e, spec) => !!e.genres?.length && !e.genres.includes(spec.genre);
+export const genreExcludes = (e, spec) => excludedByGenre(e, spec.semantics) || reservedElsewhere(e, spec);
 
 // Choices made in the filters are respected, not just preferred. Eras are ordered: an entry is excluded when every era it belongs to
 // is later than the latest era chosen (no plasma rifle in a medieval language); earlier things stay (a medieval language still knows
@@ -72,10 +74,10 @@ function articleAllowed(entry, mode) {
 // against its limit, so they never displace other words and the forms of the other words do not change. The groups ending in _basic are
 // always added; of the rest a share is drawn from the seed, larger for some genres and smaller for others.
 const TABOO_SHARE = 0.35;
-const TABOO_SHARE_BY_GENRE = { orcish: 0.65, giant: 0.55, undead: 0.5, infernal: 0.6, war: 0.6, thieves: 0.65, marine: 0.5, nomad: 0.45, sacred: 0.12, fey: 0.15, machine: 0.12, hive: 0.1, arcane: 0.2, women: 0.25 };
+const TABOO_SHARE_BY_GENRE = { orcish: 0.65, giant: 0.55, undead: 0.5, infernal: 0.6, war: 0.6, thieves: 0.65, marine: 0.5, nomad: 0.45, sacred: 0.12, fey: 0.15, machine: 0.12, hive: 0.1, arcane: 0.2, women: 0.25, court: 0.15, spacefarer: 0.5 };
 export function tabooEntries(vocabulary, spec) {
     const share = TABOO_SHARE_BY_GENRE[spec.genre] ?? TABOO_SHARE;
-    return vocabulary.filter(e => e.domain === 'taboo' && !excludedByGenre(e, spec.semantics) && !conflictsWithFilters(e, spec)
+    return vocabulary.filter(e => e.domain === 'taboo' && !genreExcludes(e, spec) && !conflictsWithFilters(e, spec)
         && (e.group.endsWith('_basic') || hash(`taboo|${spec.seed}|${e.id}`) % 1000 < share * 1000));
 }
 
@@ -87,7 +89,7 @@ export function selectEntries(vocabulary, spec, limit = spec.genre ? MAX_LEXICON
         // equal scores are ordered by a fixed hash of the id (not the seed): the selected senses stay the same for every seed,
         // but they are spread over the whole dictionary instead of always being its first entries
         .map((e, index) => ({ e, index, order: hash(`select|${e.id}`), score: score(e, spec), group: GROUP_OF[e.pos] }))
-        .filter(x => x.e.domain !== 'taboo' && articleAllowed(x.e, spec.articles) && !excludedByGenre(x.e, spec.semantics) && !conflictsWithFilters(x.e, spec) && !numeralBeyondSystem(x.e, spec));
+        .filter(x => x.e.domain !== 'taboo' && articleAllowed(x.e, spec.articles) && !genreExcludes(x.e, spec) && !conflictsWithFilters(x.e, spec) && !numeralBeyondSystem(x.e, spec));
     const byScore = (a, b) => b.score - a.score || a.order - b.order || a.index - b.index;
     const chosen = [];
     const seen = new Set();
@@ -96,7 +98,8 @@ export function selectEntries(vocabulary, spec, limit = spec.genre ? MAX_LEXICON
     // sentences cannot force an entry the filters rule out; such sentences are skipped instead
     required = required.filter(e => !conflictsWithFilters(e, spec));
     const needed = new Set(required.map(e => e.id));
-    ranked.filter(x => x.e.tier === 'core' || needed.has(x.e.id)).forEach(add);
+    // the words reserved to the genre are its own: they all come in, whatever room the kinds of word below leave
+    ranked.filter(x => x.e.tier === 'core' || needed.has(x.e.id) || x.e.genres?.length).forEach(add);
     required.filter(e => !seen.has(e.id) && articleAllowed(e, spec.articles)).forEach(e => add({ e }));
     // With a genre the specialised nouns, verbs and adjectives come first; numerals and function words are capped lower.
     const plan = spec.genre

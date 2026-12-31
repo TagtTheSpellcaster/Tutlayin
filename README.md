@@ -326,7 +326,7 @@ A suffix whose second form would be confused with another suffix does not altern
 
 ### Words made on request
 `src/lexicon/on-request.js`. `withWords(lang, ids, vocabulary, derivations)` returns the language with a longer lexicon; the original is not touched.
-- **Which**: the nouns, verbs, adjectives and adverbs of the dictionary, also those the era, the biome or the genre had left out (the button says so). Not the words of the grammar, nor *be, have* and *than* where the language does without them.
+- **Which**: the nouns, verbs, adjectives and adverbs of the dictionary, also those the era, the biome or the genre had left out, and those reserved to another genre (the button says so). Not the words of the grammar, nor *be, have* and *than* where the language does without them.
 - **Form**: a root of the mother language with a random stream of its own, then the sound changes. Where `data/derivations.json` derives the word from others it is built from them, with the affixes and the compounds of the language, and missing bases are made too; if the result would equal another word, it keeps its older shape or gets a root of its own. Always inherited, never a loan.
 - **Grammar**: gender (`genderOfNew` in `src/morphology/gender.js`), inflection class, roots, patterns and broken plurals by the rules the other words follow.
 - **No order**: a form depends on the language and the word, not on the other words made. It never equals a word of the generated lexicon, but two words made on request can be homonyms: with all the missing words made at once about one in five has a twin, with a hundred of them hardly one pair.
@@ -361,7 +361,7 @@ The buttons under the name of a generated language:
 - Junction: if joining stem and affix creates a forbidden consonant cluster, the last vowel of the stem is inserted as a linking vowel.
 
 ## Language genres
-`src/genres.js` defines 18 genres: war, orcish, giant, marine, fey, draconic, dwarven, infernal, arcane, machine, hive, women (secret women's tongue in the manner of Nüshu), artisan (craftsmen's cant), thieves, nomad, sacred, undead and merchant (trade pidgin).
+`src/genres.js` defines 20 genres: war, orcish, giant, marine, fey, draconic, dwarven, infernal, arcane, machine, hive, women (secret women's tongue in the manner of Nüshu), artisan (craftsmen's cant), thieves, nomad, sacred, undead, merchant (trade pidgin), court (empires and nobility) and spacefarer (crews, stations, colonies).
 
 A genre has four parts:
 1. **Structure**: default values for the grammatical options (morphology, articles, word order, relations, plural, gender, adjective position). Only options you leave unset are filled; anything you choose yourself wins.
@@ -369,7 +369,11 @@ A genre has four parts:
 3. **Profile**: the culture, biome and era the interface selects with the genre (only where the genre has a clear identity). They are soft preferences you can change.
 4. **Semantics**: weights for dictionary domains, groups, tags, cultures, biomes and eras, and exclusions (a fey tongue has no war vocabulary). With a genre the lexicon grows from 600 to up to 900 entries.
 
-The dictionary (7,539 entries) is rebuilt from the sources in `tools/lexicon/*.txt` with `node tools/lexicon/build.mjs` (idempotent; it validates the result), then `node tools/validate.mjs`.
+**Reserved words**: an entry of the dictionary may have the field `genres`, the only genres that choose it by themselves; they take all of theirs (72 words for *court*, 72 for *spacefarer*). The other languages never do, so such words change none of them, but can have them on request (see *Words made on request*).
+
+Limits of the two genres of 2.7.0: the weights of sounds and words are estimates. *Court* has no levels of politeness in its grammar, only in its words. *Spacefarer* has the structure of the thieves' cant and the trade pidgin, and differs in sounds, words and classifiers (in about nine languages out of ten). With its biome, *space*, the language has no *river*, and the universal sentence that needs it is left out. *Queen* and *crew* are the entries of the hive and of the thieves, used for every queen and crew.
+
+The dictionary (7,683 entries) is rebuilt from the sources in `tools/lexicon/*.txt` with `node tools/lexicon/build.mjs` (idempotent; it validates the result), then `node tools/validate.mjs`.
 
 ## Sample sentences
 The sentences are shown in the *Texts* tab, in two columns:
@@ -402,7 +406,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
 - Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can`, `must` (`enter:v/neg,can`).
 - `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts; the language decides whether they stand before or after verb and object (see *Phrases of place and means*). The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
-- Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first).
+- Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first); words for one genre only go under `@genres` (see `16-court-spacefarers.txt`).
 
 ## Versioning
 See `CHANGELOG.md`. `MAJOR.MINOR.PATCH`: something of a new kind for the user, or old language codes that no longer load, raises MAJOR; any other new feature raises MINOR (patch back to 0), a bug fix raises PATCH. Update `src/version.js`, `package.json` and the top of the changelog together; `npm test` fails if they disagree.

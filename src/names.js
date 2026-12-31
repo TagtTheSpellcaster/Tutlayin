@@ -18,8 +18,9 @@ export const NAME_KINDS = Object.freeze([
 // Per-genre naming custom.
 //   person: 'single' (one name) | 'clan' (given + clan) | 'epithet' (given + epithet) | 'title' (title + given); mean = syllables of a given name
 //   words: lemmas that give the genre its flavour, added to the common stock of name words (animals, elements, colours...)
+//   titles: lemmas used before the name instead of the common ones (only with 'title')
 //   heads: lemmas added to the place-name heads (hill, ford, harbour...)
-const S = (person, mean, words, heads, domains) => Object.freeze({ person, mean, words: words.split(' '), heads: heads.split(' '), domains });
+const S = (person, mean, words, heads, domains, titles = []) => Object.freeze({ titles, person, mean, words: words.split(' '), heads: heads.split(' '), domains });
 const NAME_STYLES = Object.freeze({
     default: S('clan', 2.2, '', '', { heads: ['settlement', 'nature'], nouns: ['animal', 'nature', 'body'] }),
     war: S('epithet', 1.5, 'spear sword shield banner blade arrow axe wall', 'fort gate wall tower', { heads: ['war', 'settlement'], nouns: ['weapon', 'war'] }),
@@ -39,7 +40,9 @@ const NAME_STYLES = Object.freeze({
     nomad: S('clan', 2.0, 'horse steppe wind herd tent', 'pasture steppe camp', { heads: ['nature'], nouns: ['animal', 'transport'] }),
     sacred: S('title', 2.8, 'dawn light grace star', 'temple shrine altar', { heads: ['faith', 'settlement'], nouns: ['faith'] }),
     undead: S('epithet', 2.4, 'bone grave shadow ash night', 'tomb grave crypt', { heads: ['settlement', 'faith'], nouns: ['body'] }),
-    merchant: S('clan', 1.7, 'coin salt silk grain scale', 'market harbour road bridge', { heads: ['settlement', 'transport'], nouns: ['object'] })
+    merchant: S('clan', 1.7, 'coin salt silk grain scale', 'market harbour road bridge', { heads: ['settlement', 'transport'], nouns: ['object'] }),
+    court: S('title', 2.7, 'crown jewel gold rose lion star silk', 'palace garden hall court', { heads: ['settlement'], nouns: ['clothing', 'nature'] }, ['emperor', 'empress', 'king', 'queen', 'prince', 'princess', 'duke', 'duchess', 'lord', 'lady']),
+    spacefarer: S('clan', 1.6, 'star comet dust signal moon light', 'station dock orbit crater', { heads: ['settlement', 'nature'], nouns: ['nature', 'space'] })
 });
 export const nameStyle = genre => NAME_STYLES[genre] ?? NAME_STYLES.default;
 
@@ -75,7 +78,7 @@ function pools(lexicon, spec) {
     return {
         style, epithetAdjs: adjectives, epithetNouns: stock,
         placeHeads: heads.length >= 3 ? heads : widen('noun', style.domains.heads), placeMods: [...stock, ...adjectives],
-        titles: lexicon.filter(e => e.pos === 'noun' && usable(e) && TITLES.includes(e.lemma))
+        titles: lexicon.filter(e => e.pos === 'noun' && usable(e) && (style.titles.length ? style.titles : TITLES).includes(e.lemma))
     };
 }
 

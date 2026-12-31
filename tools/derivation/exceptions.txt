@@ -27,3 +27,11 @@
 + result wounded < wound
 + result dead < die
 + result shot < shoot
+# Words reserved to a genre (tools/lexicon/16-court-spacefarers.txt)
+- barren discover dismiss gravity homage groundling
++ negative illegitimate < legitimate
++ agent courtier < court
++ agent petitioner < petition
++ agent flatterer < flattery
++ act conspiracy < conspire
++ compound homeworld < home + world

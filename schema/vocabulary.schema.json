@@ -159,6 +159,15 @@
           },
           "uniqueItems": true
         },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
         "features": {
           "type": "object",
           "additionalProperties": false,

@@ -33,6 +33,7 @@ const schema = {
                 region: strArr, culture: strArr, biome: strArr,
                 era: { type: 'array', items: { enum: [...ERAS] }, uniqueItems: true },
                 tags: strArr,
+                genres: { ...strArr, minItems: 1 },
                 features: { type: 'object', additionalProperties: false, properties: featureProps },
                 relations: {
                     type: 'object', additionalProperties: false,

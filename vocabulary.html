@@ -47,7 +47,7 @@
         <table>
             <thead><tr>
                 <th>#</th><th>ID</th><th>Lemma</th><th>Gloss</th><th>POS</th><th>Domain</th><th>Group</th><th>Tier</th>
-                <th>Region</th><th>Culture</th><th>Biome</th><th>Era</th><th>Tags</th><th>Features</th><th>Relations</th><th>Actions</th>
+                <th>Region</th><th>Culture</th><th>Biome</th><th>Era</th><th>Tags</th><th>Genres</th><th>Features</th><th>Relations</th><th>Actions</th>
             </tr></thead>
             <tbody id="vocabularyBody"></tbody>
         </table>
@@ -84,6 +84,7 @@
                 <label>Era<input id="entryEra" placeholder="ancient, medieval, futuristic"></label>
             </div>
             <label>Tags<input id="entryTags" placeholder="animal, domestic, fantasy"></label>
+            <label>Reserved to genres<input id="entryGenres" placeholder="empty: every genre"></label>
             <label>Features (JSON)<textarea id="entryFeatures">{}</textarea></label>
             <label>Relations (JSON, values are arrays of ids; inverses are added automatically)<textarea id="entryRelations">{}</textarea></label>
             <div id="entryFormError" class="validation-errors" hidden></div>

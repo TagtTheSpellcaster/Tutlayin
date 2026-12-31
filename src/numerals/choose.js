@@ -27,14 +27,15 @@ const GENRE_NUMERALS = Object.freeze({
     undead: { weights: { restricted: 2 } },
     fey: { weights: { vigesimal: 2, quinary: 2 } },
     marine: { weights: { quinary: 2 } },
-    artisan: { weights: { duodecimal: 4 } }
+    artisan: { weights: { duodecimal: 4 } },
+    spacefarer: { weights: {}, classifiers: 3 }
 });
 
 // The counting base each genre uses unless the user picks another (genres not listed fall back to the weighted draw of the seed).
 export const GENRE_DEFAULT = Object.freeze({
     dwarven: 'vigesimal', giant: 'quinary', orcish: 'quinary', nomad: 'quinary', fey: 'vigesimal', machine: 'octal',
     merchant: 'duodecimal', sacred: 'duodecimal', arcane: 'duodecimal', infernal: 'duodecimal',
-    hive: 'decimal', undead: 'decimal', marine: 'decimal', artisan: 'decimal', war: 'decimal', women: 'decimal', thieves: 'decimal', draconic: 'decimal'
+    hive: 'decimal', undead: 'decimal', marine: 'decimal', artisan: 'decimal', war: 'decimal', women: 'decimal', thieves: 'decimal', draconic: 'decimal', court: 'decimal', spacefarer: 'decimal'
 });
 
 const pickWeighted = (table, r) => {

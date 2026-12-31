@@ -1,0 +1,46 @@
+# Words reserved to one genre (@genres): only that genre chooses them by itself. Elsewhere they can still be made on request.
+
+@domain society
+@culture aristocratic,imperial
+@tags court
+@genres court
+
+## court_people | animacy=human
+courtier, chamberlain, vizier, chancellor, regent, vassal, envoy, consort, cupbearer, food taster, petitioner, tyrant, usurper, flatterer
+## court_women | animacy=human | tags=female
+lady-in-waiting, handmaid
+## court_protocol
+court, audience, petition, homage, allegiance, precedence, etiquette, title, honorific, coronation, succession, dynasty, reign, proclamation, mandate, masquerade
+## court_intrigue | tags=intrigue
+favor, disgrace, intrigue, conspiracy, scandal, treason, flattery, duel
+## court_places | tags=place
+realm, fief, embassy, throne room, antechamber, treasury
+## court_insignia
+scepter, signet, regalia, coat of arms, crest
+## court_acts | tags=action
+v:usurp, v:bestow, v:grant, v:dismiss
+vi:abdicate, vi:conspire, vi:plead, vi:curtsy, vi:reign
+## court_qualities | tags=quality
+a:royal, a:imperial, a:majestic, a:gracious, a:legitimate, a:illegitimate, a:worthy, a:unworthy, a:arrogant, a:refined, a:ambitious, a:polite
+
+@domain space
+@culture spacefaring
+@era modern,futuristic
+@tags spacefaring
+@genres spacefarer
+
+## space_people | animacy=human
+spacer, groundling, settler, colonist, medic, technician, mechanic, passenger
+## ship_and_station | tags=hardware
+airlock, bulkhead, cockpit, hangar, docking bay, cargo bay, thruster, life support, capsule, lander, colony ship, space station, satellite, tether, filter, pump
+## deep_space
+oxygen, vacuum, gravity, weightlessness, radiation, atmosphere, debris, solar flare, nebula, galaxy, star system, gravity well
+## voyage
+homeworld, world, frontier, trajectory, coordinates, velocity, light-year, descent, planetfall, cryosleep, shift
+## space_dangers
+quarantine, leak, malfunction, emergency, distress call, hull breach
+## space_acts | tags=action
+v:refuel, v:vent, v:terraform, v:settle, v:explore, v:discover
+vi:undock, vi:leak, vi:accelerate, vi:decelerate
+## space_qualities | tags=quality
+a:airtight, a:weightless, a:adrift, a:stranded, a:habitable, a:barren, a:orbital, a:interstellar, a:crewless

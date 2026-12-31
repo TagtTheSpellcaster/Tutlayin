@@ -6,8 +6,8 @@ import {
 import { serializeVocabulary, diffVocabulary, overlaySize } from '../lexicon/store.js';
 import { loadVocabulary, persistEdits, discardEdits, saveToFile, canWriteFile } from './vocabulary-store.js';
 
-const FILTER_FIELDS = ['pos', 'domain', 'group', 'tier', 'region', 'culture', 'biome', 'era', 'tags'];
-const SORT_FIELDS = ['id', 'lemma', 'gloss', 'pos', 'domain', 'group', 'tier', 'region', 'culture', 'biome', 'era', 'tags'];
+const FILTER_FIELDS = ['pos', 'domain', 'group', 'tier', 'region', 'culture', 'biome', 'era', 'tags', 'genres'];
+const SORT_FIELDS = ['id', 'lemma', 'gloss', 'pos', 'domain', 'group', 'tier', 'region', 'culture', 'biome', 'era', 'tags', 'genres'];
 const $ = id => document.getElementById(id);
 
 let vocabulary = [];
@@ -136,7 +136,7 @@ function render() {
     body.innerHTML = '';
     filtered.forEach((e, i) => {
         const row = document.createElement('tr');
-        [i + 1, e.id, e.lemma, e.gloss ?? '', e.pos, e.domain, e.group, e.tier, ...['region', 'culture', 'biome', 'era', 'tags', 'features', 'relations'].map(a => display(e, a))].forEach(v => {
+        [i + 1, e.id, e.lemma, e.gloss ?? '', e.pos, e.domain, e.group, e.tier, ...['region', 'culture', 'biome', 'era', 'tags', 'genres', 'features', 'relations'].map(a => display(e, a))].forEach(v => {
             const td = document.createElement('td'); td.textContent = v; row.appendChild(td);
         });
         const actions = document.createElement('td');
@@ -161,6 +161,7 @@ function openEntry(entry = null) {
     $('entryId').value = v.id; $('entryLemma').value = v.lemma; $('entryGloss').value = v.gloss ?? '';
     $('entryPos').value = v.pos; $('entryDomain').value = v.domain; $('entryGroup').value = v.group; $('entryTier').value = v.tier;
     for (const [id, f] of [['entryRegion', 'region'], ['entryCulture', 'culture'], ['entryBiome', 'biome'], ['entryEra', 'era'], ['entryTags', 'tags']]) $(id).value = v[f].join(', ');
+    $('entryGenres').value = (v.genres ?? []).join(', ');
     $('entryFeatures').value = JSON.stringify(v.features, null, 1);
     $('entryRelations').value = JSON.stringify(v.relations, null, 1);
     $('entryFormError').hidden = true;
@@ -183,6 +184,8 @@ function readForm() {
     };
     const gloss = $('entryGloss').value.trim();
     if (gloss) entry.gloss = gloss;
+    const genres = list('entryGenres');
+    if (genres.length) entry.genres = genres;
     return entry;
 }
 

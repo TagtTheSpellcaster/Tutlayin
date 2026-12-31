@@ -1,0 +1,45 @@
+@genre court
+
+## The audience
+The empress hears the petition. | S=the empress:n | V=hear:v | O=the petition:n
+Kneel before the throne! | mood=imperative | V=kneel:v | A=before>the throne:n
+Speak! | mood=imperative | V=speak:v
+We ask for an audience. | S=WE | V=ask:v | A=for>a audience:n
+The petitioners wait again and again. | S=the pl petitioner:n | V=wait:v/iter
+
+## Rank and protocol
+The envoy waits in the antechamber. | S=the envoy:n | V=wait:v | A=in>the antechamber:n
+The [courtier|chamberlain] is [polite|arrogant]. | S=the courtier:n|chamberlain:n | V=be:v | O=polite:a|arrogant:a
+The chamberlain knows the etiquette. | S=the chamberlain:n | V=know:v | O=the etiquette:n
+Your title is very old. | S=your title:n | V=be:v | O=very old:a
+The queen has a crown. | S=the queen:n | V=have:v | O=a crown:n
+
+## Succession
+The heir is [legitimate|illegitimate]. | S=the heir:n | V=be:v | O=legitimate:a|illegitimate:a
+The dynasty is old. | S=the dynasty:n | V=be:v | O=old:a
+The [regent|tyrant] rules the realm. | S=the regent:n|tyrant:n | V=rule:v | O=the realm:n
+The usurper took the throne. | S=the usurper:n | V=take:v | O=the throne:n | tense=past
+May the empress reign! | mood=optative | S=the empress:n | V=reign:v
+The emperor will abdicate. | S=the emperor:n | V=abdicate:v | tense=future
+
+## Alliances and tribute
+The province sends the tribute. | S=the province:n | V=send:v | O=the tribute:n
+The ambassador brings a gift to the queen. | S=the ambassador:n | V=bring:v | O=a gift:n | A=to>the queen:n
+The king grants a fief to the vassal. | S=the king:n | V=grant:v | O=a fief:n | A=to>the vassal:n
+The prince marries the princess. | S=the prince:n | V=marry:v | O=the princess:n
+Our alliance is [strong|weak]. | S=our_in alliance:n | V=be:v | O=strong:a|weak:a
+
+## Intrigue
+There is poison in the wine. | S=poison:n | V=exist:v | A=in>the wine:n
+The courtiers conspire against the regent. | S=the pl courtier:n | V=conspire:v | A=against>the regent:n
+I know your secret. | S=I | V=know:v | O=your secret:n
+Do not trust the vizier. | mood=imperative | V=trust:v/neg | O=the vizier:n
+He says that the consort is ambitious. | S=HE | V=say:v | comp=that:c ~ S=the consort:n ~ V=be:v ~ O=ambitious:a
+The flatterer has two faces. | S=the flatterer:n | V=have:v | O=#2 face:n
+
+## Favor and disgrace
+The king dismisses the chancellor. | S=the king:n | V=dismiss:v | O=the chancellor:n
+You are [worthy|unworthy]. | S=YOU | V=be:v | O=worthy:a|unworthy:a
+The queen forgives the vassal. | S=the queen:n | V=forgive:v | O=the vassal:n
+We need your favor. | S=WE | V=need:v | O=your favor:n
+The duel is forbidden. | S=the duel:n | V=be:v | O=forbidden:a

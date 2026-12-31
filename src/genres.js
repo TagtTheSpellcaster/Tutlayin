@@ -17,7 +17,8 @@ const PROFILES = {
     dwarven: { culture: 'artisan' }, infernal: { culture: 'occult' }, arcane: { culture: 'scholarly' },
     machine: { culture: 'technocratic', era: 'futuristic' }, hive: { culture: 'communal' }, women: { culture: 'sisterhood' },
     artisan: { culture: 'artisan' }, thieves: { culture: 'urban' }, nomad: { culture: 'nomadic', biome: 'grassland' },
-    sacred: { culture: 'religious' }, undead: { culture: 'occult' }, merchant: { culture: 'mercantile' }
+    sacred: { culture: 'religious' }, undead: { culture: 'occult' }, merchant: { culture: 'mercantile' },
+    court: { culture: 'aristocratic' }, spacefarer: { culture: 'spacefaring', biome: 'space', era: 'futuristic' }
 };
 
 // Expanded letters (see phonology/script.js) for the genres where a marked alphabet adds to the impression of the language.
@@ -188,7 +189,25 @@ export const GENRES = Object.freeze(Object.fromEntries([
             bias: { c: { sonorant: 1.2, h: 0.5 }, v: {}, closed: 0 } },
         { domains: { society: 0.3, number: 1.5, object: 0.5 }, groups: { 'society/trade_and_business': 3, 'society/economy': 3, 'technology/transport_technology': 0.5 },
             tags: { trade: 5, market: 3, merchant: 3 }, cultures: { mercantile: 3.5, urban: 1 }, biomes: {}, eras: {},
-            domainsAvoid: { faith: -0.5, magic: -0.5 }, exclude: { domains: [], tags: [] } })
+            domainsAvoid: { faith: -0.5, magic: -0.5 }, exclude: { domains: [], tags: [] } }),
+
+    G('court', 'Court tongue',
+        'Polished and ceremonious: words of two or three syllables, liquids and soft fricatives, few closed syllables, fusional grammar with cases and two genders but no articles; rank, protocol, succession, alliances and intrigue.',
+        { morphology: 'fusional', articles: 'none', order: 'SOV', plural: 'suffix', number: 'singular-plural', gender: 'masculine-feminine', relations: 'cases', caseSystem: 'moderate', adjPosition: 'before' },
+        { consonants: 'european', vowels: 'standard', mean: 2.8, onsetClusters: ['liquids'], codaClusters: ['none'], maxCluster: 2,
+            bias: { c: { liquid: 1.8, fricative: 1.5, nasal: 1.2, stop: 0.7, harsh: 0.6 }, v: { front: 1.6, back: 0.8 }, closed: 0.5 } },
+        { domains: { society: 1, abstract: 0.8, clothing: 0.8 }, groups: { 'society/rulers_and_ranks': 4, 'society/political_roles': 4, 'society/government': 3, 'society/political_actions': 3, 'society/social_structure': 3, 'society/institutions': 1.5, 'society/law_and_justice': 2, 'society/family_and_kinship': 1.5, 'society/messages_and_writing': 1, 'abstract/ties_and_vows': 2, 'abstract/relationships': 2, 'abstract/social_and_political': 2, 'clothing/jewelry': 2, 'clothing/headwear': 1 },
+            tags: { court: 6, intrigue: 1, hive: -4, insect: -3, thieves: -2, nomad: -3, trade: -1, dragon: -7, hoard: -4, women: -2 }, cultures: { aristocratic: 3, monarchical: 3, imperial: 3, bureaucratic: 2, feudal: 1.5 }, biomes: {}, eras: {},
+            domainsAvoid: { technology: -2, maritime: -1.5, craft: -1, animal: -0.5 }, exclude: { domains: [], tags: [] } }),
+
+    G('spacefarer', 'Spacefarers',
+        'A working language of mixed crews: short words that survive a bad radio link, with nasals and stops and very few sibilants; isolating grammar without gender or articles; ships, stations, colonies, air and vacuum.',
+        { morphology: 'isolating', articles: 'none', order: 'SVO', relations: 'prepositions', plural: 'none', number: 'singular', gender: 'none', adjPosition: 'before' },
+        { consonants: 'european', vowels: 'standard', mean: 1.5, onsetClusters: ['liquids'], codaClusters: ['nasal_stop'], maxCluster: 2,
+            bias: { c: { nasal: 1.6, stop: 1.4, sibilant: 0.25 }, v: {}, closed: 1.4 } },
+        { domains: { space: 4, technology: 1, transport: 1, body: 0.8, food: 0.8 }, groups: { 'nature/celestial': 5, 'transport/spacecraft': 4, 'transport/faster_than_light': 4, 'transport/teleportation': 2, 'technology/science_fiction': 3, 'technology/computation': -3, 'technology/machine_acts': -1, 'material/advanced_speculative': 1, 'technology/energy': 2, 'technology/communication': 2.5, 'technology/electronic_technology': 1.5, 'technology/medical_technology': 1.5, 'weapon/science_fiction': 1, 'maritime/navigation': 2, 'society/labor_and_professions': 2, 'settlement/infrastructure': 1.5, 'settlement/settlement_process': 1.5, 'nature/landform': 1 },
+            tags: { spacefaring: 6, digital: -3, computing: -4 }, cultures: { spacefaring: 4 }, biomes: { space: 3 }, eras: { futuristic: 2, modern: 0.5 },
+            domainsAvoid: { magic: -1.5, faith: -1, craft: -1.5, clothing: -0.5 }, exclude: { domains: [], tags: [] } })
 ].map(g => [g.id, g])));
 
 export const GENRE_IDS = Object.freeze(Object.keys(GENRES));

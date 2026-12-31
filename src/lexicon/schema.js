@@ -50,9 +50,10 @@ export const INVERSE = Object.freeze({
 export const DIRECTIONAL = Object.freeze(['is_a']);
 export const RELATIONS = Object.freeze([...Object.keys(INVERSE), ...DIRECTIONAL]);
 
+// genres (optional): the word is reserved to these genres, the only ones that choose it by themselves (select.js).
 export const ENTRY_FIELDS = Object.freeze([
     'id', 'lemma', 'gloss', 'pos', 'domain', 'group', 'tier',
-    'region', 'culture', 'biome', 'era', 'tags', 'features', 'relations'
+    'region', 'culture', 'biome', 'era', 'tags', 'genres', 'features', 'relations'
 ]);
 export const REQUIRED_FIELDS = Object.freeze(['id', 'lemma', 'pos', 'domain', 'group', 'tier',
     'region', 'culture', 'biome', 'era', 'tags', 'features', 'relations']);
@@ -71,7 +72,7 @@ export function label(entry) {
 export function cloneEntry(e) {
     return {
         id: e.id, lemma: e.lemma, ...(e.gloss ? { gloss: e.gloss } : {}), pos: e.pos, domain: e.domain, group: e.group, tier: e.tier,
-        region: [...e.region], culture: [...e.culture], biome: [...e.biome], era: [...e.era], tags: [...e.tags],
+        region: [...e.region], culture: [...e.culture], biome: [...e.biome], era: [...e.era], tags: [...e.tags], ...(e.genres?.length ? { genres: [...e.genres] } : {}),
         features: { ...e.features },
         relations: Object.fromEntries(Object.entries(e.relations).map(([k, v]) => [k, [...v]]))
     };
@@ -97,6 +98,7 @@ export function validateEntry(e, where = '') {
         else if (new Set(e[f]).size !== e[f].length) errors.push(`${at}: "${f}" contains duplicates.`);
     }
     if (Array.isArray(e.era)) for (const v of e.era) if (!ERAS.includes(v)) errors.push(`${at}: era "${v}" is not one of ${ERAS.join(', ')}.`);
+    if ('genres' in e && (!Array.isArray(e.genres) || !e.genres.length || e.genres.some(x => !nonEmpty(x)) || new Set(e.genres).size !== e.genres.length)) errors.push(`${at}: "genres", when present, must be a non-empty array of different genre ids.`);
     if (!isObj(e.features)) errors.push(`${at}: "features" must be an object.`);
     else {
         for (const [k, v] of Object.entries(e.features)) {

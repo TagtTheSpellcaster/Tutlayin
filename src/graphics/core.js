@@ -60,7 +60,8 @@ export const TECH_LABEL = { stone: 'chiselled in stone', clay: 'pressed into cla
 const TECH_BY_GENRE = {
     dwarven: ['stone', 'stone', 'clay'], giant: ['stone'], orcish: ['stone', 'clay'], war: ['stone', 'brush'], undead: ['stone', 'pen'], infernal: ['stone', 'pen'],
     fey: ['brush', 'pen'], sacred: ['brush', 'pen'], women: ['brush', 'pen'], draconic: ['brush', 'stone'], arcane: ['pen', 'brush'], marine: ['brush', 'clay'],
-    nomad: ['pen', 'brush'], artisan: ['pen', 'stone'], thieves: ['pen', 'brush'], merchant: ['pen', 'clay', 'print'], hive: ['clay', 'print'], machine: ['print']
+    nomad: ['pen', 'brush'], artisan: ['pen', 'stone'], thieves: ['pen', 'brush'], merchant: ['pen', 'clay', 'print'], hive: ['clay', 'print'], machine: ['print'],
+    court: ['brush', 'pen'], spacefarer: ['print']
 };
 const SW = { stone: 1.5, clay: 1.45, brush: 1.7, pen: 1.55, print: 1.2 };
 

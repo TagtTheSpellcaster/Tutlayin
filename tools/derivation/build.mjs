@@ -90,6 +90,9 @@ for (const line of lines.map(l => l.trim()).filter(l => l && !l.startsWith('#'))
         pairs.delete(de.id); set(de, type, bases, 'listed');
     }
 }
+// A word every language may have never rests on one reserved to a genre, or that language could not build it. Taboo words are roots: they are added
+// after the vocabulary (src/lexicon/select.js), so no pair may bring them in.
+for (const [k, p] of pairs) if ([p.derived, ...p.bases].some(id => byId.get(id).domain === 'taboo') || p.bases.some(id => byId.get(id).genres && !byId.get(p.derived).genres)) pairs.delete(k);
 const list = [...pairs.values()].sort((a, b) => a.type.localeCompare(b.type) || a.d.localeCompare(b.d));
 if (process.argv.includes('--list')) {
     const by = {}; for (const p of list) (by[p.type] ??= []).push(`${p.b}→${p.d}`);

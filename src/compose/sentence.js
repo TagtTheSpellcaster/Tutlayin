@@ -101,15 +101,19 @@ function checkClause(c, { type = 'statement', without = [], sub = null } = {}, n
     } else if (frame.object === 'needed' && !c.O && !without.includes('O') && !type.endsWith('-object') && !['that', 'want'].includes(sub?.kind)) out.push(`${verb} needs an object.`);
     else if (frame.object === 'none' && (without.includes('O') || type.endsWith('-object'))) out.push(`${verb} takes no object.`);
 }
-export function problemsOf(s, lang) {
-    const out = [], w = wordsOf(lang), sub = s.sub;
+// What the language lacks for a sentence: the ids of the words and the numbers it cannot count to.
+function lacksOf(s, lang) {
+    const w = wordsOf(lang), absent = new Set(), numbers = new Set();
+    const look = x => { if (!isObject(x)) return; for (const [k, v] of Object.entries(x)) if (isObject(v)) look(v); else if (k === 'num') { if (!isDefined(lang.numerals, v)) numbers.add(v); } else if (['ref', 'verb', 'adj', 'adv', 'adp', 'conj', 'quant'].includes(k) && v && v !== SELF && !w.byId.has(inLanguage(v, w))) absent.add(v); };
+    look(s);
+    return { absent: [...absent], numbers: [...numbers] };
+}
+export function problemsOf(s, lang, { absent, numbers } = lacksOf(s, lang)) {
+    const out = [], sub = s.sub;
     checkClause(s, { type: s.type, sub }, sub ? 'main clause' : 'sentence', out);
     if (sub) checkClause(sub.clause, { without: sub.kind === 'rel' ? [sub.role] : ['want', 'same'].includes(sub.kind) || sub.same ? ['S'] : [] }, 'subordinate clause', out);
-    const absent = new Set(), numbers = [];
-    const look = x => { if (!isObject(x)) return; for (const [k, v] of Object.entries(x)) if (isObject(v)) look(v); else if (k === 'num') { if (!isDefined(lang.numerals, v)) numbers.push(v); } else if (['ref', 'verb', 'adj', 'adv', 'adp', 'conj', 'quant'].includes(k) && v && v !== SELF && !w.byId.has(inLanguage(v, w))) absent.add(v); };
-    look(s);
     for (const id of absent) out.push(`This language has no word for “${plainName(id)}”.`);
-    for (const n of new Set(numbers)) out.push(`This language cannot count to ${n}.`);
+    for (const n of numbers) out.push(`This language cannot count to ${n}.`);
     return out;
 }
 // Words only some languages have, in a sentence made with another one: the nearest every language has.
@@ -255,10 +259,11 @@ export function englishOf(s, w, direct = false) {
 }
 
 // ---- the sentence in the language ----
-// -> { sentence (cleaned), problems: [text], english, text, tokens, words: [{ form, seg, gloss }] }; the last four only without problems
+// -> { sentence (cleaned), problems: [text], absent: [ids of the words the language lacks], english, text, tokens, words: [{ form, seg, gloss }] }; with problems
+// the last four are missing, without problems `absent` is
 export function compose(raw, lang) {
-    const sentence = cleanSentence(raw), problems = problemsOf(sentence, lang);
-    if (problems.length) return { sentence, problems };
+    const sentence = cleanSentence(raw), lacks = lacksOf(sentence, lang), problems = problemsOf(sentence, lang, lacks);
+    if (problems.length) return { sentence, problems, absent: lacks.absent };
     const w = wordsOf(lang), quoted = sentence.sub?.kind === 'that' && isSpeech(sentence.verb);
     const r = realize({ id: 'composed', en: englishOf(sentence, w), ...(quoted ? { enDirect: englishOf(sentence, w, true) } : {}), ...mainTemplate(sentence, w) }, realizerParts(lang));
     if (r.skipped) return { sentence, problems: [r.missing ? `This language has no word for “${plainName(r.missing.split(':')[0])}”.` : 'This language has no such construction.'] };

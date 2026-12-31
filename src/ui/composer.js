@@ -1,4 +1,5 @@
-// The Compose tab: shows the form and the sentence the session makes (../compose/), sends every change to it and keeps "My sentences" in the browser.
+// The Compose tab: shows the form and the sentence the session makes (../compose/), sends every change to it and keeps "My sentences"
+// and the words made on request (../lexicon/on-request.js) in the browser.
 import { esc } from '../core/text.js';
 
 const STORE = 'tutlayin-sentences', LIMIT = 500;
@@ -10,6 +11,18 @@ export function readSentences(storage) {
 }
 export function writeSentences(storage, list) {
     try { storage.setItem(STORE, JSON.stringify(list.slice(0, LIMIT))); return true; } catch { return false; }
+}
+
+// The words made on request, language by language: [[language, [ids]], ...], the last used at the end. Only ids are kept: a word is always made the same.
+const WORDS = 'tutlayin-words', LANGUAGES = 200, WORD_LIMIT = 1000;
+export const languageKey = ({ input, branch }) => `${branch}|${JSON.stringify(input)}`;
+function readAllWords(storage) {
+    try { const list = JSON.parse(storage.getItem(WORDS) ?? '[]'); return Array.isArray(list) ? list.filter(x => Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1])) : []; } catch { return []; }
+}
+export const readWords = (storage, key) => [...new Set((readAllWords(storage).find(([k]) => k === key)?.[1] ?? []).filter(x => typeof x === 'string'))].slice(0, WORD_LIMIT);
+export function writeWords(storage, key, ids) {
+    const others = readAllWords(storage).filter(([k]) => k !== key), next = ids.length ? [...others, [key, ids.slice(0, WORD_LIMIT)]] : others;
+    try { storage.setItem(WORDS, JSON.stringify(next.slice(-LANGUAGES))); return true; } catch { return false; }
 }
 
 // Makes `old` equal to `next` and keeps every element that is in both, so a field keeps the focus and its open list while the form around it changes.
@@ -68,9 +81,10 @@ function createTutorial({ call, say, options }) {
     };
 }
 
-// call: the session; say: the message line of the page; ipa: whether the transcription is shown; changed: the saved sentences are not what they were
-export function createComposer({ call, say, ipa, changed = () => {} }) {
-    let sentence = null, text = '', saved = readSentences(localStorage), turn = 0, waiting = Promise.resolve();
+// call: the session; say: the message line of the page; ipa: whether the transcription is shown; changed: the saved sentences are not what they were;
+// lexiconChanged: words were made or removed
+export function createComposer({ call, say, ipa, changed = () => {}, lexiconChanged = () => {} }) {
+    let sentence = null, text = '', saved = readSentences(localStorage), turn = 0, waiting = Promise.resolve(), key = null, words = [];
     const options = () => ({ ipa: ipa() }), tutorial = createTutorial({ call, say, options });
 
     function put({ kind, examples, form, result, sentence: next, text: said }) {
@@ -94,6 +108,26 @@ export function createComposer({ call, say, ipa, changed = () => {} }) {
         const own = turn, html = await call('compose-list', { sentences: saved, options: options() });
         if (own === turn) $('compose-list').innerHTML = html;
     }
+    async function lists() {
+        const own = turn, [suggested, made] = [await call('view', { name: 'compose-words', options: options() }), await call('view', { name: 'compose-made', options: options() })];
+        if (own === turn) { $('compose-words').innerHTML = suggested; $('compose-made').innerHTML = made; }
+    }
+    // The words asked for become `next`; path: the place of the form the first new one goes to.
+    async function setWords(next, message, path) {
+        if (next.length > WORD_LIMIT) return say(`No more than ${WORD_LIMIT} words can be made for a language.`);
+        const own = turn, fresh = next.find(id => !words.includes(id)), stored = writeWords(localStorage, key, next);
+        words = next;
+        await call('words', { ids: words });
+        lexiconChanged();
+        if (own !== turn) return;
+        await Promise.all([lists(), list(), send(path && fresh ? { path, value: fresh } : null), search()]);
+        say(stored ? message : 'The browser did not keep the list of words: its storage is full or switched off.');
+    }
+    let searches = 0;
+    async function search() {
+        const n = ++searches, text = $('make-search').value.trim(), html = text ? await call('find-words', { text }) : '';
+        if (n === searches) $('make-found').innerHTML = html;
+    }
     const keep = next => { if (!writeSentences(localStorage, next)) return say('The browser did not save the sentence: its storage is full or switched off.'), false; saved = next; changed(); list(); return true; };
 
     $('compose-form').addEventListener('change', ev => {
@@ -108,6 +142,14 @@ export function createComposer({ call, say, ipa, changed = () => {} }) {
         if (!b) return;
         if (b.dataset.show) return tutorial(sentence.type, Number(b.dataset.show));
         call('compose-example', { type: sentence.type, index: Number(b.dataset.example) }).then(s => { if (s) { send(null, s); $('compose').scrollIntoView({ block: 'start' }); } });
+    });
+    $('make-search').addEventListener('input', search);
+    $('compose-body').addEventListener('click', ev => {
+        const b = ev.target.closest('[data-make],[data-unmake]');
+        if (!b || b.disabled) return;
+        b.disabled = true;
+        const ids = b.dataset.make?.split(' ');
+        (ids ? setWords([...new Set([...words, ...ids])], ids.length === 1 ? 'Word made.' : `${ids.length} words made.`, b.dataset.for) : setWords(words.filter(id => id !== b.dataset.unmake), 'Word removed.')).catch(e => say('Error: ' + e.message));
     });
     $('compose-tutorial-open').addEventListener('click', () => tutorial(sentence?.type ?? 'statement'));
     $('compose-form').addEventListener('submit', ev => ev.preventDefault());
@@ -126,12 +168,14 @@ export function createComposer({ call, say, ipa, changed = () => {} }) {
     });
     return {
         sentences: () => saved,
+        // a language was generated: the words made for it before are made again. lang: { input, branch }
+        async restore(lang) { turn++; key = languageKey(lang); words = readWords(localStorage, key); if (words.length) await call('words', { ids: words }); },
         // the tab is opened with a language it has not shown yet: the sentence stays, in the new language
         async open() {
             turn++;
-            $('compose-words').innerHTML = await call('view', { name: 'compose-words', options: options() });
+            await lists();
             $('compose-body').hidden = false; $('compose-empty').hidden = true;
-            await Promise.all([send(), list()]);
+            await Promise.all([send(), list(), search()]);
         }
     };
 }

@@ -43,7 +43,8 @@ function makeIndex(lexicon) {
     for (const e of lexicon) {
         const key = `${norm(e.lemma)}:${e.pos}`;
         const cur = byLemma.get(key);
-        const better = !cur || (!e.gloss && cur.gloss) || (!e.gloss === !cur.gloss && TIER_RANK[e.tier] < TIER_RANK[cur.tier]);
+        // a word made on request never takes the place of one the language had
+        const better = !cur || (!(e.onRequest && !cur.onRequest) && ((!e.gloss && cur.gloss) || (!e.gloss === !cur.gloss && TIER_RANK[e.tier] < TIER_RANK[cur.tier])));
         if (better) byLemma.set(key, e);
     }
     return { byId, resolve: ref => ref.includes('.') ? byId.get(ref) : byLemma.get(norm(ref)) };

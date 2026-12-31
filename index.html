@@ -38,7 +38,7 @@
             </section>
             <section class="section code-section">
               <h2>Language code</h2>
-              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.2.0.D…"></div>
+              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.3.0.D…"></div>
               <div class="preset-row"><button type="button" class="btn" id="load-code">Load and generate</button><span id="code-message" class="sub"></span></div>
             </section>
             <div class="generation-actions"><span id="message" class="status"></span><button type="button" class="btn good" id="generate">Generate language</button><button type="button" class="btn" id="regenerate">Instant generate</button></div>
@@ -226,7 +226,8 @@
               <li><b>Fill in the other boxes</b> you need: object, place, means, adverb. What is marked <i>optional</i>, or shows a dash (—), can stay empty.</li>
               <li><b>Add a subordinate clause</b>, if you want one, in the last box: <i>who sees the dog, because it is cold, that he came</i>. It has a subject and a verb of its own.</li>
             </ol>
-            <p><b>Fields where you type a word</b> (noun, verb, adjective): click in the field and the word in it is selected. Type another one to replace it, or press Delete to empty the field and see every word in the list. Only the words of this language can be used, under their English name.</p>
+            <p><b>Fields where you type a word</b> (noun, verb, adjective): click in the field and the word in it is selected. Type another one to replace it, or press Delete to empty the field and see every word in the list. The list has the words of this language, under their English name.</p>
+            <p><b>A word is missing?</b> Type it all the same: if the dictionary has it, a button under <i>Sentence</i> makes it. The new word is formed like the others: a root of the mother language that went through the same sound changes, or a word derived from other words, which are made too if they are missing. It is always the same for the same language. The box <i>Words made on request</i> lists these words and searches the dictionary for more.</p>
             <p><b>The result</b> is in the box <i>Sentence</i>: the sentence, each word with its parts and what they mean, and the English. While something is missing, the box says what. The program does not judge the meaning: <i>the stone eats the moon</i> is a good sentence. <b>Save sentence</b> keeps it in <i>My sentences</i>.</p>
             </details>
             <div class="compose-actions"><button type="button" class="btn good" id="compose-tutorial-open">Start the tutorial</button><span class="sub">It builds the examples of the kind of sentence chosen below, one choice at a time. Your sentence is not touched.</span></div>
@@ -245,6 +246,12 @@
               <div class="card"><h3>My sentences</h3>
                 <p class="sub">Kept in this browser as structures, not as texts: with another language they are said again in that language. They are included in the exported files.</p>
                 <div id="compose-list"></div>
+              </div>
+              <div class="card"><h3>Words made on request</h3>
+                <p class="sub">Words of the dictionary this language did not have. They appear in the Lexicon tab, in the converter of the Writing tab and in the exported files; names, script and description stay as they were. The list is kept in this browser for each language and is not part of the language code: made again elsewhere, a word has the same form.</p>
+                <div class="field"><label for="make-search">Look for a word to make</label><input type="search" id="make-search" placeholder="type an English word…" autocomplete="off" spellcheck="false"></div>
+                <div id="make-found" aria-live="polite"></div>
+                <div id="compose-made"></div>
               </div>
             </div>
           </div>

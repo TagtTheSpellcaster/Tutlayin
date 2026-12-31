@@ -89,21 +89,44 @@ function endingRule(stems, spec) {
     return map;
 }
 
+const SEX_GENDER = { female: 'feminine', male: 'masculine' };
+// The rules, for one noun: [gender, reason, expected?]. They serve the whole lexicon and a word made later (genderOfNew).
+const byMeaning = e => { const sex = sexOf(e); return sex ? [SEX_GENDER[sex], 'sex'] : isPerson(e) ? ['masculine', 'person'] : null; };
+function bySystem(e, plan) {
+    const field = byMeaning(e) ? null : plan.fields.find(p => FIELDS.find(f => f.id === p.id).test(e));
+    return byMeaning(e) ?? (field ? [field.gender, 'field'] : [plan.rest, 'rest']);
+}
+// form: the mother's
+function byEnding(form, derived, endings, plan, spec) {
+    const expected = endings.get(lastSound(form)) ?? plan.rest;
+    // exceptions hang on the form, so the senses of one word share them; derived words are regular
+    const odd = !derived && rng(`${spec.seed}|gender exception|${form}`)() < EXCEPTIONS;
+    const others = spec.genders.filter(g => g !== expected);
+    return odd ? [others[hashIndex(`${spec.seed}|gender odd|${form}`, others.length)], 'exception', expected] : [expected, 'ending'];
+}
+// The gender of a noun made after the lexicon (../lexicon/on-request.js). e: the noun with the mother's form; info: what assignGenders returned;
+// motherEntry: id -> the entry with the mother's form. -> { gender, genderBy }
+export function genderOfNew(e, info, spec, motherEntry) {
+    const endings = info.system === 'formal' && new Map(info.endings.map(x => [x.sound, x.gender]));
+    const rule = x => {
+        if (!endings) return bySystem(x, info);
+        const head = x.derivation?.type === 'compound' ? motherEntry(x.derivation.bases[1]) : null;
+        return byMeaning(x) ?? (head?.pos === 'noun' ? [rule(head)[0], 'head'] : byEnding(x.form, x.derivation, endings, info, spec));
+    };
+    const [gender, genderBy] = rule(e);
+    return { gender, genderBy };
+}
+
 // Gives every noun of the finished lexicon its gender (entry.gender) and the reason (entry.genderBy). `motherLexicon`: the same words with the
 // mother's forms and no loans. Returns { lexicon, info }; info is what the pages show.
 export function assignGenders(lexicon, motherLexicon, spec) {
     const nouns = lexicon.filter(e => e.pos === 'noun');
     const plan = chooseGender(spec, nouns);
     if (!plan) return { lexicon, info: null };
-    const sexGender = { female: 'feminine', male: 'masculine' };
     const out = new Map();   // id -> [gender, reason, expected?]
-    const byMeaning = e => { const sex = sexOf(e); return sex ? [sexGender[sex], 'sex'] : isPerson(e) ? ['masculine', 'person'] : null; };
     let endings = null, today = null;
     if (plan.system === 'semantic') {
-        for (const e of nouns) {
-            const field = byMeaning(e) ? null : plan.fields.find(p => FIELDS.find(f => f.id === p.id).test(e));
-            out.set(e.id, byMeaning(e) ?? (field ? [field.gender, 'field'] : [plan.rest, 'rest']));
-        }
+        for (const e of nouns) out.set(e.id, bySystem(e, plan));
     } else {
         const byId = new Map(motherLexicon.map(e => [e.id, e]));
         const plain = motherLexicon.filter(e => e.pos === 'noun' && !byMeaning(e) && e.derivation?.type !== 'compound');
@@ -115,13 +138,7 @@ export function assignGenders(lexicon, motherLexicon, spec) {
             const d = e.derivation, head = d?.type === 'compound' ? byId.get(d.bases[1]) : null;
             let result = meaning;
             if (!result && head?.pos === 'noun') result = [inherited(head.id)[0], 'head'];
-            if (!result) {
-                const expected = endings.get(lastSound(e.form)) ?? plan.rest;
-                // exceptions hang on the form, so the senses of one word share them; derived words are regular
-                const odd = !d && rng(`${spec.seed}|gender exception|${e.form}`)() < EXCEPTIONS;
-                const others = spec.genders.filter(g => g !== expected);
-                result = odd ? [others[hashIndex(`${spec.seed}|gender odd|${e.form}`, others.length)], 'exception', expected] : [expected, 'ending'];
-            }
+            if (!result) result = byEnding(e.form, d, endings, plan, spec);
             out.set(id, result);
             return result;
         };

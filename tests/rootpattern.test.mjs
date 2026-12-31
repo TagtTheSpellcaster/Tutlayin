@@ -90,7 +90,7 @@ test('shown in the guide, the word formation, the lexicon and the exports', () =
         assert.ok(derivationHtml(L).includes('<h4>Patterns</h4>'));
         const e = L.lexicon.find(x => x.plural);
         assert.ok(lexiconHtml(L.lexicon).includes(`plural ${e.plural.form}`));
-        assert.ok(lexiconCsv(L).split('\r\n')[0].endsWith('gender,root,plural'));
+        assert.ok(lexiconCsv(L).split('\r\n')[0].endsWith('gender,root,plural,made_on_request'));
         const json = JSON.parse(languageJson(L));
         assert.equal(json.lexicon.find(x => x.id === e.id).brokenPlural, e.plural.form);
         assert.equal(json.morphology.rootPatterns.brokenPlurals, L.morphology.roots.broken);

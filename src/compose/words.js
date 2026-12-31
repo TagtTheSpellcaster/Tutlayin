@@ -18,6 +18,16 @@ const NOT_ADVERBS = new Set(['grammar.more', 'time.tonight_adv']), POSSESSIVES =
 const NOT_PLACES = new Set(['of', 'per', 'like', 'than']);
 const CONJUNCTIONS = ['logic.because', 'logic.if', 'function.when', 'function.while', 'function.although'];
 
+// The kind of word a field for typing, or the list of adverbs, takes this entry of the dictionary as; null for the others. It decides what can be made
+// on request too (../lexicon/on-request.js): not "be" and "have", which a language without them says in another way, nor the words of the grammar.
+export function kindOf(e) {
+    if (e.id === BE || e.id === HAVE) return null;
+    if (e.pos === 'noun' || e.pos === 'adjective') return e.pos;
+    if (e.pos === 'verb') return e.auxiliary || e.id.startsWith('grammar.') ? null : 'verb';
+    if (OFTEN.includes(e.id) || TIMES.includes(e.id)) return 'adverb';
+    return e.pos === 'adverb' && !e.id.startsWith('interrogative.') && !NOT_ADVERBS.has(e.id) ? 'adverb' : null;
+}
+
 const cache = new WeakMap();
 export function wordsOf(lang) {
     if (!cache.has(lang.lexicon)) cache.set(lang.lexicon, collect(lang.lexicon));

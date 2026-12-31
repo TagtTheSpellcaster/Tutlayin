@@ -31,6 +31,7 @@ export function genreBonus(e, sem) {
 }
 
 const excludedByGenre = (e, sem) => !!sem && e.tier !== 'core' && (sem.exclude?.domains?.includes(e.domain) || e.tags.some(t => sem.exclude?.tags?.includes(t)));
+export const genreExcludes = (e, spec) => excludedByGenre(e, spec.semantics);
 
 // Choices made in the filters are respected, not just preferred. Eras are ordered: an entry is excluded when every era it belongs to
 // is later than the latest era chosen (no plasma rifle in a medieval language); earlier things stay (a medieval language still knows

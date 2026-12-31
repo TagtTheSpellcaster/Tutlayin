@@ -196,6 +196,7 @@ async function generate(keepSeed = false, branch = 'daughter') {
         try {
             const lang = await call('generate', job);
             if (!queued) {
+                await composer.restore(lang);
                 current = lang;
                 render(lang);
                 say(`Generated ${lang.entries} entries.`);
@@ -434,7 +435,7 @@ async function start() {
     $('desc-export-md')?.addEventListener('click', () => exportAs('description-md'));
     $('desc-term-links')?.addEventListener('change', () => refresh('description-output'));
     $('lexicon-output')?.addEventListener('click', ev => { const b = ev.target.closest('[data-lex-toggle]'); if (b) document.querySelectorAll('#lexicon-output .lex-section').forEach(d => { d.open = b.dataset.lexToggle === 'open'; }); });
-    composer = createComposer({ call, say, ipa: () => !!$('show-ipa')?.checked });
+    composer = createComposer({ call, say, ipa: () => !!$('show-ipa')?.checked, lexiconChanged: () => { refresh('lexicon-output', 'dictionary-output'); if ($('write-output')?.innerHTML) renderWrittenText(); } });
     installTabs(); installRelationControls(); installVocabularyTools(); installMeanSlider(); installPhonotacticInfo(); installClusterControls(); installGenreControls();
     $('generate')?.addEventListener('click', () => generate());
     $('load-code')?.addEventListener('click', loadCode);

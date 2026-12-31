@@ -838,6 +838,13 @@ main {
 .compose-said { font-size: 1.35em; font-weight: 700; color: var(--strong); overflow-wrap: anywhere }
 .compose-problems ul { margin: 4px 0; padding-left: 20px }
 .compose-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+#compose-made, #make-found { margin-top: 10px }
+.compose-senses, .compose-made { list-style: none; margin: 10px 0 0; padding: 0; overflow-wrap: anywhere }
+.compose-senses li { margin: 6px 0 }
+.compose-senses .btn, .compose-actions [data-make] { white-space: normal; text-align: left }
+.compose-made li { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line) }
+.compose-made li > div { min-width: 0 }
+.compose-made .btn { flex: none; padding: 4px 10px; font-size: 13px }
 .compose-saved { border-radius: 14px; overflow-wrap: anywhere }
 .compose-intro summary { cursor: pointer }
 .compose-intro summary h3 { display: inline }

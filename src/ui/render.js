@@ -244,8 +244,26 @@ const composedIpa = made => showIpa ? `<div class="ipa-line">${esc(flatTokens(ma
 export const composedHtml = made => made.problems.length ? `<div class="compose-problems"><p class="sub">Still to do:</p><ul>${made.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`
     : `<div class="compose-said">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
 export const composedExamplesHtml = list => `<ol class="compose-examples">${list.map((made, i) => `<li><div class="en">${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div><div class="compose-actions"><button type="button" class="btn ghost" data-example="${i}" aria-label="Put example ${i + 1} in the form">Use</button><button type="button" class="btn ghost" data-show="${i}" aria-label="Show how example ${i + 1} is made">Show how</button></div></li>`).join('')}</ol>`;
-export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
+export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>${made.offer ?? ''}` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
     : '<p class="sub">No sentences saved yet.</p>';
+
+// Words made on request (../lexicon/on-request.js). A button carries the ids to make (data-make) and, for a word typed in the form, the place it goes to.
+const makeButton = (entries, text, path = '') => `<button type="button" class="btn good" data-make="${esc(entries.map(e => e.id).join(' '))}"${path ? ` data-for="${esc(path)}"` : ''}>${esc(text)}</button>`;
+const LEFT_OUT = { setting: 'outside the era or the biome of this language', genre: 'the genre of this language avoids it' };
+// senses: entries of the dictionary; why: entry -> a key of LEFT_OUT or null
+export function sensesHtml(senses, why, text, path = '') {
+    if (!text) return '';
+    if (!senses.length) return `<p class="sub">Nothing to make for “${esc(text)}”: the language has the word already, or the dictionary has none.</p>`;
+    return `<ul class="compose-senses">${senses.map(e => `<li>${makeButton([e], `Make a word for “${label(e)}”`, path)} <span class="sub">${esc([posText(e), e.domain, LEFT_OUT[why(e)]].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`;
+}
+export const makeAllHtml = entries => entries.length ? `<div class="compose-actions">${makeButton(entries, entries.length === 1 ? `Make a word for “${label(entries[0])}”` : `Make the ${entries.length} missing words`)}</div>` : '';
+// lang: as generated; full: with the words; asked: the ids the user asked for (the others are bases these need)
+export function madeWordsHtml(lang, full, asked) {
+    const made = full.lexicon.slice(lang.lexicon.length);
+    if (!made.length) return '<p class="sub">None yet.</p>';
+    const heads = id => made.filter(e => e.derivation?.bases.includes(id)).map(e => `“${label(e)}”`).join(', ');
+    return `<ul class="compose-made">${made.map(e => `<li><div><b>${esc(e.form)}</b> ${esc(label(e))}${showIpa ? ` <span class="ipa">${esc(ipaText(e.form))}</span>` : ''}<div class="sub">${esc([posText(e), `mother *${e.protoForm}`, structureOf(e, false), asked.includes(e.id) ? '' : `made for ${heads(e.id)}`].filter(Boolean).join(' · '))}</div></div>${asked.includes(e.id) ? `<button type="button" class="btn ghost" data-unmake="${esc(e.id)}" aria-label="Remove the word for ${esc(label(e))}">Remove</button>` : ''}</li>`).join('')}</ul>`;
+}
 
 // sentences of one scope grouped by topic, in source order
 function sampleColumnHtml(title, subtitle, samples, skipped, emptyMessage) {
@@ -287,7 +305,7 @@ export function samplesHtml(lang) {
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
 const wordStructure = e => e.colex ? `same word as “${e.colex.lemma ?? e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.colexLemmas ? `also names: ${e.colexLemmas.join(', ')}` : e.composed ? e.composed : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
-const structureOf = e => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : ''].filter(Boolean).join(' · ');
+const structureOf = (e, mark = true) => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : '', mark && e.onRequest ? 'made on request' : ''].filter(Boolean).join(' · ');
 export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
 
 // The lexicon is arranged by topic (a vocabulary lists words alphabetically: that is the Dictionary tab).
@@ -677,12 +695,12 @@ function graphicsText(W) {
 }
 // A text typed by the user, written in the script. Words are given in the language's own transcription; numbers use the
 // numerals of the language; with the lookup option an English word is replaced by the word of the dictionary.
-export function writeTextHtml(lang, text, { choice = 'auto', direction = 'auto', pointed = true, lookup = true, numerals = {} } = {}) {
+export function writeTextHtml(lang, text, { choice = 'auto', direction = 'auto', pointed = true, lookup = true, numerals = {}, lexicon = lang.lexicon } = {}) {
     setStress(stressOf(lang));
     const W = buildWriting(lang, choice, direction), N = buildNumberSigns(lang, W, numerals);
     const known = new Set([...W.letters.vowels, ...W.letters.consonants]);
-    const byEnglish = new Map(), nativeForms = new Set(lang.lexicon.map(e => e.form));
-    if (lookup) for (const e of lang.lexicon) { const k = label(e).toLowerCase(); if (!byEnglish.has(k)) byEnglish.set(k, e); }
+    const byEnglish = new Map(), nativeForms = new Set(lexicon.map(e => e.form));
+    if (lookup) for (const e of lexicon) { const k = label(e).toLowerCase(); if (!byEnglish.has(k)) byEnglish.set(k, e); }
     const rows = [], problems = [], lines = [];
     const chunk = W.boustrophedon ? 6 : Infinity;
     for (const raw of String(text).normalize('NFC').split(/\r?\n/)) {

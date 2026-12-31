@@ -49,9 +49,9 @@ export function rootPatterns(spec) {
 const classesOf = c => CONSONANT_CLASSES[c] ?? EXTRA_CONSONANT_CLASSES[c] ?? [];
 const place = c => ['labial', 'dental', 'velar', 'guttural'].find(k => classesOf(c).includes(k)) ?? null;
 
-// -> (entry) => { form, root, pattern } or null when the entry has no root (function words, a few nouns). Forms are unique.
-export function createRootFactory(spec, seen) {
-    const P = rootPatterns(spec), ph = resolvePhonotactics(spec), r = rng(`${spec.seed}|roots`);
+// -> (entry) => { form, root, pattern } or null when the entry has no root (function words, a few nouns). Forms are unique. stream: name of the random stream.
+export function createRootFactory(spec, seen, stream = 'roots') {
+    const P = rootPatterns(spec), ph = resolvePhonotactics(spec), r = rng(`${spec.seed}|${stream}`);
     const consonant = () => ph.pickOnset ? ph.pickOnset(r) : pick(ph.model.onset, r);
     const roots = new Set();
     const root = () => {

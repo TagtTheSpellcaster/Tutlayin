@@ -4,6 +4,17 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.3.0
+- **Words made on request** (`src/lexicon/on-request.js`): a language has some 1000 to 1500 of the 7500 words of the dictionary, and the composer could only say that the others were missing. Now a button under the sentence makes the word typed; one button for each sense, with a note where the era, the biome or the genre had left the word out.
+- **Made like the others**: a root of the mother language that goes through the sound changes, or a derived word or a compound built with the language's own affixes; bases that are missing are made too (*baker* brings *bake*). Gender, inflection class, roots, patterns and broken plurals follow the rules of the language. Never a loan.
+- **Always the same**: the form depends on the language and the word only, not on the words made before it. Two sister languages start from the same word of the mother.
+- **Compose tab**: new box *Words made on request*, with a search in the dictionary, the list of the words with their mother form and structure, and *Remove*. A saved sentence that lacks words in the current language has a button that makes them.
+- The words are marked in the Lexicon tab, the dictionary, *Copy lexicon* and all the exports that have the lexicon (new section in the sheet, column `made_on_request` in the CSV, `madeOnRequest` in the JSON), and the converter of the Writing tab knows them. Names, script, grammar and description are made from the original lexicon and do not change.
+- The list is kept in the browser for each language; the language code does not carry it.
+- *Often* and *sometimes*, which the composer had a place for, can be made in the languages that lack them.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `on-request.test.mjs`.
+
 ## 2.2.0
 - **Must**: a new choice in the composer, next to *not* and *can*, in main and subordinate clauses with a tense (*we must run away*). It goes together with *can* (*must be able to*), a tense, an aspect and *not*.
 - **Necessity as an auxiliary** (`src/syntax/auxiliaries.js`): *must* was already a word of every language, but no sentence used it. In 15% of the agglutinative and 50% of the fusional languages, the shares of *can*, it is now a verb with tense and person (*must-1PL flee*); in the others, and in all the isolating ones, it stays a word that does not inflect.

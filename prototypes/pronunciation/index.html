@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tutlayin: pronunciation prototype</title>
+<style>
+:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem}
+.controls{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;position:sticky;top:0;background:Canvas;padding:.6rem 0;border-bottom:1px solid GrayText;z-index:1}
+.item{display:grid;grid-template-columns:3.6rem minmax(9rem,1.6fr) auto minmax(8rem,1fr);gap:.3rem .8rem;align-items:center;border-bottom:1px solid color-mix(in srgb,GrayText 40%,transparent);padding:.5rem 0}
+.item b{font-size:1.1rem}.ipa{font-family:"Gentium Plus","Charis SIL","Segoe UI","Noto Sans",sans-serif}.sub{color:GrayText;font-size:.9rem}
+button{font:inherit;padding:.3rem .7rem;cursor:pointer}fieldset{border:0;padding:0;margin:0;display:flex;gap:.7rem}input[type=text]{font:inherit;width:100%;box-sizing:border-box}
+#sounds{display:flex;flex-wrap:wrap;gap:.4rem}textarea{width:100%;height:9rem;font:13px monospace;box-sizing:border-box}
+@media(max-width:640px){.item{grid-template-columns:3.6rem 1fr}.item fieldset,.item input[type=text]{grid-column:1/-1}}
+</style></head><body>
+<h1>Pronunciation prototype</h1>
+<p>Words of generated languages that together have every sound of the program, each at least twice, said by eSpeak NG. Listen, judge, then copy the result at the bottom. The voice is robotic: judge whether each sound is the right one, not whether it is pleasant.</p>
+<div class="controls"><label>Voice <select id="voice"></select></label><label>Variation <select id="variation"><option>none</option><option>light</option><option selected>strong</option><option>stronger</option></select></label><label>Breath <select id="breath"><option>none</option><option>voice</option><option selected>full</option></select></label><label>Speed <input id="speed" type="range" min="80" max="220" value="128"></label><label>Pitch <input id="pitch" type="range" min="10" max="90" value="45"></label><span id="message" class="sub" role="status"></span></div>
+<h2>Variation</h2><p class="sub">The same sentence with small changes of length and pitch, in the voice chosen above and without breath.</p><div id="levels"></div>
+<h2>Breath</h2><p class="sub">None; <i>voice</i>: the voice loses strength along the clause and has some air in it; <i>full</i>: it also breathes in before long sentences and in the pauses after long clauses.</p><div id="breaths"></div>
+<h2>Voices</h2><p class="sub">The same sentence in each voice, with the variation and the breath chosen above.</p><div id="voices"></div>
+<h2>Sentences</h2><p class="sub">These and the words use the voice and the variation chosen above. Judge pauses, rhythm and intonation. Where there are two buttons, the second one says the same question with a rising voice: write in the note which you prefer.</p><div id="sentences"></div>
+<h2>Words</h2><div id="words"></div>
+<h2>Sounds one by one</h2><p class="sub">A consonant is said between two <i>a</i>, a vowel after <i>t</i>. Useful to find which sound of a word is wrong.</p><div id="sounds"></div>
+<h2>Any transcription</h2><p><label>IPA <input id="own" type="text" class="ipa" value="ˈta.ta ˌdzy.sørtˈtsa" spellcheck="false"></label> <button id="own-play" type="button">Listen</button></p>
+<h2>Result</h2><p><button id="copy" type="button">Copy the result</button> <span class="sub">Judgements are kept in this browser.</span></p><textarea id="result" readonly aria-label="Result"></textarea>
+<p class="sub">Speech: <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a>, GPL-3.0-or-later, compiled by the <a href="https://github.com/echogarden-project/espeak-ng-emscripten">Echogarden project</a>; changed here (fewer data files, one voice added). Licence in <a href="espeak/COPYING">COPYING</a>.</p>
+<script type="module">
+import { WORDS } from './words.js';
+import { SENTENCES } from './sentences.js';
+import { PHONEMES } from './phonemes.js';
+import { VOICES } from './voices.js';
+import { speak } from './voice.js';
+const $ = id => document.getElementById(id), KEY = 'tutlayin-pronunciation', JUDGEMENTS = ['good', 'fair', 'wrong'];
+let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* nothing kept */ }
+let context = null, playing = null;
+for (const [k, v] of Object.entries(VOICES)) $('voice').append(new Option(v.label, k));
+$('voice').value = 'woman';
+async function play(ipa, end = '', set = {}) {
+    try {
+        context ??= new AudioContext(); if (context.state === 'suspended') await context.resume();
+        $('message').textContent = 'Preparing…';
+        const { samples, rate, heard } = await speak(ipa, { speed: Number($('speed').value), pitch: Number($('pitch').value), end, voice: $('voice').value, variation: $('variation').value, breath: $('breath').value, ...set });
+        playing?.stop();
+        const buffer = context.createBuffer(1, samples.length, rate); buffer.copyToChannel(samples, 0);
+        playing = context.createBufferSource(); playing.buffer = buffer; playing.connect(context.destination); playing.start();
+        $('message').textContent = `/${[ipa].flat().join(' | ')}/, ${(samples.length / rate).toFixed(2)} s`;
+        return heard;
+    } catch (e) { $('message').textContent = 'Error: ' + e.message; }
+}
+const button = (text, ipa, name, end, set) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text }); b.setAttribute('aria-label', name); b.onclick = () => play(ipa, end, set); return b; };
+const LONG = SENTENCES.find(s => s.english.startsWith('The farmer')), IF = SENTENCES.find(s => s.english.startsWith('If'));
+const same = (s, key, title, set, into) => ({ key, number: key, title, ipa: s.clauses, end: s.end, set, sub: [s.english], into });
+const ITEMS = [
+    ...['strong', 'stronger'].map((v, i) => same(LONG, `H${i + 3}`, v, { variation: v, breath: 'none' }, 'levels')),
+    ...['none', 'voice', 'full'].map((v, i) => same(LONG, `B${i + 1}`, v, { breath: v }, 'breaths')),
+    ...Object.entries(VOICES).map(([k, v], i) => same(IF, `V${i + 1}`, v.label, { voice: k }, 'voices')),
+    ...SENTENCES.map((s, i) => ({ key: `s${i + 1}`, number: `S${i + 1}`, title: s.words.map(w => w[0]).join(' '), ipa: s.clauses, end: s.end, other: s.other, sub: [s.words.map(w => w[1]).join(' '), `${s.english} (${s.language}; ${s.note})`], into: 'sentences' })),
+    ...WORDS.map((w, i) => ({ key: w.word, number: `${i + 1}`, title: w.word, ipa: w.ipa, sub: [w.meaning], into: 'words' }))];
+const written = ipa => `/${[ipa].flat().join(' | ')}/`;
+function result() { $('result').value = ITEMS.map(x => { const k = kept[x.key] ?? {}; return k.judgement || k.note ? `${x.number}. ${x.title}${x.set ? '' : ' ' + written(x.ipa)}: ${k.judgement ?? '-'}${k.note ? ` (${k.note})` : ''}` : null; }).filter(Boolean).join('\n') || 'Nothing judged yet.'; }
+function keep(key, change) { kept[key] = { ...kept[key], ...change }; try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* not kept */ } result(); }
+const make = (tag, more) => Object.assign(document.createElement(tag), more);
+for (const x of ITEMS) {
+    const row = make('div', { className: 'item' }), play = make('span'), text = make('span'), form = make('fieldset'), note = make('input', { type: 'text', placeholder: x.into === 'words' ? 'Which sound? Note' : 'What is wrong? Note', value: kept[x.key]?.note ?? '' });
+    text.append(make('b', { textContent: x.title }), ' ', make('span', { className: 'ipa', textContent: x.set ? '' : written(x.ipa) }), ...x.sub.map((t, i) => make('div', { className: 'sub', textContent: i ? t : `${x.number}. ${t}` })));
+    form.setAttribute('aria-label', `Judgement on ${x.title}`); note.setAttribute('aria-label', `Note on ${x.title}`);
+    for (const j of JUDGEMENTS) { const l = make('label'), r = make('input', { type: 'radio', name: `j-${x.key}`, checked: kept[x.key]?.judgement === j }); r.onchange = () => keep(x.key, { judgement: j }); l.append(r, ' ' + j); form.append(l); }
+    note.oninput = () => keep(x.key, { note: note.value.trim() });
+    play.append(button('▶', x.ipa, `Listen to ${x.title}`, x.end, x.set)); if (x.other) play.append(button('▶↗', x.ipa, `Listen to ${x.title}, rising`, x.other));
+    row.append(play, text, form, note); $(x.into).append(row);
+}
+const VOWEL = /^[aeiouɛɪɔʊæøyœɨɯ]/;
+for (const s of Object.keys(PHONEMES)) $('sounds').append(button(s, VOWEL.test(s) ? `ˈt${s}` : `ˈa.${s}a`, `Listen to the sound ${s}`));
+$('own-play').onclick = () => play($('own').value);
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('result').value); $('message').textContent = 'Copied.'; } catch { $('result').select(); } };
+result();
+</script></body></html>

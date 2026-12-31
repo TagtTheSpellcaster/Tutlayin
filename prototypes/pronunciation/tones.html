@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tutlayin: tones prototype</title>
+<style>
+:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem}
+.controls{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;position:sticky;top:0;background:Canvas;padding:.6rem 0;border-bottom:1px solid GrayText;z-index:1}
+.item{display:grid;grid-template-columns:3.6rem minmax(9rem,1.6fr) auto minmax(8rem,1fr);gap:.3rem .8rem;align-items:center;border-bottom:1px solid color-mix(in srgb,GrayText 40%,transparent);padding:.5rem 0}
+.item b{font-size:1.1rem}.ipa{font-family:"Gentium Plus","Charis SIL","Segoe UI","Noto Sans",sans-serif}.sub{color:GrayText;font-size:.9rem}
+button{font:inherit;padding:.3rem .7rem;cursor:pointer}fieldset{border:0;padding:0;margin:0;display:flex;gap:.7rem}input[type=text]{font:inherit;width:100%;box-sizing:border-box}
+#sounds{display:flex;flex-wrap:wrap;gap:.4rem}textarea{width:100%;height:9rem;font:13px monospace;box-sizing:border-box}
+@media(max-width:640px){.item{grid-template-columns:3.6rem 1fr}.item fieldset,.item input[type=text]{grid-column:1/-1}}
+[hidden]{display:none!important}.plays{display:flex;flex-wrap:wrap;gap:.4rem}.item{grid-template-columns:minmax(8rem,1fr) auto auto minmax(8rem,1fr)}@media(max-width:640px){.item{grid-template-columns:1fr}}
+</style></head><body>
+<h1>Tones prototype</h1>
+<p>Four ways of speaking and the plain voice of the program, on the same three sentences. Judge whether you would recognise the tone without reading its name. <b>Guess the tone</b> says one at random, to check it.</p>
+<div class="controls"><label>Voice <select id="voice"></select></label><button id="guess" type="button">Guess the tone</button><span id="message" class="sub" role="status"></span></div>
+<div id="answers" class="plays" hidden></div>
+<h2>Pace of long words</h2><p class="sub">Before: as in 2.5.0. New: words of four syllables or more are never hurried.</p><div id="pace" class="plays"></div>
+<h2>Tones</h2><p class="sub">With the strength chosen: angry strong, the others light. The new pace is used.</p><div id="sentences" class="sub"></div><div id="tones"></div>
+<h2>Result</h2><p><button id="copy" type="button">Copy the result</button> <span class="sub">Judgements are kept in this browser.</span></p><textarea id="result" readonly aria-label="Result"></textarea>
+<script type="module">
+import { SENTENCES } from './sentences.js';
+import { VOICES } from '../../src/speech/voices.js';
+import { TONES, STRENGTH, speakTone } from './tones.js';
+const $ = id => document.getElementById(id), KEY = 'tutlayin-tones', make = (tag, more) => Object.assign(document.createElement(tag), more);
+let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* nothing kept */ }
+const find = (start, end) => SENTENCES.find(s => s.english.startsWith(start) && s.end === end);
+const LIST = [['Statement', find('I am small', '.')], ['Question', find('Can you help', '?')], ['Command', find('Help me', '!')]];
+let context = null, playing = null, turn = 0, secret = null, guesses = kept.guesses ?? { right: 0, all: 0 };
+async function play(s, tone, message, more = {}) {
+    const own = ++turn;
+    try {
+        context ??= new AudioContext(); const awake = context.resume(); $('message').textContent = 'Preparing…'; await awake;
+        const { samples, rate } = await speakTone(s.clauses, { end: s.end, tone, voice: $('voice').value, ...more });
+        if (own !== turn) return;
+        playing?.stop();
+        const buffer = context.createBuffer(1, samples.length, rate); buffer.copyToChannel(samples, 0);
+        playing = context.createBufferSource(); playing.buffer = buffer; playing.connect(context.destination); playing.start();
+        $('message').textContent = message ?? `${TONES[tone].label}, ${(samples.length / rate).toFixed(2)} s`;
+    } catch (e) { $('message').textContent = 'Error: ' + e.message; }
+}
+function result() {
+    const lines = Object.entries(TONES).filter(([k]) => kept[k]?.judgement || kept[k]?.note).map(([k, t]) => `${t.label}: ${kept[k].judgement ?? '-'}${kept[k].note ? ` (${kept[k].note})` : ''}`);
+    if (guesses.all) lines.push(`Guessed: ${guesses.right} of ${guesses.all}${guesses.wrong ? `; taken for another: ${Object.entries(guesses.wrong).map(([k, n]) => `${k} ×${n}`).join(', ')}` : ''}`);
+    $('result').value = lines.length ? [...lines, `Voice ${$('voice').value}`].join('\n') : 'Nothing judged yet.';
+}
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, guesses })); } catch { /* not kept */ } result(); };
+for (const [k, v] of Object.entries(VOICES)) $('voice').append(new Option(v.label, k));
+$('sentences').append(...LIST.map(([name, s]) => make('div', { textContent: `${name}: ${s.english} ${s.words.map(w => w[0]).join(' ')} /${s.clauses.join(' | ')}/` })));
+for (const [k, t] of Object.entries(TONES)) {
+    const row = make('div', { className: 'item' }), plays = make('span', { className: 'plays' }), form = make('fieldset'), note = make('input', { type: 'text', placeholder: 'What is wrong? Note', value: kept[k]?.note ?? '' });
+    for (const [name, s] of LIST) { const b = make('button', { type: 'button', textContent: `▶ ${name}` }); b.setAttribute('aria-label', `${t.label}: ${name}`); b.onclick = () => play(s, k); plays.append(b); }
+    form.setAttribute('aria-label', `Judgement on ${t.label}`); note.setAttribute('aria-label', `Note on ${t.label}`);
+    for (const j of ['good', 'fair', 'wrong']) { const l = make('label'), r = make('input', { type: 'radio', name: `j-${k}`, checked: kept[k]?.judgement === j }); r.onchange = () => { kept[k] = { ...kept[k], judgement: j }; store(); }; l.append(r, ' ' + j); form.append(l); }
+    note.oninput = () => { kept[k] = { ...kept[k], note: note.value.trim() }; store(); };
+    row.append(make('b', { textContent: `${t.label}${k === 'plain' ? '' : STRENGTH[k] > 1 ? ' (strong)' : ' (light)'}` }), plays, form, note); $('tones').append(row);
+    const answer = make('button', { type: 'button', textContent: t.label });
+    answer.onclick = () => {
+        if (!secret) return;
+        const right = secret === k, wrong = { ...guesses.wrong };
+        if (!right) { const pair = `${TONES[secret].label} → ${t.label}`; wrong[pair] = (wrong[pair] ?? 0) + 1; }
+        guesses = { right: guesses.right + right, all: guesses.all + 1, ...(Object.keys(wrong).length ? { wrong } : {}) };
+        $('message').textContent = `${right ? 'Right' : 'No'}: it was ${TONES[secret].label}. ${guesses.right} of ${guesses.all}.`; secret = null; $('answers').hidden = true; store();
+    };
+    $('answers').append(answer);
+}
+$('guess').onclick = () => { const keys = Object.keys(TONES); secret = keys[Math.floor(Math.random() * keys.length)]; $('answers').hidden = false; play(LIST[0][1], secret, 'Which tone is it?'); };
+$('voice').onchange = result;
+for (const [name, s] of [['Question', LIST[1][1]], ['The farmer…', find('The farmer', '.')], ['Then the child…', find('Then the child', '.')]]) for (const steady of [false, true]) { const b = make('button', { type: 'button', textContent: `▶ ${name} ${steady ? 'new' : 'before'}` }); b.onclick = () => play(s, 'plain', `${name}, ${steady ? 'new' : 'before'}`, { steady }); $('pace').append(b); }
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('result').value); $('message').textContent = 'Copied.'; } catch { $('result').select(); } };
+result();
+</script></body></html>

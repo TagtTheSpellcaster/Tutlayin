@@ -5,6 +5,7 @@ import { NAME_KINDS, PERSON_SCHEMES } from '../names.js';
 import { loadVocabulary } from './vocabulary-store.js';
 import { createClient } from './client.js';
 import { createComposer } from './composer.js';
+import { createListener } from './listen.js';
 import { decodeLanguageCode } from '../code.js';
 import { readSaved, comparisonText } from '../save.js';
 import { overlaySize } from '../lexicon/store.js';
@@ -21,6 +22,7 @@ const FILTERS = ['culture', 'biome', 'era'];
 const say = text => { if ($('message')) $('message').textContent = text; };
 
 const { call } = createClient();
+let listener = null;         // the buttons that say a word or a sentence
 let composer = null;         // the Compose tab; it is made when the page starts
 let vocabulary = [];
 let print = '';              // fingerprint of the vocabulary
@@ -212,6 +214,7 @@ async function generate(keepSeed = false, branch = 'daughter') {
 async function run(job) {
     if (busy) { queued = job; return; }
     setBusy(true);
+    listener.stop();
     say('Generating…');
     while (job) {
         try {
@@ -476,6 +479,7 @@ async function start() {
     $('desc-export-md')?.addEventListener('click', () => exportAs('description-md'));
     $('desc-term-links')?.addEventListener('change', () => refresh('description-output'));
     $('lexicon-output')?.addEventListener('click', ev => { const b = ev.target.closest('[data-lex-toggle]'); if (b) document.querySelectorAll('#lexicon-output .lex-section').forEach(d => { d.open = b.dataset.lexToggle === 'open'; }); });
+    listener = createListener({ say });
     composer = createComposer({ call, say, ipa: () => !!$('show-ipa')?.checked, lexiconChanged: () => { refresh('lexicon-output', 'dictionary-output'); if ($('write-output')?.innerHTML) renderWrittenText(); } });
     installTabs(); installRelationControls(); installVocabularyTools(); installMeanSlider(); installPhonotacticInfo(); installClusterControls(); installGenreControls();
     $('generate')?.addEventListener('click', () => generate());

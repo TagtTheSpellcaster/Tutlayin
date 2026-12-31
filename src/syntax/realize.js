@@ -1,5 +1,6 @@
 // Sentence realiser. Templates are data (data/sentence-templates.json); this module applies the
 // language's word order, adposition vs case marking, articles, adjective position and agreement.
+import { apart, pauseBefore, pauseAfter, noPauseAfter, rising } from '../speech/pauses.js';
 import { norm } from '../core/text.js';
 import { label } from '../lexicon/schema.js';
 import { inflect, genderOf, pronounGender, vowelsOf } from '../morphology/inflect.js';
@@ -596,13 +597,16 @@ function addVerb(c, ctx) {
     put([...(cut ? [] : lead), ...helpers.slice(cut), ...voiceWord], closing);
 }
 
+// words that stand apart from the clause after them: "hello, friend", "yes, I am hungry"
+const GREETING = /^(hello|goodbye|welcome|thanks|yes|no):particle$/;
+
 // The possessor that is not the subject (P), the phrases that open the clause, and the adjuncts (A, B, C): a prepositional phrase (adp + np) or a
 // bare noun phrase, e.g. "to me", "now".
 function addAdjuncts(c, ctx) {
     const { template, parts } = c, inCase = name => np => nounPhrase(np, { case: name }, ctx).tokens, bare = inCase(ctx.model.baseCase);
     const phrase = np => np.adp ? prepositionalPhrase(np, ctx, c.adpPos).tokens : bare(np);
     if (template.P) parts.P = phrase(template.P);
-    if (template.initial) parts.initial = template.initial.flatMap(c.asked ? inCase(c.asked === 'S' ? c.caseS : c.caseO) : bare);
+    if (template.initial) parts.initial = template.initial.flatMap(np => { const said = (c.asked ? inCase(c.asked === 'S' ? c.caseS : c.caseO) : bare)(np); return GREETING.test(np.head) ? pauseAfter(said) : said; });
     for (const key of ['A', 'B', 'C']) if (template[key]) parts[key] = phrase(template[key]);
     if (template.V?.iterative && !ctx.reduplication.verb) parts.AGAIN = [ctx.word(ctx.need(AGAIN))];
 }
@@ -640,14 +644,14 @@ function reportedSpeech(quote, c, ctx) {
 // head-initial ones (clauseOrder). Returns the clause that is joined with "and" for want of a converb, or null.
 function addSubordinates(c, ctx) {
     const { template, parts } = c;
-    if (template.fronted) parts.REL = template.fronted.flatMap(clause => clauseTokens(clause, ctx, false));
+    if (template.fronted) parts.REL = template.fronted.flatMap(clause => apart(clauseTokens(clause, ctx, false)));
     if (template.comp) parts.O = [...(parts.O ?? []), ...complementClause(template.comp, c, ctx)];
-    if (template.adv) parts.SUB = adverbialClause(template.adv, ctx);
-    if (template.quote) parts.O = [...(parts.O ?? []), ...reportedSpeech(template.quote, c, ctx)];
+    if (template.adv) parts.SUB = apart(adverbialClause(template.adv, ctx));
+    if (template.quote) parts.O = [...(parts.O ?? []), ...(said => ctx.used.quote === 'direct' ? apart(said) : said)(reportedSpeech(template.quote, c, ctx))];
     // a converb clause ("singing, he walked") comes first; without a converb the two clauses are joined with "and"
     if (!template.conv) return null;
     if (!ctx.sub.converb || !ctx.morph.affixes.subordinators?.converb) return clauseTokens(template.conv.clause, ctx, false, sameSubject(c));
-    parts.CONV = clauseTokens(template.conv.clause, ctx, false, { ...sameSubject(c), converb: true });
+    parts.CONV = apart(clauseTokens(template.conv.clause, ctx, false, { ...sameSubject(c), converb: true }));
     return null;
 }
 
@@ -715,8 +719,8 @@ function insertParticle(phrases, particle, position, greeting) {
 // The particles that stand at the edge of a whole sentence: a final question particle and politeness.
 function sentenceParticles(tokens, template, ctx, particle) {
     const { register } = ctx.local;
-    if (particle && ctx.questions.position === 'final') tokens = [...tokens, particle];
-    if (template.polite && register.particle !== 'none') tokens = place(tokens, ctx.word(ctx.need('polite marker:particle')), register.particle);
+    if (particle && ctx.questions.position === 'final') tokens = [...noPauseAfter(tokens), particle];
+    if (template.polite && register.particle !== 'none') tokens = place(noPauseAfter(tokens), ctx.word(ctx.need('polite marker:particle')), register.particle);
     return tokens;
 }
 
@@ -758,11 +762,11 @@ function clauseTokens(template, ctx, top, opts = {}) {
     let phrases = order.map(k => parts[k]);
     if (particle && ctx.questions.position !== 'final') phrases = insertParticle(phrases, particle, ctx.questions.position, order[0] === 'initial' && !isWh(c.template));
     let tokens = phrases.flat();
-    if (c.template.chain) tokens = [...c.template.chain.flatMap(({ same, clause }) => clauseTokens(clause, ctx, false, { converb: same || DIFFERENT })), ...tokens];
-    if (conjoined) tokens = [...conjoined, ctx.word(ctx.need('and:conjunction')), ...tokens];
+    if (c.template.chain) tokens = [...c.template.chain.flatMap(({ same, clause }) => pauseAfter(clauseTokens(clause, ctx, false, { converb: same || DIFFERENT }))), ...tokens];
+    if (conjoined) tokens = [...conjoined, ...pauseBefore([ctx.word(ctx.need('and:conjunction'))]), ...tokens];
     // coordinated clause: "A, and B" / "A, but B"
-    if (coord) tokens = [...tokens, ctx.word(ctx.need(coord.conj)), ...clauseTokens(coord.clause, ctx, false)];
-    if (beside) tokens = [...tokens, ...clauseTokens(beside, ctx, false)];          // "the road is long, the river is short"
+    if (coord) tokens = [...tokens, ...pauseBefore([ctx.word(ctx.need(coord.conj)), ...clauseTokens(coord.clause, ctx, false)])];
+    if (beside) tokens = [...tokens, ...pauseBefore(clauseTokens(beside, ctx, false))];          // "the road is long, the river is short"
     return top ? sentenceParticles(tokens, c.template, ctx, particle) : tokens;
 }
 
@@ -773,6 +777,7 @@ export function realize(template, lang) {
     const ctx = makeContext(lang);
     try {
         const tokens = clauseTokens(template, ctx, true);
+        if (asks(template) && ctx.questions.system === 'intonation') rising(tokens);
         // a direct quotation changes the English of the sentence
         const english = ctx.used.quote === 'direct' && template.enDirect ? template.enDirect : ctx.used.noShift && template.enNoShift ? template.enNoShift : ctx.used.terms ? template.en.replace(/\bthis\b/, `[this|${ctx.used.terms.join('|')}]`) : template.en;
         const note = WE_NOTE[ctx.used.we];          // who "we" are, where the language says it

@@ -4,6 +4,16 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.5.0
+- **Listening**: ▶ buttons next to the words of the lexicon and the dictionary, the names, the sample sentences, the lines of the texts (and *Listen to all* for a whole text) and the sentences of the composer. The voice is eSpeak NG, in the browser: loaded at the first click (1.5 MB), nothing is sent anywhere.
+- **All the 59 sounds** of the program: they are in the tables of different languages of eSpeak NG, and `tools/speech/build.mjs` puts them together. What is said is the transcription of the page, with its stress.
+- **Pauses** (`src/speech/pauses.js`): the grammar marks where it joins two clauses, so the voice stops there: before *but*, around a clause with *if*, before a quotation, after *hello*.
+- **Tone**: the voice rises only in the yes/no questions that nothing else marks; elsewhere it falls.
+- **Voice** menu in the header: woman (the usual one), man or child, speed and pitch, kept in the browser. Small variations of pitch, speed and length, the same every time for the same sentence, make the voice less mechanical.
+- First code from outside in the program: eSpeak NG has the licence of Tutlayin, GPL version 3 or later (see *Credits* in the README). There are still no packages to install.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `speech.test.mjs`.
+
 ## 2.4.0
 - **Save a language and open it again** (`src/save.js`): *Save language (JSON)* writes the whole language, and *Open a saved language (JSON)*, next to the language code, brings it back with the words made on request, the sentences of the composer, the writing system chosen and the edits to the dictionary it was made with. The dictionary and the sentences of the reader are not touched: sentences are added, never deleted.
 - The language is made again from its options, then compared with the words and sentences in the file; the page says whether they are the same or how many differ, which can happen with another version of the program. JSON files of earlier versions can be opened too, without the dictionary edits and the choice of the script, which they do not hold.

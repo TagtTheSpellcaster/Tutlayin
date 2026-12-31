@@ -16,7 +16,7 @@
         </div>
         <div class="sub">Constructed Language Workshop</div>
       </div>
-      <div class="header-tools"><div id="theme-toggle" class="theme-toggle" role="group" aria-label="Colour theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light Mode</button><span class="sep" aria-hidden="true"></span><button type="button" data-theme-choice="dark" aria-pressed="true">Dark Mode</button></div><button type="button" class="btn" id="open-vocabulary" data-icon="vocabulary">Vocabulary manager</button><button type="button" class="btn" id="copy-vocabulary" data-icon="copy">Copy lexicon</button><label class="ipa-toggle" title="Show an IPA transcription next to each word in the lexicon, dictionary, sample sentences and texts"><input type="checkbox" id="show-ipa"> Show IPA</label>
+      <div class="header-tools"><div id="theme-toggle" class="theme-toggle" role="group" aria-label="Colour theme"><button type="button" data-theme-choice="light" aria-pressed="false">Light Mode</button><span class="sep" aria-hidden="true"></span><button type="button" data-theme-choice="dark" aria-pressed="true">Dark Mode</button></div><button type="button" class="btn" id="open-vocabulary" data-icon="vocabulary">Vocabulary manager</button><button type="button" class="btn" id="copy-vocabulary" data-icon="copy">Copy lexicon</button><label class="ipa-toggle" title="Show an IPA transcription next to each word in the lexicon, dictionary, sample sentences and texts"><input type="checkbox" id="show-ipa"> Show IPA</label><details class="voice-menu"><summary title="The voice of the ▶ buttons next to words, names, sentences and texts">Voice</summary><div id="voice-settings"></div></details>
         <div id="db-status" class="sub">Loading vocabulary…</div>
       </div>
     </header>
@@ -38,7 +38,7 @@
             </section>
             <section class="section code-section">
               <h2>Language code and saved languages</h2>
-              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.4.0.D…"></div>
+              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.5.0.D…"></div>
               <div class="preset-row"><button type="button" class="btn" id="load-code">Load and generate</button><span id="code-message" class="sub"></span></div>
               <div class="preset-row"><button type="button" class="btn" id="open-language">Open a saved language (JSON)</button><input id="open-file" type="file" accept=".json,application/json" hidden aria-label="Saved language"><span id="open-message" class="sub" role="status"></span></div>
             </section>

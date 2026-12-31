@@ -11,7 +11,16 @@ export const setShowIpa = on => { showIpa = !!on; };
 export function withIpa(make) { const before = showIpa; showIpa = true; try { return make(); } finally { showIpa = before; } }
 let curStress = 'penult';
 export const setStress = id => { curStress = id || 'penult'; };
+// A button that says a word or a sentence (listen.js): the IPA of its clauses, and for a sentence the tone of the voice (../speech/pauses.js)
+const sayIpa = form => ipaWord(form.toLowerCase(), curStress);
+const button = (ipa, tone, what) => `<button type="button" class="say" data-say="${esc(ipa)}"${tone ? ` data-tone="${esc(tone)}"` : ''} title="Listen" aria-label="${esc(what)}">▶</button>`;
+const sayWord = form => button(sayIpa(form), '', `Listen to ${form}`);
+function saySentence(tokens, english) {
+    const { clauses, tone } = spokenParts(tokens, english);
+    return clauses.length ? button(clauses.map(c => c.map(sayIpa).join(' ')).join('|'), tone, `Listen to “${clauses.flat().join(' ')}”`) : '';
+}
 const ipaText = form => `/${ipaWord(form, curStress)}/`;
+import { spokenParts } from '../speech/pauses.js';
 import { esc } from '../core/text.js';
 import { encodeLanguageCode } from '../code.js';
 import { label } from '../lexicon/schema.js';
@@ -240,14 +249,14 @@ const tokenHtml = t => t.kind === 'alts'
     : `<span class="sample-word" data-meaning="${esc(t.gloss)}">${t.parts.map(p => ['stem', 'stem-alt', 'suppletive'].includes(p.kind) ? esc(p.text) : `<span class="morph-ending" title="${esc(p.meaning ?? p.kind)}">${esc(p.text)}</span>`).join('')}</span>`;
 
 const flatTokens = tokens => tokens.flatMap(t => t.kind === 'alts' ? flatTokens(t.options[0]) : t.kind === 'word' ? [t.parts.map(p => p.text).join('')] : []);
-const pillHtml = s => `<div class="sample-pill"><div class="en"><b>${s.number}.</b> ${esc(s.english)}</div><div class="cl"><b>${s.number}.</b> ${s.tokens.map(tokenHtml).join(' ')}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(s.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
+const pillHtml = s => `<div class="sample-pill"><div class="en"><b>${s.number}.</b> ${esc(s.english)}</div><div class="cl"><b>${s.number}.</b> ${s.tokens.map(tokenHtml).join(' ')} ${saySentence(s.tokens, s.english)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(s.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
 
 // a sentence of the composer (../compose/sentence.js), and the saved ones; a sentence this language cannot say keeps its place
 const composedIpa = made => showIpa ? `<div class="ipa-line">${esc(flatTokens(made.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : '';
 export const composedHtml = made => made.problems.length ? `<div class="compose-problems"><p class="sub">Still to do:</p><ul>${made.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`
-    : `<div class="compose-said">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
-export const composedExamplesHtml = list => `<ol class="compose-examples">${list.map((made, i) => `<li><div class="en">${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div><div class="compose-actions"><button type="button" class="btn ghost" data-example="${i}" aria-label="Put example ${i + 1} in the form">Use</button><button type="button" class="btn ghost" data-show="${i}" aria-label="Show how example ${i + 1} is made">Show how</button></div></li>`).join('')}</ol>`;
-export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>${made.offer ?? ''}` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
+    : `<div class="compose-said">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}${igtHtml({ words: made.words, translation: made.english })}`;
+export const composedExamplesHtml = list => `<ol class="compose-examples">${list.map((made, i) => `<li><div class="en">${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div><div class="compose-actions"><button type="button" class="btn ghost" data-example="${i}" aria-label="Put example ${i + 1} in the form">Use</button><button type="button" class="btn ghost" data-show="${i}" aria-label="Show how example ${i + 1} is made">Show how</button></div></li>`).join('')}</ol>`;
+export const composedListHtml = list => list.length ? list.map((made, i) => `<div class="sample-pill compose-saved"><div>${made.problems.length ? `<div class="en"><b>${i + 1}.</b> ${esc(made.problems.join(' '))}</div>${made.offer ?? ''}` : `<div class="en"><b>${i + 1}.</b> ${esc(made.english)}</div><div class="cl">${made.tokens.map(tokenHtml).join(' ')} ${saySentence(made.tokens, made.english)}</div>${composedIpa(made)}`}</div><div class="compose-actions"><button type="button" class="btn ghost" data-edit="${i}" aria-label="Edit sentence ${i + 1}">Edit</button><button type="button" class="btn ghost" data-remove="${i}" aria-label="Delete sentence ${i + 1}">Delete</button></div></div>`).join('')
     : '<p class="sub">No sentences saved yet.</p>';
 
 // Words made on request (../lexicon/on-request.js). A button carries the ids to make (data-make) and, for a word typed in the form, the place it goes to.
@@ -265,7 +274,7 @@ export function madeWordsHtml(lang, full, asked) {
     const made = full.lexicon.slice(lang.lexicon.length);
     if (!made.length) return '<p class="sub">None yet.</p>';
     const heads = id => made.filter(e => e.derivation?.bases.includes(id)).map(e => `“${label(e)}”`).join(', ');
-    return `<ul class="compose-made">${made.map(e => `<li><div><b>${esc(e.form)}</b> ${esc(label(e))}${showIpa ? ` <span class="ipa">${esc(ipaText(e.form))}</span>` : ''}<div class="sub">${esc([posText(e), `mother *${e.protoForm}`, structureOf(e, false), asked.includes(e.id) ? '' : `made for ${heads(e.id)}`].filter(Boolean).join(' · '))}</div></div>${asked.includes(e.id) ? `<button type="button" class="btn ghost" data-unmake="${esc(e.id)}" aria-label="Remove the word for ${esc(label(e))}">Remove</button>` : ''}</li>`).join('')}</ul>`;
+    return `<ul class="compose-made">${made.map(e => `<li><div><b>${esc(e.form)}</b> ${sayWord(e.form)} ${esc(label(e))}${showIpa ? ` <span class="ipa">${esc(ipaText(e.form))}</span>` : ''}<div class="sub">${esc([posText(e), `mother *${e.protoForm}`, structureOf(e, false), asked.includes(e.id) ? '' : `made for ${heads(e.id)}`].filter(Boolean).join(' · '))}</div></div>${asked.includes(e.id) ? `<button type="button" class="btn ghost" data-unmake="${esc(e.id)}" aria-label="Remove the word for ${esc(label(e))}">Remove</button>` : ''}</li>`).join('')}</ul>`;
 }
 
 // sentences of one scope grouped by topic, in source order
@@ -286,8 +295,8 @@ function sampleColumnHtml(title, subtitle, samples, skipped, emptyMessage) {
 export function textsHtml(lang) {
     const texts = lang.texts ?? [];
     if (!texts.length) return '';
-    const line = l => `<div class="sample-pill"><div class="en">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${esc(l.en)}</div><div class="cl">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${l.tokens.map(tokenHtml).join(' ')}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(l.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
-    return `<div class="card"><h3>Connected texts</h3><p class="sub">Short texts built from the same grammar as the sample sentences. A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped. Hover a word for its meaning.</p>${texts.map(t => `<h4 class="sample-topic">${esc(t.title)} <span class="sub">(${esc(t.kind)})</span></h4>${t.lines.map(line).join('')}`).join('')}</div>`;
+    const line = l => `<div class="sample-pill"><div class="en">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${esc(l.en)}</div><div class="cl">${l.speaker ? `<b>${esc(l.speaker)}:</b> ` : ''}${l.tokens.map(tokenHtml).join(' ')} ${saySentence(l.tokens, l.en)}</div>${showIpa ? `<div class="ipa-line">${esc(flatTokens(l.tokens).map(w => ipaWord(w, curStress)).join(' '))}</div>` : ''}</div>`;
+    return `<div class="card"><h3>Connected texts</h3><p class="sub">Short texts built from the same grammar as the sample sentences. A character is introduced with an indefinite noun phrase, named again with a definite one, and referred to by a pronoun while it is the topic; where the verb carries person and number the pronoun is dropped. Hover a word for its meaning.</p>${texts.map(t => `<div class="story"><h4 class="sample-topic">${esc(t.title)} <span class="sub">(${esc(t.kind)})</span> <button type="button" class="btn ghost say-all" data-say-all aria-label="${esc(`Listen to the whole text “${t.title}”`)}">▶ Listen to all</button></h4>${t.lines.map(line).join('')}</div>`).join('')}</div>`;
 }
 export function samplesHtml(lang) {
     const s = lang.syntax;
@@ -334,7 +343,7 @@ export function lexiconHtml(lexicon) {
     }).filter(x => x.entries.length);
     const rows = entries => entries.map(e => {
         const d = e.derivation;
-        return `<div class="lex-row"><span class="word">${esc(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(posText(e))}${structureOf(e) ? `<br><span class="structure">${esc(structureOf(e))}</span>` : ''}</span></div>`;
+        return `<div class="lex-row"><span class="word">${esc(e.form)} ${sayWord(e.form)}</span><span class="eng">${esc(label(e))}</span><span class="meta">${showIpa ? `<span class="ipa">${esc(ipaText(e.form))}</span> · ` : ''}${esc(posText(e))}${structureOf(e) ? `<br><span class="structure">${esc(structureOf(e))}</span>` : ''}</span></div>`;
     }).join('');
     return `<h3>Generated lexicon</h3>
 <div class="lex-toolbar"><span class="sub">${lexicon.length} words in ${sections.length} topics</span><span><button type="button" class="btn ghost" data-lex-toggle="open">Open all</button> <button type="button" class="btn ghost" data-lex-toggle="close">Close all</button></span></div>
@@ -343,10 +352,10 @@ ${sections.map(x => `<details class="lex-section" id="lex-${x.domain}"><summary>
 
 export function dictionaryHtml(lexicon, direction, query) {
     const q = String(query || '').toLowerCase().trim();
-    let rows = lexiconRows(lexicon).map(r => direction === 'conlang-en' ? { l: r.word, r: r.english, m: r.structure ? `${r.meta} · ${r.structure}` : r.meta } : { l: r.english, r: r.word, m: r.structure ? `${r.meta} · ${r.structure}` : r.meta });
+    let rows = lexiconRows(lexicon).map(r => direction === 'conlang-en' ? { l: r.word, r: r.english, word: r.word, m: r.structure ? `${r.meta} · ${r.structure}` : r.meta } : { l: r.english, r: r.word, word: r.word, m: r.structure ? `${r.meta} · ${r.structure}` : r.meta });
     if (q) rows = rows.filter(x => `${x.l} ${x.r} ${x.m}`.toLowerCase().includes(q));
     rows.sort((a, b) => a.l.localeCompare(b.l));
-    return `<div class="card"><h3>${direction === 'conlang-en' ? 'Conlang → English' : 'English → Conlang'}</h3><div class="sub" style="margin-bottom:10px">${rows.length} matching entries</div><div class="dictionary">${rows.map(x => `<div class="dict-row"><strong>${esc(x.l)}</strong><span>${esc(x.r)}</span><span class="meta">${esc(x.m)}</span></div>`).join('')}</div></div>`;
+    return `<div class="card"><h3>${direction === 'conlang-en' ? 'Conlang → English' : 'English → Conlang'}</h3><div class="sub" style="margin-bottom:10px">${rows.length} matching entries</div><div class="dictionary">${rows.map(x => `<div class="dict-row"><strong>${esc(x.l)}${x.l === x.word ? ` ${sayWord(x.word)}` : ''}</strong><span>${esc(x.r)}${x.l === x.word ? '' : ` ${sayWord(x.word)}`}</span><span class="meta">${esc(x.m)}</span></div>`).join('')}</div></div>`;
 }
 
 const ORDER_NAME = { SVO: 'subject–verb–object', SOV: 'subject–object–verb', VSO: 'verb–subject–object', VOS: 'verb–object–subject', OSV: 'object–subject–verb', OVS: 'object–verb–subject' };
@@ -463,7 +472,7 @@ export function abbreviationsHtml(lang) {
 const KIND_HEAD = { person: 'Name', family: 'Name', place: 'Name', epithet: 'Epithet' };
 export function namesHtml(names, kind) {
     if (!names.length) return '<div class="empty">No names could be generated.</div>';
-    const rows = names.map(n => `<tr><td class="name-cell">${esc(n.name)}</td><td>${n.meaning ? esc(n.meaning) : '<span class="sub">—</span>'}</td></tr>`).join('');
+    const rows = names.map(n => `<tr><td class="name-cell">${esc(n.name)} ${sayWord(n.name)}</td><td>${n.meaning ? esc(n.meaning) : '<span class="sub">—</span>'}</td></tr>`).join('');
     return `<div class="card"><table class="names-table"><thead><tr><th>${KIND_HEAD[kind] ?? 'Name'}</th><th>Meaning</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 

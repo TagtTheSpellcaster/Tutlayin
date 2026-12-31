@@ -1,10 +1,11 @@
 // Words every language should have but the choice of the lexicon may leave out: the reflexives its system needs ("himself", "itself"…), "quickly",
-// "silently", "always" and "never". They are made after every other word and ending, so that nothing else depends on them, each with a random stream
+// "silently", "always", "never", "need" and "must". They are made after every other word and ending, so that nothing else depends on them, each with a random stream
 // of its own (late-words.js). All are roots: a language that lacks "quickly" lacks "quick" too. Pure, no DOM.
 import { lateWords, plainEntry } from './late-words.js';
 import { REFLEXIVE_REFS, reflexiveRef } from '../discourse/info.js';
 
-export const EVERYDAY_WORDS = Object.freeze(['function.quickly', 'society.silently', 'number.always', 'number.never']);
+// new ones go at the end: a word avoids the forms of those before it
+export const EVERYDAY_WORDS = Object.freeze(['function.quickly', 'society.silently', 'number.always', 'number.never', 'action.need', 'function.must']);
 export const neededWords = info => [...(info.reflexive === 'invariant' ? [reflexiveRef(info, 3, 'singular')] : REFLEXIVE_REFS), ...EVERYDAY_WORDS];
 
 // ctx: { info, vocabulary, spec (mother), motherForms, taken, convert }. Returns { lexicon, roots }.

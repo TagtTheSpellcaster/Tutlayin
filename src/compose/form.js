@@ -47,14 +47,14 @@ function frameText(frame) {
     const either = main.length > 1 ? `${main.slice(0, -1).join(', ')} or ${main.at(-1)}` : main[0];
     return `takes ${[either, phrase].filter(Boolean).join(', and ') || 'no object'}`;
 }
-// bare: no tense, aspect or "can" of its own; without: the slots the sentence fills in another way
+// bare: no tense, aspect, "must" or "can" of its own; without: the slots the sentence fills in another way
 function clause(prefix, c, w, lang, { type = 'statement', bare = false, without = [], sub = null } = {}) {
     const at = key => prefix + key, frame = governmentOf(c.verb), inflected = !bare && type !== 'command' && type !== 'wish', pasts = lang.syntax.pasts, tenses = [['present', 'present'], ['past', pasts && pasts !== 'one' ? 'past (recent)' : 'past'], ...(pasts && pasts !== 'one' ? [['remote', 'past (remote)']] : []), ['future', 'future']];
     const asksS = type.endsWith('-subject'), asksO = type.endsWith('-object'), clausal = ['that', 'want'].includes(sub?.kind) && !c.O && !['action.warn', 'society.inform'].includes(c.verb);
     const out = [];
     if (!without.includes('S') && type !== 'command' && !asksS) out.push(group('Subject', phrase(at('S'), 'Who or what', c.S, w, lang)));
     out.push(group('Verb', row(word(at('verb'), 'Verb', 'verb', c.verb, w), inflected ? select(at('tense'), 'Tense', c.tense ?? 'present', tenses) : '', inflected ? select(at('aspect'), 'Aspect', c.aspect, [['', '—'], ...(frame.predicate ? [] : [['progressive', 'progressive (is …ing)']]), ['perfect', 'perfect (has …)']]) : '')
-        + checks(check(at('neg'), 'not', c.neg), inflected && check(at('can'), 'can', c.can), !c.aspect && !frame.predicate && check(at('again'), 'again and again', c.again))
+        + checks(check(at('neg'), 'not', c.neg), inflected && check(at('must'), 'must', c.must), inflected && check(at('can'), 'can', c.can), !c.aspect && !frame.predicate && check(at('again'), 'again and again', c.again))
         + (c.verb ? `<p class="sub">“${esc(nameOfWord(w, 'verb', c.verb) || w.byId.get(c.verb)?.lemma)}” ${esc(frameText(frame))}.${inflected && lang.spec.morphology === 'isolating' ? ' This language does not mark tense: only the English changes.' : ''}</p>` : '')));
     if (c.pred) out.push(group(c.verb === BE ? 'Predicate' : 'What is said', predicate(at('pred'), c.pred, w, lang)));
     if (!frame.predicate && frame.object !== 'none' && !without.includes('O') && !asksO && !clausal) out.push(group('Object', phrase(at('O'), frame.object === 'needed' ? 'Whom or what' : 'Whom or what (optional)', c.O, w, lang, { object: true })));

@@ -96,7 +96,7 @@ The vocabulary manager does not copy the dictionary: it stores only the *differe
 - *Reload* and *Reset* discard the local edits.
 
 ## Everyday words
-`src/morphology/missing-words.js`. The lexicon of a genre leaves out many general words. The reflexives the language needs (one word, or one for each person), *quickly*, *silently*, *always* and *never* are added where they are missing, after every other word and ending, each with a random stream of its own. They are roots, not derived words; a word deleted from the dictionary is not added.
+`src/morphology/missing-words.js`. The lexicon of a genre leaves out many general words. The reflexives the language needs (one word, or one for each person), *quickly*, *silently*, *always*, *never*, *need* and *must* are added where they are missing, after every other word and ending, each with a random stream of its own. They are roots, not derived words; a word deleted from the dictionary is not added.
 
 ## Phonotactics of the daughter
 The settings describe the sounds of the mother. The sound changes give the daughter clusters and final consonants her mother did not allow, so her phonotactics are read off her own words (`observePhonotactics` in `src/phonology/words.js`: a sequence counts when more than a stray word has it). They decide where a linking vowel is needed between stem and ending, in numbers and in compound names, and how loanwords are adapted. The Phonology card, the Description and the exports show them. Invented names go through the sound changes of the language.
@@ -227,10 +227,17 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Progressive** (25 / 50): *be* (60%) or *stay*; always *stay* where the perfect has *be*.
 - **Future** (10 / 25): *go* (60%) or a verb of its own, itself in the present. Not *want*: *I will eat* would be *I want to eat*.
 - **Ability** (15 / 50): the word *can*, which becomes a verb.
+- **Necessity** (15 / 50): the word *must*, which becomes a verb. See *Necessity*.
 - **Negation** (8 / 3): a negative verb. It says the negation alone where the copula is left out, and takes the imperative in commands, unless the language has a prohibitive of its own.
 - The auxiliary takes tense, person, and the suffixes that close the verb (question, evidential, subordination); the main verb is a bare stem (`nonfinite` in `inflect()`) and keeps voice, reflexive and object. Several auxiliaries stand in the order negation, future, ability, aspect from the outside, and only the outermost is finite; a suffix goes on the next verb further in. They precede the main verb where the verb precedes the object and follow it otherwise.
 - Where there is no auxiliary the function has a suffix (agglutinative) or a word that does not inflect. What an auxiliary replaces leaves the lexicon and the affix table.
 - Limits: the shares are estimates; the means over the genres were compared with chapters 67 (future marked by inflection: about 60% of the languages, 50% there) and 112 (negative verb: about 6%, 4% there) of WALS. The optative is never an auxiliary. The main verb has one form, with no participle or infinitive ending. The object is never marked on the auxiliary.
+
+## Necessity
+*Must* in `src/syntax/auxiliaries.js` and `verbChain()` in `src/syntax/realize.js` (`must: true` on the verb of a template).
+- An auxiliary verb in some inflecting languages (see *Auxiliary verbs*); in the others, and in the isolating ones, a word that does not inflect and stands before the verb. It is never a suffix.
+- ***Must not* forbids**: with *must* the order from the outside is future, necessity, negation, ability, aspect, so a negative suffix goes on the next verb further in (*must-1PL flee-NOT*). The absence of an obligation is said with the verb *need* and its negation.
+- Limits: the shares are those of ability, estimates like them, and were not compared with a source. *Must* is an obligation only, never a guess (*he must be asleep*). It appears in the composer and in the examples, not in the sample sentences; no commands or wishes, and not after *want to*.
 
 ## Yes/no questions
 `src/syntax/questions.js`. One system for each language, drawn from the seed, with no control to force it. Shares for isolating / agglutinative / fusional languages, per cent:
@@ -299,7 +306,7 @@ A suffix whose second form would be confused with another suffix does not altern
 - **Examples and tutorial** (`examples.js`): five sentences for each kind, from the simplest to the most complex, made of words the sample sentences need in every language; one that cannot be said (edited dictionary) is left out. The tutorial derives its steps from the structure of the example and from the form itself, so a new control needs only a line in `choices()`. Its dialog is 85% opaque and leaves the sentence in the form alone.
 - **Kinds of sentence**: statement, yes/no question, *who* and *what* as subject or object, *where, when, why, how*, command, wish.
 - **Phrases**: a pronoun, *this*, *that*, or a noun with number, one determiner (article, demonstrative, possessive or possessor), a quantifier or a number, one adjective, *very*. Further pronouns and demonstratives are offered where the language has them (inclusive *we*, dual, *that near you*).
-- **Verb**: tense (the remote past only where the language has one), *not*, *can*, progressive, perfect, *again and again*. In isolating languages tense changes only the English.
+- **Verb**: tense (the remote past only where the language has one), *not*, *must*, *can*, progressive, perfect, *again and again*. In isolating languages tense changes only the English.
 - **One subordinate clause**: *that…* (after verbs of saying it is quoted or reported as the language does, with its logophoric pronoun if it has one), *to…*, relative clause on the subject or the object of the main clause, *because / if / when / while / although*, and a clause with the same subject (a converb, or *and*).
 - **Government** (`src/syntax/government.js`): which verbs have an object, may have one or have none, and the preposition some ask for: *look at* (locative), *listen, pray, belong to* (dative), *talk, fight with* (instrumental), *think, dream about*. *Wait, watch, help, fear* and *trust* have a direct object. The same in every language. A verb added in the vocabulary manager may have an object.
 - **Words**: those of the lexicon. Where a word is missing the form says so; to have it, another seed or vocabulary is needed.
@@ -360,7 +367,7 @@ which checks every lemma against `data/vocabulary.json` (an unknown reference ab
 
 - Noun phrase (`S`, `O`, `A`, `B`, `init`): tokens separated by spaces — `the`/`a`, a possessor (`my`, `your`…), `+adjective`, `pl`/`du`, and the head `lemma:pos` (`n` noun, `v` verb, `a` adjective, `adv`, `p` particle, `c`, `d`, `pr`; `_` stands for a space; `|` separates alternatives shown as `[a|b]`). Pronoun aliases: `I YOU WE WE_IN THEY HE SHE IT ME YOU_O THIS THIS_ALL THAT WHO WHAT WHERE HOW WHY`. `THIS_ALL` is `THIS` with the further demonstratives of the language as alternatives. `WE` leaves the hearer out, `WE_IN` includes the hearer (likewise `our` and `our_in`).
 - Prepositional phrase: `adp>noun phrase`, e.g. `to>the village:n`, `with>ME`. It becomes a case ending or an adposition depending on the language.
-- Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can` (`enter:v/neg,can`).
+- Verb (`V`): `lemma:v`, with flags after `/`: `neg`, `can`, `must` (`enter:v/neg,can`).
 - `init` is placed first by default (interjections, question words); several phrases are separated by `;`. `A` and `B` are adjuncts; the language decides whether they stand before or after verb and object (see *Phrases of place and means*). The order of the parts is always that of the language: a template cannot impose one. `req=plural|dual` skips the sentence in languages without that number.
 - Words missing from the dictionary go into `tools/lexicon/10-sentence-words.txt` (then run the lexicon build first).
 

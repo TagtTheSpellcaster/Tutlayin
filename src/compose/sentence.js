@@ -2,7 +2,7 @@
 // says it in the language, english.js in English, so a sentence can be saved and read again in another language. Pure, no DOM.
 //
 //   sentence  { v: 1, type, ...clause, sub }     type: statement yesno who-subject what-subject who-object what-object where when why how command wish
-//   clause    { S, verb, O, P, A: { adp, np }, adv, tense, neg, can, aspect, again, pred }
+//   clause    { S, verb, O, P, A: { adp, np }, adv, tense, neg, must, can, aspect, again, pred }
 //               S, O subject and object; P the phrase the verb asks for (government.js); A place, means and the like; adv an adverb
 //               pred what "be" says of the subject: { kind: quality (ref, degree very|more, than) | noun (np) | place (adp, np) | adverb (ref) }
 //   phrase    { ref } a pronoun, a demonstrative, "self" (object only), or a noun with { number, det, gen, adj, very, quant, num }
@@ -53,7 +53,7 @@ function cleanPredicate(p) {
     if (kind === 'adverb') return { kind, ref: text(q.ref) || 'space.here' };
     return { kind, ref: text(q.ref), ...(q.degree === 'very' ? { degree: 'very' } : q.degree === 'more' ? { degree: 'more', than: cleanPhrase(q.than) ?? { ref: '' } } : {}) };
 }
-// bare: a clause without tense, aspect and "can" of its own ("to eat", "singing")
+// bare: a clause without tense, aspect, "must" and "can" of its own ("to eat", "singing")
 function cleanClause(c, { type = 'statement', bare = false, without = [], sub = null } = {}) {
     const verb = text(c.verb), frame = governmentOf(verb), asksO = type.endsWith('-object'), ordered = type === 'command' || type === 'wish', out = { verb };
     const S = without.includes('S') || type === 'command' || type.endsWith('-subject') ? null : cleanPhrase(c.S), saysO = ['that', 'want'].includes(sub?.kind) && !(sub.kind === 'that' && WITH_LISTENER.has(verb));
@@ -67,7 +67,7 @@ function cleanClause(c, { type = 'statement', bare = false, without = [], sub = 
     }
     if (isObject(c.A) && text(c.A.adp)) out.A = { adp: c.A.adp, np: cleanPhrase(c.A.np) ?? { ref: '' } };
     const free = !bare && !ordered, aspect = free && ASPECTS.includes(c.aspect) && !(frame.predicate && c.aspect === 'progressive') ? c.aspect : null;
-    return { ...out, ...compact({ adv: text(c.adv), tense: free && TENSES.includes(c.tense) && c.tense !== 'present' ? c.tense : null, neg: c.neg === true, can: free && c.can === true, aspect, again: c.again === true && !aspect && !frame.predicate }) };
+    return { ...out, ...compact({ adv: text(c.adv), tense: free && TENSES.includes(c.tense) && c.tense !== 'present' ? c.tense : null, neg: c.neg === true, must: free && c.must === true, can: free && c.can === true, aspect, again: c.again === true && !aspect && !frame.predicate }) };
 }
 // The subordinate clauses this main clause can have.
 export function possibleSubs(s) {
@@ -143,7 +143,7 @@ const tenseTemplate = tense => tense === 'remote' ? { tense: 'past', distance: '
 function clauseTemplate(c, w, { S = c.S } = {}) {
     const frame = governmentOf(c.verb), t = { ...tenseTemplate(c.tense) }, phrases = [];
     if (S) t.S = S.head || S.refl ? S : phraseTemplate(S, w);
-    t.V = { head: c.verb, ...compact({ neg: c.neg, aux: c.can ? 'can:particle' : null, aspect: c.aspect, iterative: c.again }) };
+    t.V = { head: c.verb, ...compact({ neg: c.neg, must: c.must, aux: c.can ? 'can:particle' : null, aspect: c.aspect, iterative: c.again }) };
     if (c.O) t.O = phraseTemplate(c.O, w, { object: true, subject: c.S });
     const p = c.pred;
     if (p?.kind === 'quality') t.O = { head: p.ref, ...(p.degree === 'very' ? { very: true } : p.degree === 'more' ? { degree: 'comparative' } : {}) };
@@ -224,7 +224,7 @@ const plainTense = tense => tense === 'remote' ? 'past' : tense ?? 'present';
 function clauseParts(c, w, { form = 'statement', shift = false, gap = null, S = c.S, rel = null, host = null } = {}) {
     const adverb = BEFORE_VERB.has(c.adv) ? lemma(c.adv, w) : null, verb = lemma(c.verb, w), who = S ?? (gap === 'S' ? host : null);
     const person = PERSON(who), plural = !!who && (isPlural(who) || (!isPronoun(who.ref) && isPluralNoun(lemma(who.ref, w)) && who.quant !== EVERY)), tense = shift ? SHIFT[c.tense ?? 'present'] : plainTense(c.tense), relOn = k => rel?.on === k ? rel.text : '';
-    const v = { verb, tense, person, plural, neg: c.neg, can: c.can, aspect: c.aspect, adverb };
+    const v = { verb, tense, person, plural, neg: c.neg, must: c.must, can: c.can, aspect: c.aspect, adverb };
     const group = form === 'gerund' ? verbGroup(v, { participleOf: true }) : form === 'bare' ? { finite: null, rest: [c.neg && 'not', adverb, verb].filter(Boolean).join(' ') } : form === 'infinitive' ? { finite: null, rest: [c.neg && 'not', 'to', adverb, verb].filter(Boolean).join(' ') } : verbGroup(v, { support: form === 'question' });
     const p = c.pred, obj = np => phraseEnglish(np, w, { object: true }), prep = (adp, np) => `${lemma(adp, w)} ${obj(np)}`;
     const predicate = !p ? null : p.kind === 'quality' ? [p.degree === 'very' && 'very', p.degree === 'more' ? comparative(lemma(p.ref, w)) : lemma(p.ref, w), p.than && `than ${obj(p.than)}`].filter(Boolean).join(' ') : p.kind === 'noun' ? phraseEnglish(p.np, w) : p.kind === 'place' ? prep(p.adp, p.np) : lemma(p.ref, w);
@@ -266,7 +266,7 @@ export function compose(raw, lang) {
 }
 
 // ---- changing it ----
-const KEYS = new Set('type S O P A adp np verb adv tense neg can aspect again pred kind ref degree than sub clause same conj on role number det gen adj very quant num'.split(' '));
+const KEYS = new Set('type S O P A adp np verb adv tense neg must can aspect again pred kind ref degree than sub clause same conj on role number det gen adj very quant num'.split(' '));
 // path: "sub.clause.S.ref"; word: the kind of word that was typed (noun, verb, adjective, adverb). -> { sentence, unknown: the text no word was found for }
 export function changeSentence(raw, { path, value, word }, lang) {
     const keys = String(path).split('.'), next = structuredClone(cleanSentence(raw));

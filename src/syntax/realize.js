@@ -449,7 +449,7 @@ function analyseClause({ template, opts, owning, missing }, ctx) {
     const tense = shiftedBack ? 'present' : tenseIn(ctx.morph.affixes.verb, template.tense ?? 'present', template.distance);
     if (missing) {
         const v = template.V, own = ctx.morph.affixes.verb;
-        const host = !!(v.aspect || v.aux || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation) || (asks(template) && ctx.morph.affixes.question));
+        const host = !!(v.aspect || v.aux || v.must || v.voice || opts.infinitive || opts.converb || opts.subordinator || template.evid || (v.neg && own?.negation) || (asks(template) && ctx.morph.affixes.question));
         missing = !copulaShown(template, ctx.copula, tense, host);
     }
     const verbEntry = template.V && !missing ? ctx.alternatives(template.V.head)[0] : null;
@@ -521,14 +521,15 @@ function addSecondVerb(c, ctx) {
 const SAID_ONCE = ['negative', 'prohibitive', 'potential', 'question', 'evidential', 'subordinator'];
 const withoutSaidOnce = features => Object.fromEntries(Object.entries(features).filter(([k]) => !SAID_ONCE.includes(k)));
 
-// The parts of the verb phrase from the outside in: negation, future, ability, aspect. Each is an auxiliary verb (auxiliaries.js), a suffix of the
+// The parts of the verb phrase from the outside in: negation, future, ability, aspect; with "must" future, necessity, negation, ability, aspect,
+// since "must not" forbids. Each is an auxiliary verb (auxiliaries.js), a suffix of the
 // next verb further in, or a word that does not inflect. Returns { words, verbs, main }: words and auxiliaries in that order, the auxiliaries
 // again, and the features of the main verb.
 function verbChain(c, ctx, negated) {
     const { auxiliaries: aux } = ctx, own = ctx.morph.affixes.verb, v = c.template.V, words = [], verbs = [];
+    const negation = negated && { verb: aux.negation, suffix: own?.negation && { negative: true }, word: 'not:particle' }, future = c.tense === 'future' && aux.future && { verb: aux.future };
     const functions = [
-        negated && { verb: aux.negation, suffix: own?.negation && { negative: true }, word: 'not:particle' },
-        c.tense === 'future' && aux.future && { verb: aux.future },
+        ...(v.must ? [future, { verb: aux.necessity, word: 'must:particle' }, negation] : [negation, future]),
         v.aux && { verb: v.aux === 'can:particle' ? aux.ability : null, suffix: v.aux === 'can:particle' && own?.potential && { potential: true }, word: v.aux },
         v.aspect && { verb: aux[v.aspect], suffix: own?.aspect?.[v.aspect] && { aspect: v.aspect }, word: `${v.aspect} marker:particle` }
     ].filter(Boolean);
@@ -877,8 +878,16 @@ export function auxiliaryExamples(lang) {
         aux.progressive && { en: 'I am eating.', S: I, V: { ...eat, ...progressive } }, aux.progressive && { en: 'The dog was eating.', S: dog, V: { ...eat, ...progressive }, tense: 'past' },
         aux.future && { en: 'I will help you.', S: I, V: help, O: you, tense: 'future' }, aux.ability && { en: 'I can help you.', S: I, V: { ...help, ...can }, O: you },
         aux.negation && { en: 'I do not help you.', S: I, V: { ...help, neg: true }, O: you }, aux.ability && { en: 'I cannot help you.', S: I, V: { ...help, ...can, neg: true }, O: you },
-        aux.future && aux.ability && { en: 'I will be able to help you.', S: I, V: { ...help, ...can }, O: you, tense: 'future' }, aux.future && aux.perfect && { en: 'I will have eaten.', S: I, V: { ...eat, ...perfect }, tense: 'future' }]
+        aux.future && aux.ability && { en: 'I will be able to help you.', S: I, V: { ...help, ...can }, O: you, tense: 'future' }, aux.future && aux.perfect && { en: 'I will have eaten.', S: I, V: { ...eat, ...perfect }, tense: 'future' },
+        aux.necessity && { en: 'I must help you.', S: I, V: { ...help, must: true }, O: you }, aux.necessity && { en: 'I must not help you.', S: I, V: { ...help, must: true, neg: true }, O: you }]
         .filter(Boolean).map((t, i) => realize({ id: `auxiliary${i + 1}`, ...t }, own)).filter(r => !r.skipped);
+}
+
+// "I must eat" and the like, for the guide and the tables; with the past where the language marks it.
+export function necessityExamples(lang) {
+    const I = { head: 'pronoun.first_person_singular' }, you = { head: 'pronoun.second_person_singular' }, must = { must: true }, eat = VB('eat');
+    return shown(lang, 'necessity', [{ en: 'I must eat.', S: I, V: { ...eat, ...must } }, { en: 'I must not eat.', S: I, V: { ...eat, ...must, neg: true } }, { en: 'I do not need to eat.', S: I, V: { ...VB('need'), neg: true }, comp: { control: true, clause: { V: eat } } },
+        { en: 'You must help me.', S: you, V: { ...VB('help'), ...must }, O: { head: 'pronoun.first_person_singular_object' } }, lang.morphology.affixes.verb && { en: 'The man had to eat.', S: NP('man'), V: { ...eat, ...must }, tense: 'past' }]);
 }
 
 // "I have a dog" and the like, for the guide and the tables: simpler than the sentences of the list, where the things possessed are counted.
@@ -938,6 +947,7 @@ export function templateRefs(t) {
             else if (k === 'refl') REFLEXIVE_REFS.forEach(r => refs.add(r));
             else if (k === 'info') { if (v.topic) refs.add('topic marker:particle'); if (v.focus) refs.add('focus marker:particle'); }
             else if (k === 'aspect' || k === 'voice') refs.add(`${v} marker:particle`);
+            else if (k === 'must') refs.add('must:particle');
             else if (k === 'degree') refs.add('more:adverb');
             else if (k === 'mood' && v === 'optative') refs.add('may:particle');
             else if (k === 'evid') refs.add(EVIDENTIAL_ENTRY[v]);

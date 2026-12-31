@@ -28,7 +28,7 @@ function collect(lexicon) {
     const missing = STAND_IN.filter(e => !byId.has(e.id));
     for (const e of missing) byId.set(e.id, e);
     const lists = {
-        noun: of('noun'), verb: [...missing, ...of('verb', e => !e.id.startsWith('grammar.'))], adjective: of('adjective'),
+        noun: of('noun'), verb: [...missing, ...of('verb', e => !e.auxiliary && !e.id.startsWith('grammar.'))], adjective: of('adjective'),
         adverb: [...of('adverb', e => !e.id.startsWith('interrogative.') && !NOT_ADVERBS.has(e.id)), ...at(OFTEN), ...at(TIMES)],
         adposition: of('adposition', e => !NOT_PLACES.has(e.lemma)), conjunction: at(CONJUNCTIONS), quantifier: at(QUANTIFIERS), possessive: at(POSSESSIVES),
         pronoun: of('pronoun', e => e.features?.person && e.features.role !== 'object' && e.id !== LOGOPHOR),

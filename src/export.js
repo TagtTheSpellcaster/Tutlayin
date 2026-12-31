@@ -18,7 +18,7 @@ import { inalienableNouns } from './syntax/alienability.js';
 import { verbSlots, verbSuffixes, written } from './morphology/verb-person.js';
 import { tensesOf, tenseLabel } from './morphology/pasts.js';
 import { describeFusionalVerb } from './syntax/auxiliaries.js';
-import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
+import { tokenText, possessionExamples, copulaExamples, possessorExamples, pluralExamples, reduplicationExamples, questionExamples, comparisonExamples, verbPersonExamples, auxiliaryExamples, necessityExamples, adjunctExamples, quantifierExamples, serialExamples, relativeExamples, chainExamples, logophorExamples } from './syntax/realize.js';
 import { generateNames, NAME_KINDS } from './names.js';
 import { DERIVATION_TYPES } from './derivation/derive.js';
 import { numeralForm, ordinalForm, numeralMeaning, sampleNumbers } from './numerals/system.js';
@@ -87,7 +87,7 @@ function paradigmSections(lang) {
     const compared = comparisonExamples(lang);
     if (compared.length) out.push({ title: 'Comparison', blocks: [{ type: 'para', text: lang.syntax.comparisonText }, { type: 'table', head: ['English', 'Sentence'], rows: compared.map(r => [r.english, tokenText(r.tokens)]) }] });
     const S = lang.syntax;
-    for (const [title, text, list] of [['Quantifiers', S.quantifiersText, quantifierExamples(lang)], ['Phrases of place and means', S.adjunctsText, adjunctExamples(lang)], ['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
+    for (const [title, text, list] of [['Necessity', S.necessityText, necessityExamples(lang)], ['Quantifiers', S.quantifiersText, quantifierExamples(lang)], ['Phrases of place and means', S.adjunctsText, adjunctExamples(lang)], ['Relative clauses', S.relativeText, relativeExamples(lang)], ['Serial verbs', S.serialText, serialExamples(lang)], ['Chains of clauses', S.chainingText, chainExamples(lang)], ['Logophoric pronoun', S.logophorText, logophorExamples(lang)]])
         if (list.length) out.push({ title, blocks: [{ type: 'para', text }, { type: 'table', head: ['English', 'Sentence'], rows: list.map(r => [r.english, tokenText(r.tokens)]) }] });
     out.push({ title: 'Personal pronouns', blocks: [{ type: 'para', text: lang.syntax.pronounsText.join(' ') }, { type: 'table', head: pronouns.head, rows: pronouns.rows.map(r => [r.label, ...r.cells.map(c => c.map(e => e.features.role === 'object' ? `${e.form} (object)` : e.form).join(', ') || '—')]) }] });
     const verb = exampleVerb(lang.lexicon);
@@ -155,6 +155,7 @@ export function languageDocument(lang, version = '', opts = {}) {
         ['Subject pronouns', lang.syntax.prodrop ? 'dropped when the verb carries person and number' : 'always expressed'], ['Personal pronouns', lang.syntax.pronounsText.join(' ')],
         ...(lang.syntax.verbPersonText ? [['Persons on the verb', lang.syntax.verbPersonText]] : []),
         ...(lang.syntax.auxiliariesText ? [['Past tenses', lang.syntax.pastsText], ['Auxiliary verbs', lang.syntax.auxiliariesText]] : []),
+        ['Necessity', lang.syntax.necessityText],
         ['Reduplication', lang.syntax.reduplicationText],
         ['Copula', lang.syntax.copulaText],
         ['Yes/no questions', lang.syntax.questionsText],

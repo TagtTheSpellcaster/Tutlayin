@@ -71,7 +71,7 @@ export const EXAMPLES = Object.freeze({
     why: [
         { S: YOU, verb: V('laugh') },
         { S: child, verb: V('be'), pred: quality('afraid') },
-        { S: woman, verb: V('leave'), tense: 'past', O: village },
+        { S: woman, verb: V('leave'), must: true, O: village },
         { S: YOU, verb: V('give'), tense: 'past', neg: true, O: water, P: many(hunter) },
         { S: king, verb: V('say'), sub: { kind: 'that', clause: { S: enemy, verb: V('be'), pred: quality('afraid') } } }
     ],
@@ -122,7 +122,7 @@ function choices(s, w) {
     };
     const clause = (at, c) => {
         phrase(`${at}S`, c.S); typed(`${at}verb`, 'verb', c.verb);
-        for (const k of ['tense', 'aspect', 'neg', 'can', 'again']) add(at + k, c[k]);
+        for (const k of ['tense', 'aspect', 'neg', 'must', 'can', 'again']) add(at + k, c[k]);
         const p = c.pred;
         if (p) { add(`${at}pred`, p.kind); if (p.kind === 'quality') typed(`${at}pred.ref`, 'adjective', p.ref); else add(`${at}pred.ref`, p.ref); add(`${at}pred.adp`, p.adp); add(`${at}pred.degree`, p.degree); phrase(`${at}pred.np`, p.np); phrase(`${at}pred.than`, p.than); }
         phrase(`${at}O`, c.O); phrase(`${at}P`, c.P);

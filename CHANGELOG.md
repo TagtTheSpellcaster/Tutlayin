@@ -4,6 +4,18 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.2.0
+- **Must**: a new choice in the composer, next to *not* and *can*, in main and subordinate clauses with a tense (*we must run away*). It goes together with *can* (*must be able to*), a tense, an aspect and *not*.
+- **Necessity as an auxiliary** (`src/syntax/auxiliaries.js`): *must* was already a word of every language, but no sentence used it. In 15% of the agglutinative and 50% of the fusional languages, the shares of *can*, it is now a verb with tense and person (*must-1PL flee*); in the others, and in all the isolating ones, it stays a word that does not inflect.
+- ***Must not* forbids**: the order from the outside is future, necessity, negation, ability, aspect. That something is not necessary is said with *need*: *we do not need to run away*.
+- **Everyday words**: *need*, which most languages lacked, is now in every language, with an object or with *to…*. *Must* is on the same list, should a choice of the lexicon ever leave it out.
+- English: *must* in the present, *had to, will have to* elsewhere, *was not allowed to* for what was forbidden.
+- Guide: new topic *Saying “I must”*, in every language; card among the tables, facts in the Description and in the *Texts* tab, new section in the exports. The composer example *Why did the woman leave the village?* is now *Why must the woman leave the village?*
+- Templates: flag `/must` on a verb. No sentence of the list uses it.
+- Fix: where *can* is an auxiliary, the composer offered it among the verbs, and it made sentences with *can* as the main verb.
+- Consequence for existing seeds: words, endings, sentences and stories do not change. Most languages gain *need*, and *must* becomes a verb in the lexicon where it is an auxiliary.
+- Tests: `necessity.test.mjs`.
+
 ## 2.1.0
 - **Composer, clearer to use**: a full explanation at the top of the tab (it can be folded), a line on what each kind of sentence asks for, and a better line on what goes with the verb.
 - **Examples** (`src/compose/examples.js`): five for each of the twelve kinds of sentence, from *the man sees the dog* to *the hunter who saw the wolf will hide under the old tree*, said in the language. *Use* puts one in the form, *Show how* opens the tutorial on it.

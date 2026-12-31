@@ -94,7 +94,7 @@ function parseVerb(text) {
     const [h, flags = ''] = text.trim().split('/');
     const v = { head: heads(h, 'v') };
     for (const f of flags.split(',').map(x => x.trim()).filter(Boolean)) {
-        if (f === 'neg') v.neg = true; else if (f === 'can') v.aux = 'can:particle';
+        if (f === 'neg') v.neg = true; else if (f === 'can') v.aux = 'can:particle'; else if (f === 'must') v.must = true;
         else if (f === 'prog') v.aspect = 'progressive'; else if (f === 'perf') v.aspect = 'perfect'; else if (f === 'iter') v.iterative = true; else if (['passive', 'antipassive', 'causative', 'applicative'].includes(f)) v.voice = f; else fail(`unknown verb flag "${f}"`);
     }
     if (v.iterative && v.aspect) fail(`"iter" with an aspect: "${text}"`);

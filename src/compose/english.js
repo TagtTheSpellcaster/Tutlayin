@@ -44,28 +44,39 @@ export const numberWord = n => NUMBERS[n] ?? String(n);
 export const withArticle = phrase => `${/^(?!(uni|use|usu|eu|one\b|once))([aeiou]|hones|honou?r|hour|heir)/i.test(phrase) ? 'an' : 'a'} ${phrase}`;
 
 // The verb of a clause: { finite, rest }. `finite` is what comes before the subject in a question, null where English would need "do".
-// v: { verb, tense, person, plural, neg, can, aspect, adverb (always, never: before the main verb) }
-export function verbGroup({ verb, tense = 'present', person = 3, plural = false, neg, can, aspect, adverb }, { support = false, participleOf = null } = {}) {
+// v: { verb, tense, person, plural, neg, must, can, aspect, adverb (always, never: before the main verb) }
+// "Must" has one form: elsewhere it is "have to", and what is forbidden is "not allowed to" ("had to not go" is no English). With an aspect it would
+// be a guess ("he must have eaten"), so it is "have to" there too.
+export function verbGroup({ verb, tense = 'present', person = 3, plural = false, neg, must, can, aspect, adverb }, { support = false, participleOf = null } = {}) {
     const chain = [];                                                        // [word, the form it asks of the next one]
     if (tense === 'future') chain.push(['will', 'base']);
     if (tense === 'would') chain.push(['would', 'base']);
+    const modal = must && tense === 'present' && !aspect;
+    if (must && tense === 'pluperfect') chain.push(['have', 'participle']);
+    if (must) chain.push(modal ? ['must', 'base'] : neg || adverb === 'never' ? ['be', 'allowed'] : ['have', 'to']);
     if (can) { if (chain.length || tense === 'pluperfect') chain.push(['be', 'able']); else chain.push([tense === 'past' ? 'could' : 'can', 'base']); }
-    if (aspect === 'perfect' || tense === 'pluperfect') { const x = ['have', 'participle']; if (can && tense === 'pluperfect') chain.unshift(x); else chain.push(x); }
+    if (aspect === 'perfect' || (tense === 'pluperfect' && !must)) { const x = ['have', 'participle']; if (can && !must && tense === 'pluperfect') chain.unshift(x); else chain.push(x); }
     if (aspect === 'progressive') chain.push(['be', 'gerund']);
     const finiteTense = tense === 'past' || tense === 'pluperfect' ? 'past' : 'present', singular = person === 3 && !plural;
     const finiteForm = v => v === 'be' ? (finiteTense === 'past' ? (plural || person === 2 ? 'were' : 'was') : plural || person === 2 ? 'are' : person === 1 ? 'am' : 'is') : finiteTense === 'past' ? past(v) : singular ? third(v) : v;
-    const MODAL = new Set(['will', 'would', 'can', 'could']);
+    const MODAL = new Set(['will', 'would', 'can', 'could', 'must']), TO = { able: ' able to', allowed: ' allowed to', to: ' to' };
     const helps = chain.length > 0 || verb === 'be';
     if (!helps && (neg || support)) chain.push([finiteForm('do'), 'base', true]);
+    if (support && chain[0]?.[1] === 'to') chain.unshift([finiteForm('do'), 'base', true]);       // "did he have to go?"
     let asked = 'finite';
     const words = [];
     for (const [w, next, ready] of [...chain, [verb, null]]) {
         const form = ready || MODAL.has(w) ? w : asked === 'finite' ? finiteForm(w) : asked === 'participle' ? participle(w) : asked === 'gerund' ? gerund(w) : w;
-        words.push(next === 'able' ? `${form} able to` : form);
-        asked = next === 'able' ? 'base' : next;
+        words.push(form + (TO[next] ?? ''));
+        asked = TO[next] ? 'base' : next;
     }
     const helper = chain.length > 0 || verb === 'be', first = helper ? words[0] : null;
     if (participleOf) return { finite: null, rest: [neg ? 'not' : '', adverb, gerund(verb)].filter(Boolean).join(' ') };
+    if (must && !modal) {                                                    // the adverb stands before "have to" and before "allowed"
+        const at = chain.findIndex(([, next]) => next === 'to' || next === 'allowed'), [start, ...rest] = words[0].split(' '), say = (...x) => x.flat().filter(Boolean).join(' ');
+        if (at) return { finite: words[0], rest: say(neg && 'not', words.slice(1, at), adverb, words.slice(at)) };
+        return chain[0][1] === 'to' ? { finite: null, rest: say(adverb, words) } : { finite: start, rest: say(neg && 'not', adverb, rest, words.slice(1)) };
+    }
     if (!helper) return { finite: null, rest: [adverb, ...words].filter(Boolean).join(' ') };
     const later = words.slice(1), main = later.pop();
     // "is able to": the negation follows the first word only

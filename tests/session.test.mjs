@@ -19,7 +19,8 @@ test('session: a language is generated, every view and every export answers with
     assert.equal(L.name, direct.name); assert.equal(L.entries, direct.lexicon.length); assert.equal(L.branch, 'daughter');
     assert.doesNotThrow(() => structuredClone(L), 'the summary can cross the border of a worker');
     for (const name of VIEW_NAMES) { const html = s('view', { name, options: OPTIONS }); assert.ok(typeof html === 'string' && html.length > 20 && !/undefined|\[object/.test(html), name); }
-    for (const kind of ['html', 'md', 'csv', 'json', 'description-wiki', 'description-md']) { const x = s('export', { kind, options: OPTIONS }); assert.ok(x.text.length > 500 && x.name.includes('.') && x.type, kind); }
+    for (const kind of ['epub', 'md']) { const x = s('export', { kind, options: OPTIONS }); assert.ok(x.files.length > 5 && x.files.every(f => f.name && f.text) && x.type, kind); assert.doesNotThrow(() => structuredClone(x)); }
+    for (const kind of ['html', 'pdf', 'csv', 'json', 'description-wiki', 'description-md']) { const x = s('export', { kind, options: OPTIONS }); assert.ok(x.text.length > 500 && x.name.includes('.') && x.type, kind); }
     const copy = s('copy', { ipa: false });
     assert.equal(copy.count, L.entries); assert.equal(copy.text.split('\n').length, L.entries);
     assert.equal(s('generate', { input: L.input, branch: 'sister' }).branch, 'sister');

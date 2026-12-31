@@ -1,4 +1,5 @@
 // HTML builders for the generator page. Pure: (language) -> string. No DOM access.
+import { PAPERS } from '../export/render.js';
 import { buildGuide } from '../grammar/guide.js';
 import { buildWriting, WRITING_LABELS } from '../writing/system.js';
 import { buildNumberSigns } from '../writing/numerals.js';
@@ -6,6 +7,8 @@ import { ipaWord, ipaOfLetter, stressOf, STRESS_SYSTEMS } from '../ipa.js';
 
 let showIpa = false;
 export const setShowIpa = on => { showIpa = !!on; };
+// what `make` answers, with the transcriptions shown whatever the page shows
+export function withIpa(make) { const before = showIpa; showIpa = true; try { return make(); } finally { showIpa = before; } }
 let curStress = 'penult';
 export const setStress = id => { curStress = id || 'penult'; };
 const ipaText = form => `/${ipaWord(form, curStress)}/`;
@@ -305,7 +308,7 @@ export function samplesHtml(lang) {
 import { historyStory } from '../history/story.js';
 import { MECHANISMS } from '../semantics/colex.js';
 const wordStructure = e => e.colex ? `same word as “${e.colex.lemma ?? e.colex.with.split('.')[1].replace(/_/g, ' ')}” (${e.colex.group === 'pair' ? (MECHANISMS[e.colex.kind] ?? e.colex.kind).split(' (')[0] : e.colex.note.split(':')[0]})` : e.colexHeads ? `also names: ${e.colexHeads.map(id => id.split('.')[1].replace(/_/g, ' ')).join(', ')}` : e.colexLemmas ? `also names: ${e.colexLemmas.join(', ')}` : e.composed ? e.composed : e.derivation ? `${e.derivation.text} (${e.derivation.gloss.toLowerCase()})` : e.loan ? `loan from ${e.loan.donorName} *${e.loan.source}*` : e.root ? `root ${rootText(e.root)}` : '';
-const structureOf = (e, mark = true) => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : '', mark && e.onRequest ? 'made on request' : ''].filter(Boolean).join(' · ');
+export const structureOf = (e, mark = true) => [e.bound === 'suffix' ? 'suffix on the noun' : '', wordStructure(e), e.plural ? `plural ${e.plural.form}` : '', mark && e.onRequest ? 'made on request' : ''].filter(Boolean).join(' · ');
 export const lexiconRows = lexicon => lexicon.map(e => ({ word: e.form, english: label(e), meta: `${showIpa ? `${ipaText(e.form)} · ` : ''}${e.domain} · ${posText(e)}`, structure: structureOf(e) }));
 
 // The lexicon is arranged by topic (a vocabulary lists words alphabetically: that is the Dictionary tab).
@@ -316,9 +319,9 @@ export const LEXICON_TOPICS = Object.freeze([
     ['war', 'War'], ['transport', 'Travel and transport'], ['maritime', 'Sea and sailing'], ['magic', 'Magic'], ['faith', 'Faith and ritual'], ['music', 'Music'],
     ['technology', 'Technology'], ['time', 'Time'], ['space', 'Space and position'], ['number', 'Numbers'], ['abstract', 'Abstract concepts'], ['need', 'Needs and states'], ['grammar', 'Grammar words'], ['taboo', 'Insults, vulgar and taboo words']
 ]);
-const POS_ORDER = ['noun', 'verb', 'adjective', 'adverb'];
+export const POS_ORDER = ['noun', 'verb', 'adjective', 'adverb'];
 // The taboo section is split by kind. Register is not a grammatical category of the generated language: these are ordinary words.
-const TABOO_KINDS = [['insult', 'Insults'], ['rude', 'Rude words, oaths and interjections'], ['interjections', 'Rude words, oaths and interjections'], ['vulgar', 'Vulgar words (body and sex)'], ['taboo', 'Taboo words and euphemisms']];
+export const TABOO_KINDS = [['insult', 'Insults'], ['rude', 'Rude words, oaths and interjections'], ['interjections', 'Rude words, oaths and interjections'], ['vulgar', 'Vulgar words (body and sex)'], ['taboo', 'Taboo words and euphemisms']];
 function tabooBody(entries, rows) {
     const kind = e => TABOO_KINDS.find(([p]) => e.group.startsWith(p))?.[1] ?? 'Other';
     const titles = [...new Set(TABOO_KINDS.map(k => k[1]))];
@@ -361,11 +364,11 @@ export function leadHtml(lang) {
 export function resultHtml(lang) {
     const s = lang.spec;
     const chips = [s.culture[0], s.biome[0], s.era[0], s.order].filter(Boolean);
-    return `<div class="hero"><div><div class="lang-name">Name of language: ${esc(lang.name)}</div>${lang.genre ? `<div class="sub genre-line"><strong>Genre:</strong> ${esc(lang.genre.label)} — ${esc(lang.genre.summary)}</div>` : ''}<div class="chips">${chips.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div><div class="sub">Seed: <code id="used-seed">${esc(s.seed)}</code> <button type="button" class="btn ghost" id="keep-seed">Use this seed</button></div><div class="code-line"><label class="sub" for="language-code">Language code (seed, options and version):</label><div class="code-row"><input id="language-code" type="text" readonly value="${esc(encodeLanguageCode(lang.input, lang.family.branch, undefined, lang.vocabularyPrint))}"><button type="button" class="btn ghost" id="copy-code">Copy code</button></div></div><div class="family-line sub">${lang.family.branch === 'sister' ? `This is the <strong>sister language</strong> of ${esc(lang.family.sister)}; both descend from ${esc(lang.family.proto)}. <button type="button" class="btn ghost" id="make-first">Show the first language (${esc(lang.family.sister)})</button>` : `Its sister language, ${esc(lang.family.sister)}, descends from the same mother. <button type="button" class="btn" id="make-sister">Generate sister language</button>`}</div></div><div class="status">${lang.lexicon.length} lexical entries</div></div><div class="export-bar" role="group" aria-label="Export"><span class="sub">Export:</span><button type="button" class="btn ghost" data-export="html">Language sheet (HTML)</button><button type="button" class="btn ghost" data-export="md">Markdown</button><button type="button" class="btn ghost" data-export="csv">Lexicon (CSV)</button><button type="button" class="btn ghost" data-export="json">Language (JSON)</button></div>${leadHtml(lang)}`;
+    return `<div class="hero"><div><div class="lang-name">Name of language: ${esc(lang.name)}</div>${lang.genre ? `<div class="sub genre-line"><strong>Genre:</strong> ${esc(lang.genre.label)} — ${esc(lang.genre.summary)}</div>` : ''}<div class="chips">${chips.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div><div class="sub">Seed: <code id="used-seed">${esc(s.seed)}</code> <button type="button" class="btn ghost" id="keep-seed">Use this seed</button></div><div class="code-line"><label class="sub" for="language-code">Language code (seed, options and version):</label><div class="code-row"><input id="language-code" type="text" readonly value="${esc(encodeLanguageCode(lang.input, lang.family.branch, undefined, lang.vocabularyPrint))}"><button type="button" class="btn ghost" id="copy-code">Copy code</button></div></div><div class="family-line sub">${lang.family.branch === 'sister' ? `This is the <strong>sister language</strong> of ${esc(lang.family.sister)}; both descend from ${esc(lang.family.proto)}. <button type="button" class="btn ghost" id="make-first">Show the first language (${esc(lang.family.sister)})</button>` : `Its sister language, ${esc(lang.family.sister)}, descends from the same mother. <button type="button" class="btn" id="make-sister">Generate sister language</button>`}</div></div><div class="status">${lang.lexicon.length} lexical entries</div></div><div class="export-bar" role="group" aria-label="Export"><button type="button" class="btn" data-export="json" title="The whole language in a file that can be opened again here">Save language (JSON)</button><span class="sub">Grammar, glossary and dictionary:</span><button type="button" class="btn ghost" data-export="pdf" title="Opens the print window: choose “Save as PDF”">PDF</button><label class="sub">Paper <select id="paper">${Object.entries(PAPERS).map(([id, p]) => `<option value="${id}">${p.label}</option>`).join('')}</select></label><button type="button" class="btn ghost" data-export="epub">EPUB</button><button type="button" class="btn ghost" data-export="md" title="A ZIP with the text and the pictures of the script">Markdown</button><button type="button" class="btn ghost" data-export="html">HTML</button><span class="sub">Words only:</span><button type="button" class="btn ghost" data-export="csv">CSV</button></div>${leadHtml(lang)}`;
 }
 
 // How nouns get their gender (src/morphology/gender.js).
-function genderHtml(lang) {
+export function genderHtml(lang) {
     const g = lang.morphology.gender;
     if (!g) return '';
     const pct = x => `${Math.round(100 * x)}%`;

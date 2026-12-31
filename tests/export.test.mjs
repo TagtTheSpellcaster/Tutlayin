@@ -14,7 +14,7 @@ for (const morphology of ['isolating', 'agglutinative', 'fusional']) {
         const lang = make({ morphology, genre: 'war' });
         const doc = languageDocument(lang, '9.9.9');
         const titles = doc.sections.map(s => s.title);
-        for (const t of ['Overview', 'Phonology', 'Universal sentences', 'Lexicon']) assert.ok(titles.includes(t), t);
+        for (const t of ['Overview', 'Phonology', 'Universal sentences', 'Sentences by kind', 'Glossary by topic']) assert.ok(titles.includes(t), t);
         const md = toMarkdown(doc);
         assert.match(md, /^# /);
         assert.ok(md.includes('v9.9.9'));

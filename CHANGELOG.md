@@ -4,6 +4,16 @@ Versioning: `MAJOR.MINOR.PATCH`. MAJOR changes when the program does something o
 
 History before 1.6.0 is reconstructed from the development sessions; it was not tracked release by release.
 
+## 2.4.0
+- **Save a language and open it again** (`src/save.js`): *Save language (JSON)* writes the whole language, and *Open a saved language (JSON)*, next to the language code, brings it back with the words made on request, the sentences of the composer, the writing system chosen and the edits to the dictionary it was made with. The dictionary and the sentences of the reader are not touched: sentences are added, never deleted.
+- The language is made again from its options, then compared with the words and sentences in the file; the page says whether they are the same or how many differ, which can happen with another version of the program. JSON files of earlier versions can be opened too, without the dictionary edits and the choice of the script, which they do not hold.
+- **A complete grammar** in place of the language sheet, as **PDF**, **EPUB**, **Markdown** and **HTML**: description, sounds with a word for each letter, writing system, the whole grammar guide with its examples, tables, numerals, calendar, every sentence with pronunciation and glosses, five examples of each kind of sentence of the composer, *My sentences*, stories, figurative expressions, history, names, word formation, glossary by topic, and the dictionary in both directions.
+- **PDF**: the browser makes it from a page ready for printing (*Save as PDF*). A4 by default, A5 and US Letter on request; text at 11.5 points, nothing under 10; the script stays sharp at any size.
+- **EPUB 3**, with the contents for older readers too. **Markdown** is now a ZIP: the text and the drawings of the script as SVG files.
+- **JSON**: also the stories, the examples by kind, the grammar guide, the glossary by topic and the dictionary in both directions.
+- Consequence for existing seeds: none. No language changes.
+- Tests: `save.test.mjs`, `book.test.mjs`.
+
 ## 2.3.0
 - **Words made on request** (`src/lexicon/on-request.js`): a language has some 1000 to 1500 of the 7500 words of the dictionary, and the composer could only say that the others were missing. Now a button under the sentence makes the word typed; one button for each sense, with a note where the era, the biome or the genre had left the word out.
 - **Made like the others**: a root of the mother language that goes through the sound changes, or a derived word or a compound built with the language's own affixes; bases that are missing are made too (*baker* brings *bake*). Gender, inflection class, roots, patterns and broken plurals follow the rules of the language. Never a loan.

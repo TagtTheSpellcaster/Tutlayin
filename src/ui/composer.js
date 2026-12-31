@@ -168,8 +168,17 @@ export function createComposer({ call, say, ipa, changed = () => {}, lexiconChan
     });
     return {
         sentences: () => saved,
-        // a language was generated: the words made for it before are made again. lang: { input, branch }
-        async restore(lang) { turn++; key = languageKey(lang); words = readWords(localStorage, key); if (words.length) await call('words', { ids: words }); },
+        // sentences from a file: those not here yet are added. Answers whether all are now kept
+        addSentences(list) {
+            const have = new Set(saved.map(x => JSON.stringify(x))), fresh = list.filter(x => { const k = JSON.stringify(x); return !have.has(k) && have.add(k); });
+            const next = [...saved, ...fresh].slice(0, LIMIT);
+            if (!fresh.length) return true;
+            if (!writeSentences(localStorage, next)) return false;
+            saved = next;
+            return next.length === have.size;
+        },
+        // a language was generated: the words made for it before are made again, with those of the file it comes from. lang: { input, branch }
+        async restore(lang, more = []) { turn++; key = languageKey(lang); const own = readWords(localStorage, key); words = [...new Set([...own, ...more])].slice(0, WORD_LIMIT); if (words.length > own.length) writeWords(localStorage, key, words); if (words.length) await call('words', { ids: words }); },
         // the tab is opened with a language it has not shown yet: the sentence stays, in the new language
         async open() {
             turn++;

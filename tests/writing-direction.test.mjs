@@ -53,7 +53,7 @@ test('save: the HTML and JSON exports contain the script, as chosen in the Writi
     const L = generateLanguage({ seed: 'dir2' }, vocabulary, templates, derivations);
     const opts = { writing: 'abjad', direction: 'rtl' };
     const html = toHtml(languageDocument(L, 'test', opts)), json = JSON.parse(languageJson(L, 'test', opts)), md = toMarkdown(languageDocument(L, 'test', opts));
-    assert.ok(html.includes('script-export') && (html.match(/<svg/g) ?? []).length > 40);
+    assert.ok(html.includes('Writing system') && (html.match(/<svg/g) ?? []).length > 40);
     assert.match(html, /dir="rtl"/);
     assert.equal(json.writing.type, 'abjad'); assert.equal(json.writing.direction, 'rtl'); assert.equal(json.writing.boustrophedon, false);
     assert.ok(Object.keys(json.writing.signSvg).length >= 10 && Object.values(json.writing.signSvg).every(x => x.startsWith('<')));

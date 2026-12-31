@@ -6,6 +6,9 @@ import { loadVocabulary } from './vocabulary-store.js';
 import { createClient } from './client.js';
 import { createComposer } from './composer.js';
 import { decodeLanguageCode } from '../code.js';
+import { readSaved, comparisonText } from '../save.js';
+import { overlaySize } from '../lexicon/store.js';
+import { zip } from '../export/zip.js';
 import { esc, uniq } from '../core/text.js';
 import { CLUSTER_SETS, CLUSTER_LABELS, EXPANSIONS, EXPANSION_KEYS } from '../phonology/models.js';
 import { GENRES, GENRE_IDS } from '../genres.js';
@@ -21,7 +24,8 @@ const { call } = createClient();
 let composer = null;         // the Compose tab; it is made when the page starts
 let vocabulary = [];
 let print = '';              // fingerprint of the vocabulary
-let current = null;          // summary of the last generated language: { seed, input, branch, name, entries }
+let localEdits = 0;          // how many edits of the user it has
+let current = null;          // summary of the last generated language: { seed, input, branch, name, entries, edits }; edits: those of the dictionary of a file (../save.js), or null
 
 const selected = id => { const e = $(id); return e ? [...e.selectedOptions].map(o => o.value).filter(Boolean) : []; };
 
@@ -61,8 +65,8 @@ const numeralOptions = () => ({ system: $('writing-numerals')?.value ?? 'auto', 
 const writingOptions = () => ({ writing: $('writing-type')?.value ?? 'auto', direction: $('writing-direction')?.value ?? 'auto', numerals: numeralOptions() });
 const descOptions = () => ({ pageLinks: $('desc-page-links')?.checked, termLinks: $('desc-term-links')?.checked, infobox: $('desc-template')?.checked ? 'template' : 'table' });
 
-function download({ text, type, name }) {
-    const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+async function download({ text, files, type, name }) {
+    const url = URL.createObjectURL(files ? new Blob([await zip(files)], { type }) : new Blob([text], { type: `${type};charset=utf-8` }));
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -70,7 +74,21 @@ function download({ text, type, name }) {
 }
 async function exportAs(kind) {
     if (!current) return say('Generate a language first.');
-    try { download(await call('export', { kind, options: { writing: writingOptions(), description: descOptions(), sentences: composer.sentences() } })); } catch (e) { say('Export error: ' + e.message); }
+    // the window for printing is opened at once, while the click still counts as the user's; the browser itself makes the PDF
+    const sheet = kind === 'pdf' ? window.open('', '_blank') : null;
+    if (sheet) { sheet.document.title = 'Tutlayin'; sheet.document.body.textContent = 'Preparing the grammar…'; }
+    say('Preparing the file…');
+    try {
+        const made = await call('export', { kind, options: { writing: writingOptions(), description: descOptions(), sentences: composer.sentences(), paper: $('paper')?.value, modified: `${new Date().toISOString().slice(0, 19)}Z` } });
+        if (sheet) {
+            const url = URL.createObjectURL(new Blob([made.text], { type: 'text/html;charset=utf-8' }));
+            sheet.location.replace(url);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            return say('The grammar is in a new tab: in the print window choose “Save as PDF”.');
+        }
+        await download(made);
+        if (kind === 'pdf') say(`The browser did not open the tab for printing: ${made.name} was downloaded instead. Open it and print it as PDF.`);
+    } catch (e) { sheet?.close(); say('Export error: ' + e.message); }
 }
 
 let nameSalt = 0;
@@ -182,22 +200,25 @@ function applyInput(input) {
 let busy = false, queued = null;
 function setBusy(on) {
     busy = on;
-    for (const id of ['generate', 'regenerate', 'load-code', 'make-sister', 'make-first']) if ($(id)) $(id).disabled = on;
+    for (const id of ['generate', 'regenerate', 'load-code', 'open-language', 'make-sister', 'make-first']) if ($(id)) $(id).disabled = on;
     document.body.setAttribute('aria-busy', String(on));
 }
 async function generate(keepSeed = false, branch = 'daughter') {
     const input = readInput();
     if (keepSeed === true && current) input.seed = current.seed;   // same language, another numeral choice
-    if (busy) { queued = { input, branch }; return; }
-    let job = { input, branch };
+    await run({ input, branch, edits: keepSeed === true ? current?.edits ?? null : null });
+}
+// job: { input, branch, edits, words }; words: made on request according to the file the language comes from
+async function run(job) {
+    if (busy) { queued = job; return; }
     setBusy(true);
     say('Generating…');
     while (job) {
         try {
-            const lang = await call('generate', job);
+            const lang = await call('generate', { input: job.input, branch: job.branch, edits: job.edits });
             if (!queued) {
-                await composer.restore(lang);
-                current = lang;
+                await composer.restore(lang, job.words);
+                current = { ...lang, edits: job.edits };
                 render(lang);
                 say(`Generated ${lang.entries} entries.`);
             }
@@ -217,7 +238,7 @@ async function generate(keepSeed = false, branch = 'daughter') {
 function otherBranch(branch) {
     if (!current) return;
     applyInput(current.input);
-    generate(false, branch);
+    run({ input: readInput(), branch, edits: current.edits });
 }
 
 async function loadCode() {
@@ -228,6 +249,26 @@ async function loadCode() {
     if (msg) msg.textContent = '';
     await generate(false, result.branch);
     if (msg) msg.textContent = result.warning ?? `Code loaded (${result.branch === 'sister' ? 'sister language' : 'first language'}).`;
+}
+
+// A language saved with "Save language (JSON)" (../save.js). Its sentences join those of this browser, nothing is deleted; its dictionary is used for it only.
+async function openFile(file) {
+    const msg = text => { $('open-message').textContent = text; };
+    const saved = readSaved(await file.text());
+    if (!saved.ok) return msg(saved.error);
+    msg('Opening…');
+    applyInput(saved.input);
+    const { type, direction, numerals } = saved.writing;
+    for (const [id, value] of [['writing-type', type], ['writing-direction', direction], ['writing-numerals', numerals.system], ['writing-stave', numerals.orientation]]) if ($(id)) $(id).value = value;
+    const kept = composer.addSentences(saved.sentences), edits = saved.edits && saved.dictionary !== print ? saved.edits : null, before = current;
+    await run({ input: saved.input, branch: saved.branch, edits, words: saved.words });
+    if (!current || current === before) return msg('The language could not be made again.');
+    const opened = current, result = await call('compare', { lexicon: saved.lexicon, samples: saved.samples });
+    if (current !== opened) return;
+    msg([`Opened ${opened.name}.`, comparisonText(result),
+        !result.same && saved.version !== VERSION ? `The file was made with version ${saved.version || 'unknown'}; this program is version ${VERSION}.` : '',
+        edits && (overlaySize(edits) || localEdits) ? 'It uses the dictionary of the file; yours has not changed.' : '',
+        kept ? '' : 'Some of its sentences were not kept: the browser has no room for them.'].filter(Boolean).join(' '));
 }
 
 function randomize() {
@@ -439,6 +480,8 @@ async function start() {
     installTabs(); installRelationControls(); installVocabularyTools(); installMeanSlider(); installPhonotacticInfo(); installClusterControls(); installGenreControls();
     $('generate')?.addEventListener('click', () => generate());
     $('load-code')?.addEventListener('click', loadCode);
+    $('open-language')?.addEventListener('click', () => $('open-file').click());
+    $('open-file')?.addEventListener('change', async ev => { const file = ev.target.files[0]; ev.target.value = ''; if (file) try { await openFile(file); } catch (e) { $('open-message').textContent = 'The file could not be opened: ' + e.message; } });
     $('code-input')?.addEventListener('keydown', ev => { if (ev.key === 'Enter') loadCode(); });
     for (const id of ['writing-type', 'writing-direction', 'writing-numerals', 'writing-stave']) $(id)?.addEventListener('change', () => refresh('writing-output', 'description-output'));
     $('write-go')?.addEventListener('click', renderWrittenText);
@@ -472,10 +515,10 @@ async function start() {
     $('dictionary-search')?.addEventListener('input', () => refresh('dictionary-output'));
     try {
         const loaded = await loadVocabulary();
-        vocabulary = loaded.vocabulary;
+        vocabulary = loaded.vocabulary; localEdits = loaded.edits;
         const [templates, { derivations }] = await Promise.all([loadJson('data/sentence-templates.json'), loadJson('data/derivations.json').catch(() => ({ derivations: [] }))]);
         populateFilters();
-        print = (await call('load', { vocabulary, templates, derivations })).vocabularyPrint;
+        print = (await call('load', { vocabulary, base: localEdits ? loaded.base : undefined, templates, derivations })).vocabularyPrint;
         if ($('db-status')) $('db-status').textContent = `Vocabulary loaded: ${vocabulary.length} entries${loaded.edits ? ` (${loaded.edits} local edit${loaded.edits === 1 ? '' : 's'} from the vocabulary manager)` : ''}${loaded.warning ? ` — ${loaded.warning}` : ''}`;
     } catch (e) {
         console.error(e);

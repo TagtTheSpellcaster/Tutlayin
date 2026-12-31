@@ -37,9 +37,10 @@
               <div class="preset-row"><button type="button" class="btn ghost" id="clear-filters">Clear filters</button><button type="button" class="btn" id="preset-historical">Historical</button><button type="button" class="btn" id="preset-fantasy">Fantasy</button><button type="button" class="btn" id="preset-modern">Modern</button><button type="button" class="btn" id="preset-scifi">Science fiction</button></div>
             </section>
             <section class="section code-section">
-              <h2>Language code</h2>
-              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.3.0.D…"></div>
+              <h2>Language code and saved languages</h2>
+              <div class="field"><label for="code-input">Paste a code to recreate a language (seed, all options and program version)</label><input id="code-input" type="text" spellcheck="false" autocomplete="off" placeholder="TUT1.2.4.0.D…"></div>
               <div class="preset-row"><button type="button" class="btn" id="load-code">Load and generate</button><span id="code-message" class="sub"></span></div>
+              <div class="preset-row"><button type="button" class="btn" id="open-language">Open a saved language (JSON)</button><input id="open-file" type="file" accept=".json,application/json" hidden aria-label="Saved language"><span id="open-message" class="sub" role="status"></span></div>
             </section>
             <div class="generation-actions"><span id="message" class="status"></span><button type="button" class="btn good" id="generate">Generate language</button><button type="button" class="btn" id="regenerate">Instant generate</button></div>
             </div>
@@ -244,11 +245,11 @@
                 <div class="compose-actions"><button type="button" class="btn good" id="compose-save">Save sentence</button><button type="button" class="btn" id="compose-copy">Copy</button><button type="button" class="btn ghost" id="compose-new">Start again</button></div>
               </div>
               <div class="card"><h3>My sentences</h3>
-                <p class="sub">Kept in this browser as structures, not as texts: with another language they are said again in that language. They are included in the exported files.</p>
+                <p class="sub">Kept in this browser as structures, not as texts: with another language they are said again in that language. They are included in the exported files, and a language saved as JSON brings them back when it is opened.</p>
                 <div id="compose-list"></div>
               </div>
               <div class="card"><h3>Words made on request</h3>
-                <p class="sub">Words of the dictionary this language did not have. They appear in the Lexicon tab, in the converter of the Writing tab and in the exported files; names, script and description stay as they were. The list is kept in this browser for each language and is not part of the language code: made again elsewhere, a word has the same form.</p>
+                <p class="sub">Words of the dictionary this language did not have. They appear in the Lexicon tab, in the converter of the Writing tab and in the exported files; names, script and description stay as they were. The list is kept in this browser for each language and in the language saved as JSON; it is not part of the language code. Made again elsewhere, a word has the same form.</p>
                 <div class="field"><label for="make-search">Look for a word to make</label><input type="search" id="make-search" placeholder="type an English word…" autocomplete="off" spellcheck="false"></div>
                 <div id="make-found" aria-live="polite"></div>
                 <div id="compose-made"></div>

@@ -118,7 +118,7 @@ test('session: a missing word is offered, made, used, exported and removed; name
     assert.deepEqual(stable(), before);
     const form = add(L, [word.id]).lexicon.at(-1).form;
     assert.match(s('view', { name: 'written', options: { ...opts, text: word.lemma } }), new RegExp(`dictionary: ${word.lemma}`));
-    for (const kind of ['html', 'md', 'csv', 'json']) assert.ok(s('export', { kind, options: { writing, sentences: [sentence] } }).text.includes(form), kind);
+    for (const kind of ['html', 'md', 'csv', 'json']) { const x = s('export', { kind, options: { writing, sentences: [sentence] } }); assert.ok((x.text ?? x.files[0].text).includes(form), kind); }
     assert.ok(s('copy', { ipa: false }).text.includes(`${form}\t${word.lemma}`));
     assert.deepEqual(s('words', { ids: [] }), { added: 0 }); assert.ok(!s('copy', { ipa: false }).text.includes('made on request'));
     s('words', { ids: [word.id] }); s('generate', { input, branch: 'daughter' });
